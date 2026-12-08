@@ -34,6 +34,7 @@ const table = {
     en: 'Touch ID isn’t available right now. If your MacBook is closed, open it to use Touch ID.',
     de: 'Touch ID ist gerade nicht verfügbar. Ist dein MacBook zugeklappt, klappe es auf.'
   },
+  toastSendNow: { en: 'Send now', de: 'Jetzt senden' },
   toastDismiss: { en: 'Dismiss', de: 'Schließen' },
   toastSendingIn: { en: 'Sending as {addr} in {n}s', de: 'Wird in {n} s als {addr} gesendet' },
   toastSending: { en: 'Sending…', de: 'Wird gesendet…' },

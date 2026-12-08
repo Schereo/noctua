@@ -961,6 +961,10 @@ export const invokeContract = {
     input: z.void(),
     output: z.object({ ok: z.literal(true) })
   },
+  'outbox:sendNow': {
+    input: z.object({ outboxId: z.number() }),
+    output: z.object({ ok: z.boolean() })
+  },
   'outbox:cancel': {
     input: z.object({ outboxId: z.number() }),
     output: z.object({

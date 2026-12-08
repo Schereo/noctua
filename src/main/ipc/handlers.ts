@@ -949,6 +949,7 @@ export const handlers: IpcHandlers = {
   },
 
   'outbox:cancel': ({ outboxId }) => outboxWorker.cancel(outboxId),
+  'outbox:sendNow': ({ outboxId }) => outboxWorker.sendNow(outboxId),
 
   'appLock:status': () => appLock.status(),
   'appLock:unlock': () =>
