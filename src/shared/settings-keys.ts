@@ -36,6 +36,12 @@ const WRITABLE_EXACT = new Set([
   'privacy.stripLinkTracking',
   // Encrypted mail and AI: 'local' (default) | 'all' | 'off'
   'pgp.aiPolicy',
+  // Own key per account + Autocrypt header on outgoing mail; '0' = off
+  'pgp.autocrypt',
+  // Encrypt automatically when every recipient has a key; '0' = only on request
+  'pgp.encryptDefault',
+  // Recipient key lookup: 'wkd+keyserver' (default) | 'wkd' | 'off' (Local only = off)
+  'pgp.keyLookup',
   'ai.zdrOnly',
   'ai.triageModel',
   'ai.draftModel',
@@ -74,7 +80,10 @@ const ALLOWED_VALUES: Record<string, string[]> = {
   'security.autoJunk': BOOL,
   'mail.remoteImagesVerifiedOnly': BOOL,
   'privacy.stripLinkTracking': BOOL,
-  'pgp.aiPolicy': ['local', 'all', 'off']
+  'pgp.aiPolicy': ['local', 'all', 'off'],
+  'pgp.autocrypt': BOOL,
+  'pgp.encryptDefault': BOOL,
+  'pgp.keyLookup': ['wkd+keyserver', 'wkd', 'off']
 }
 
 /** Additionally read-only: style profiles computed by main, profile assignment, Local only. */

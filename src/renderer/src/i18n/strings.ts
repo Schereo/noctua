@@ -2200,6 +2200,7 @@ const table = {
   techNetLocalOnlyOff: { en: 'LOCAL ONLY: OFF', de: 'NUR LOKAL: AUS' },
   techNetKindMail: { en: 'EMAIL SERVER', de: 'E-MAIL-SERVER' },
   techNetKindCalendar: { en: 'CALENDAR SERVER', de: 'KALENDERSERVER' },
+  techNetKindKeys: { en: 'KEY LOOKUP', de: 'SCHLÜSSELSUCHE' },
   techNetKindOauth: { en: 'SIGN-IN (OAUTH)', de: 'ANMELDUNG (OAUTH)' },
   techNetKindAi: { en: 'AI PROFILE', de: 'KI-PROFIL' },
   techNetKindUpdates: { en: 'UPDATE CHECK', de: 'UPDATE-PRÜFUNG' },
@@ -2317,6 +2318,45 @@ const table = {
     de: 'Passwort des Schlüssels (falls vorhanden)'
   },
   pgpImportSubmit: { en: 'Import', de: 'Importieren' },
+  pgpSourceWkd: { en: 'from their domain (WKD)', de: 'von ihrer Domain (WKD)' },
+  pgpSourceKeyserver: { en: 'from keys.openpgp.org', de: 'von keys.openpgp.org' },
+  pgpOn: { en: 'on', de: 'an' },
+  pgpOff: { en: 'off', de: 'aus' },
+  pgpEncryptHead: { en: 'Encrypt when possible', de: 'Verschlüsseln, wenn möglich' },
+  pgpEncryptAuto: { en: 'automatically', de: 'automatisch' },
+  pgpEncryptAsk: { en: 'only when I switch it on', de: 'nur wenn ich es einschalte' },
+  pgpEncryptNote: {
+    en: 'An email is encrypted when every recipient has a key. Otherwise it is sent as usual. You can switch it per email in the composer.',
+    de: 'Eine E-Mail wird verschlüsselt, wenn alle Empfänger einen Schlüssel haben. Sonst geht sie wie gewohnt raus. Du kannst es pro E-Mail im Editor umschalten.'
+  },
+  pgpAutocryptHead: {
+    en: 'Share my key automatically (Autocrypt)',
+    de: 'Meinen Schlüssel automatisch mitsenden (Autocrypt)'
+  },
+  pgpAutocryptNote: {
+    en: 'Creates a key for each account and attaches its public part to every email, so contacts can reply encrypted without any setup.',
+    de: 'Erzeugt für jedes Konto einen Schlüssel und hängt den öffentlichen Teil an jede E-Mail, damit Kontakte ohne Einrichtung verschlüsselt antworten können.'
+  },
+  pgpLookupHead: { en: 'Look up recipient keys', de: 'Schlüssel von Empfängern suchen' },
+  pgpLookupAll: { en: 'their domain + keys.openpgp.org', de: 'ihre Domain + keys.openpgp.org' },
+  pgpLookupWkd: { en: 'their domain only', de: 'nur ihre Domain' },
+  pgpLookupOff: { en: 'never', de: 'nie' },
+  pgpLookupNote: {
+    en: 'Asks the recipient’s domain (WKD) and then keys.openpgp.org for a key. The server learns which address you look up. Off while “Local only” is on.',
+    de: 'Fragt die Domain des Empfängers (WKD) und danach keys.openpgp.org nach einem Schlüssel. Der Server erfährt, welche Adresse du suchst. Aus, solange „Nur lokal“ an ist.'
+  },
+  pgpComposeEncrypted: { en: 'ENCRYPTED', de: 'VERSCHLÜSSELT' },
+  pgpComposeOff: { en: 'NOT ENCRYPTED · SWITCH ON', de: 'UNVERSCHLÜSSELT · EINSCHALTEN' },
+  pgpComposeMissing: { en: 'NO KEY FOR {addrs}', de: 'KEIN SCHLÜSSEL FÜR {addrs}' },
+  pgpComposeNoOwnKey: { en: 'NO KEY FOR THIS ACCOUNT', de: 'KEIN SCHLÜSSEL FÜR DIESES KONTO' },
+  pgpComposeSwitchOff: {
+    en: 'End-to-end encrypted. Click to send this email unencrypted.',
+    de: 'Ende-zu-Ende-verschlüsselt. Klicken, um diese E-Mail unverschlüsselt zu senden.'
+  },
+  pgpComposeSwitchOn: {
+    en: 'Click to encrypt this email end-to-end.',
+    de: 'Klicken, um diese E-Mail Ende-zu-Ende zu verschlüsseln.'
+  },
   pgpAiHead: { en: 'AI and encrypted email', de: 'KI und verschlüsselte E-Mails' },
   pgpAiLocal: { en: 'local AI only', de: 'nur lokale KI' },
   pgpAiOff: { en: 'no AI', de: 'keine KI' },

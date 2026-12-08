@@ -918,7 +918,9 @@ export const invokeContract = {
       subject: z.string().max(500),
       textBody: z.string().max(500_000),
       htmlBody: z.string().max(1_000_000).optional(),
-      replyToMessageId: z.number().optional()
+      replyToMessageId: z.number().optional(),
+      /** OpenPGP: omitted = automatic, true/false = composer toggle */
+      encrypt: z.boolean().optional()
     }),
     output: z.object({ outboxId: z.number(), sendAt: z.number() })
   },
@@ -1073,6 +1075,22 @@ export const invokeContract = {
           verified: z.boolean()
         })
       )
+    })
+  },
+  /** Composer: which recipients have a key, would the mail go out encrypted. */
+  'pgp:recipients': {
+    input: z.object({
+      accountId: z.number(),
+      recipients: z.array(z.string().email().max(320)).max(150),
+      encrypt: z.boolean().optional(),
+      /** false = only keys already on this device (no network) */
+      lookup: z.boolean().default(true)
+    }),
+    output: z.object({
+      possible: z.boolean(),
+      encrypt: z.boolean(),
+      missingOwnKey: z.boolean(),
+      recipients: z.array(z.object({ address: z.string(), state: z.enum(['key', 'missing']) }))
     })
   },
   'pgp:generate': {

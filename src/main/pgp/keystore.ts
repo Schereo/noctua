@@ -398,3 +398,74 @@ export async function importPeerKey(db: Database.Database, armored: string): Pro
   if (stored.length === 0) throw new Error('Der Schlüssel enthält keine gültige E-Mail-Adresse')
   return stored
 }
+
+// ── Sending ──
+
+/**
+ * The account's own key for signing and the Sent copy: unlocked, not expired,
+ * not revoked, with a usable encryption subkey; newest first. Null = none.
+ */
+export async function sendingKeyFor(
+  db: Database.Database,
+  accountId: number
+): Promise<openpgp.PrivateKey | null> {
+  const rows = db
+    .prepare(
+      `SELECT fingerprint FROM pgp_own_keys
+       WHERE account_id = ? AND (expires_at IS NULL OR expires_at > ?)
+       ORDER BY created_at DESC`
+    )
+    .all(accountId, Date.now()) as Array<{ fingerprint: string }>
+  if (rows.length === 0) return null
+  const unlocked = await unlockedOwnKeys(db)
+  for (const row of rows) {
+    const key = unlocked.find((k) => fpr(k) === row.fingerprint)
+    if (!key || (await key.isRevoked())) continue
+    try {
+      await key.getSigningKey()
+      await key.getEncryptionKey()
+      return key
+    } catch {
+      // no usable subkey — try the next one
+    }
+  }
+  return null
+}
+
+/**
+ * The public key to encrypt to for an address: the most recently seen stored
+ * key that can still encrypt (peer keys first, then own keys for mail to
+ * oneself). Null = no usable key on this device.
+ */
+export async function encryptionKeyFor(
+  db: Database.Database,
+  address: string
+): Promise<openpgp.PublicKey | null> {
+  const lower = address.toLowerCase()
+  const rows = [
+    ...(db
+      .prepare(
+        `SELECT armored_public FROM pgp_peer_keys WHERE address = ?
+         ORDER BY verified DESC, last_seen DESC`
+      )
+      .all(lower) as Array<{ armored_public: string }>),
+    ...(db
+      .prepare(
+        `SELECT armored_public FROM pgp_own_keys
+         WHERE expires_at IS NULL OR expires_at > ? ORDER BY created_at DESC`
+      )
+      .all(Date.now()) as Array<{ armored_public: string }>)
+  ]
+  for (const row of rows) {
+    try {
+      const key = await openpgp.readKey({ armoredKey: row.armored_public })
+      if (!keyAddresses(key).includes(lower)) continue
+      if (await key.isRevoked()) continue
+      await key.getEncryptionKey()
+      return key
+    } catch {
+      // expired, revoked or unreadable — try the next one
+    }
+  }
+  return null
+}
