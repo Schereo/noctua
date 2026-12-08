@@ -940,6 +940,27 @@ export const invokeContract = {
     input: z.object({ threadKey: z.string().min(1).max(512) }),
     output: z.object({ ok: z.boolean() })
   },
+  'appLock:status': {
+    input: z.void(),
+    output: z.object({
+      enabled: z.boolean(),
+      available: z.boolean(),
+      locked: z.boolean(),
+      minutes: z.number()
+    })
+  },
+  'appLock:unlock': {
+    input: z.void(),
+    output: z.object({ ok: z.boolean(), error: z.enum(['unavailable', 'failed']).optional() })
+  },
+  'appLock:configure': {
+    input: z.object({ enabled: z.boolean().optional(), minutes: z.number().int().optional() }),
+    output: z.object({ ok: z.boolean(), error: z.string().optional() })
+  },
+  'appLock:lockNow': {
+    input: z.void(),
+    output: z.object({ ok: z.literal(true) })
+  },
   'outbox:cancel': {
     input: z.object({ outboxId: z.number() }),
     output: z.object({
@@ -1326,6 +1347,7 @@ export const pushContract = {
   'followups:changed': z.object({}),
   'tasks:changed': z.object({}),
   'diagnostics:request': z.object({ action: z.enum(['collect', 'reset']) }),
+  'appLock:changed': z.object({ locked: z.boolean() }),
   'outbox:changed': z.object({
     outboxId: z.number(),
     state: z.enum(['pending', 'sending', 'sent', 'canceled', 'error', 'unknown'])

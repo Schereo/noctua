@@ -11,6 +11,29 @@ const table = {
 
   // ── The one toast bar (Design 1c) ──
   toastUndo: { en: 'Undo', de: 'Rückgängig' },
+  appLockToggle: { en: 'Lock with Touch ID', de: 'Mit Touch ID sperren' },
+  appLockNote: {
+    en: 'at start, when your Mac locks or sleeps, and after a while without use',
+    de: 'beim Start, wenn dein Mac sperrt oder schläft, und nach einer Weile ohne Nutzung'
+  },
+  appLockUnavailable: {
+    en: 'needs Touch ID on this Mac',
+    de: 'braucht Touch ID an diesem Mac'
+  },
+  appLockAfter: { en: 'Also lock after', de: 'Zusätzlich sperren nach' },
+  appLockMinutes: { en: '{n} min', de: '{n} Min.' },
+  appLockOnlyAway: { en: 'never (only when away)', de: 'nie (nur wenn weg)' },
+  appLockTitle: { en: 'Noctua is locked', de: 'Noctua ist gesperrt' },
+  appLockScreenNote: {
+    en: 'Your email stays hidden until you unlock with Touch ID.',
+    de: 'Deine E-Mails bleiben verborgen, bis du mit Touch ID entsperrst.'
+  },
+  appLockUnlock: { en: 'Unlock with Touch ID', de: 'Mit Touch ID entsperren' },
+  appLockFailed: { en: 'Not unlocked. Try again.', de: 'Nicht entsperrt. Noch einmal versuchen.' },
+  appLockNoTouchId: {
+    en: 'Touch ID isn’t available right now. If your MacBook is closed, open it to use Touch ID.',
+    de: 'Touch ID ist gerade nicht verfügbar. Ist dein MacBook zugeklappt, klappe es auf.'
+  },
   toastDismiss: { en: 'Dismiss', de: 'Schließen' },
   toastSendingIn: { en: 'Sending as {addr} in {n}s', de: 'Wird in {n} s als {addr} gesendet' },
   toastSending: { en: 'Sending…', de: 'Wird gesendet…' },

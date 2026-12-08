@@ -77,6 +77,7 @@ import { startDraftNew, startDraftNudge, startDraftReply, stylePreview } from '.
 import { aiConditionOf, draftRule, ruleJsonSchema, ruleNeedsAi } from '../ai/rules'
 import { outboxWorker } from '../smtp/outbox'
 import { cancelMsLogin, msForgetAccount, msInteractiveLogin } from '../auth/msal'
+import { appLock } from '../app-lock'
 import { cancelGoogleLogin, googleInteractiveLogin } from '../auth/google'
 import { startChat } from '../ai/chat'
 import { refreshStyleProfile } from '../ai/style'
@@ -948,6 +949,18 @@ export const handlers: IpcHandlers = {
   },
 
   'outbox:cancel': ({ outboxId }) => outboxWorker.cancel(outboxId),
+
+  'appLock:status': () => appLock.status(),
+  'appLock:unlock': () =>
+    appLock.unlock(
+      // Shown by macOS in the Touch ID prompt: "Noctua is trying to …"
+      getSetting('ui.language') === 'en' ? 'unlock your email' : 'deine E-Mails entsperren'
+    ),
+  'appLock:configure': (opts) => appLock.configure(opts),
+  'appLock:lockNow': () => {
+    appLock.lock()
+    return { ok: true as const }
+  },
 
   'rules:draft': async ({ text }) => {
     const draft = await draftRule(getDb(), text)
