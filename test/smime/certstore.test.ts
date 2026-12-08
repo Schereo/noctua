@@ -49,7 +49,7 @@ describe('Own S/MIME certificates', () => {
     )
   })
 
-  it('opens encrypted S/MIME once the certificate is there (RSA key transport)', async () => {
+  it('opens encrypted S/MIME once the certificate is there (RSA and EC)', async () => {
     const before = await parseSecureMail(db, fixture('enc-rsa.eml'))
     expect(before.security).toMatchObject({
       format: 'smime',
@@ -59,7 +59,7 @@ describe('Own S/MIME certificates', () => {
 
     await importP12(db, { data: fixture('tim-rsa.p12'), password: 'test123' })
     await importP12(db, { data: fixture('tim-ec.p12'), password: 'test123' })
-    for (const name of ['enc-rsa.eml']) {
+    for (const name of ['enc-rsa.eml', 'enc-ec.eml']) {
       const result = await parseSecureMail(db, fixture(name))
       expect(result.security).toMatchObject({ format: 'smime', encrypted: true, decryption: 'ok' })
       expect(result.parsed.text).toContain('Geheimer Text fuer Tim.')

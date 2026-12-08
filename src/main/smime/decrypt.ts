@@ -1,4 +1,11 @@
-import { constants, createDecipheriv, createPrivateKey, privateDecrypt } from 'node:crypto'
+import {
+  constants,
+  createDecipheriv,
+  createECDH,
+  createHash,
+  createPrivateKey,
+  privateDecrypt
+} from 'node:crypto'
 import * as asn1js from 'asn1js'
 import * as pkijs from 'pkijs'
 import { ensureSmimeEngine } from './verify'
@@ -38,7 +45,7 @@ export async function decryptSmime(
   for (const { certificate, pkcs8 } of own) {
     const cert = pkijs.Certificate.fromBER(ab(certificate))
     for (let index = 0; index < env.recipientInfos.length; index++) {
-      const manual = rsaPkcs1(env, index, cert, pkcs8)
+      const manual = rsaPkcs1(env, index, cert, pkcs8) ?? ecdhStd(env, index, cert, pkcs8)
       if (manual) return manual
       try {
         const plain = await env.decrypt(index, {
@@ -83,6 +90,117 @@ function rsaPkcs1(
   } catch {
     return null
   }
+}
+
+const KDF_HASH: Record<string, string> = {
+  // dhSinglePass-stdDH-*kdf-scheme (RFC 5753), ANSI X9.63 KDF
+  '1.3.133.16.840.63.0.2': 'sha1',
+  '1.3.132.1.11.0': 'sha224',
+  '1.3.132.1.11.1': 'sha256',
+  '1.3.132.1.11.2': 'sha384',
+  '1.3.132.1.11.3': 'sha512'
+}
+const AES_WRAP: Record<string, { cipher: string; bits: number }> = {
+  '2.16.840.1.101.3.4.1.5': { cipher: 'id-aes128-wrap', bits: 128 },
+  '2.16.840.1.101.3.4.1.25': { cipher: 'id-aes192-wrap', bits: 192 },
+  '2.16.840.1.101.3.4.1.45': { cipher: 'id-aes256-wrap', bits: 256 }
+}
+const CURVES: Record<string, string> = {
+  'P-256': 'prime256v1',
+  'P-384': 'secp384r1',
+  'P-521': 'secp521r1'
+}
+
+/** ECDH key agreement (RFC 5753, ephemeral-static, standard DH) + AES key wrap. */
+function ecdhStd(
+  env: pkijs.EnvelopedData,
+  index: number,
+  cert: pkijs.Certificate,
+  pkcs8: Buffer
+): Buffer | null {
+  const info = env.recipientInfos[index]
+  if (info.variant !== 2) return null
+  const kari = info.value as pkijs.KeyAgreeRecipientInfo
+  const hash = KDF_HASH[kari.keyEncryptionAlgorithm.algorithmId]
+  const wrapAlg = new pkijs.AlgorithmIdentifier({
+    schema: kari.keyEncryptionAlgorithm.algorithmParams
+  })
+  const wrap = AES_WRAP[wrapAlg.algorithmId]
+  if (!hash || !wrap || kari.originator.variant !== 3) return null
+  const mine = kari.recipientEncryptedKeys.encryptedKeys.find((k) => {
+    const rid = k.rid
+    return (
+      rid.variant === 1 &&
+      rid.value instanceof pkijs.IssuerAndSerialNumber &&
+      rid.value.issuer.isEqual(cert.issuer) &&
+      rid.value.serialNumber.isEqual(cert.serialNumber)
+    )
+  })
+  const cipherName = AES_CBC[env.encryptedContentInfo.contentEncryptionAlgorithm.algorithmId]
+  const encrypted = env.encryptedContentInfo.getEncryptedContent()
+  if (!mine || !cipherName || !encrypted) return null
+  try {
+    const jwk = createPrivateKey({ key: pkcs8, format: 'der', type: 'pkcs8' }).export({
+      format: 'jwk'
+    })
+    const curve = jwk.crv ? CURVES[jwk.crv] : undefined
+    if (!curve || !jwk.d) return null
+    const ecdh = createECDH(curve)
+    ecdh.setPrivateKey(Buffer.from(jwk.d, 'base64url'))
+    const originator = kari.originator.value as pkijs.OriginatorPublicKey
+    const z = ecdh.computeSecret(Buffer.from(originator.publicKey.valueBlock.valueHexView))
+    // ECC-CMS-SharedInfo: wrap algorithm, optional ukm, key length in bits
+    const sharedInfo = new asn1js.Sequence({
+      value: [
+        new pkijs.AlgorithmIdentifier({ algorithmId: wrapAlg.algorithmId }).toSchema(),
+        ...(kari.ukm
+          ? [
+              new asn1js.Constructed({
+                idBlock: { tagClass: 3, tagNumber: 0 },
+                value: [kari.ukm]
+              })
+            ]
+          : []),
+        new asn1js.Constructed({
+          idBlock: { tagClass: 3, tagNumber: 2 },
+          value: [new asn1js.OctetString({ valueHex: bitsBE(wrap.bits) })]
+        })
+      ]
+    })
+    const info2 = Buffer.from(sharedInfo.toBER(false))
+    const kek = x963Kdf(hash, z, info2, wrap.bits / 8)
+    const unwrap = createDecipheriv(wrap.cipher, kek, Buffer.from('A6A6A6A6A6A6A6A6', 'hex'))
+    const cek = Buffer.concat([
+      unwrap.update(Buffer.from(mine.encryptedKey.valueBlock.valueHexView)),
+      unwrap.final()
+    ])
+    const params = env.encryptedContentInfo.contentEncryptionAlgorithm
+      .algorithmParams as asn1js.OctetString
+    const decipher = createDecipheriv(cipherName, cek, Buffer.from(params.valueBlock.valueHexView))
+    return Buffer.concat([decipher.update(Buffer.from(encrypted)), decipher.final()])
+  } catch {
+    return null
+  }
+}
+
+function bitsBE(bits: number): ArrayBuffer {
+  const out = Buffer.alloc(4)
+  out.writeUInt32BE(bits)
+  return ab(out)
+}
+
+/** ANSI X9.63 KDF: Hash(Z || counter || SharedInfo), counter from 1. */
+function x963Kdf(hash: string, z: Buffer, sharedInfo: Buffer, length: number): Buffer {
+  const parts: Buffer[] = []
+  let total = 0
+  for (let counter = 1; total < length; counter++) {
+    const c = Buffer.alloc(4)
+    c.writeUInt32BE(counter)
+    const block = createHash(hash).update(z).update(c).update(sharedInfo).digest()
+    parts.push(block)
+    total += block.length
+  }
+  return Buffer.concat(parts).subarray(0, length)
 }
 
 function recipientMatches(ktri: pkijs.KeyTransRecipientInfo, cert: pkijs.Certificate): boolean {
