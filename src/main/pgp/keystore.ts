@@ -32,6 +32,12 @@ export type KeyOrigin = 'generated' | 'imported' | 'unknown'
  * ML-KEM-768+X25519 encryption subkey next to the X25519 one. Senders that
  * support RFC 9980 pick it, everyone else (GnuPG, older clients) keeps using
  * X25519. Setting `pgp.postQuantum`, default on.
+ *
+ * Library: `openpgp` resolves to Proton's build (`@protontech/openpgp`, npm
+ * alias in package.json) until upstream OpenPGP.js ships RFC 9980 — merged on
+ * its v7 branch (openpgpjs#2022, July 2026), not released yet. Switching back
+ * = point the alias at upstream v7 and follow its v7 migration notes; the
+ * imports stay `openpgp`.
  */
 export const PGP_POST_QUANTUM_KEY = 'pgp.postQuantum'
 export function postQuantumEnabled(): boolean {
