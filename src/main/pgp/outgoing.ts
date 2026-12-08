@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3-multiple-ciphers'
+import { encryptionRequired } from '../org-policy'
 import * as openpgp from 'openpgp'
 import MailComposer from 'nodemailer/lib/mail-composer'
 import MimeNode from 'nodemailer/lib/mime-node'
@@ -115,6 +116,8 @@ export interface EncryptionPlan {
   missingOwnKey: boolean
   /** Encrypted and every key used is post-quantum (ML-KEM-768+X25519). */
   postQuantum: boolean
+  /** The organization requires encryption: no plain-text sending. */
+  required: boolean
 }
 
 interface PlanInput {
@@ -124,6 +127,8 @@ interface PlanInput {
   encrypt?: boolean
   /** Ask WKD / keys.openpgp.org for missing keys (per setting). */
   lookup: boolean
+  /** Calendar replies (iMIP): exempt from the organization's must-encrypt rule */
+  system?: boolean
 }
 
 interface ResolvedPlan extends EncryptionPlan {
@@ -148,7 +153,8 @@ async function resolvePlan(db: Database.Database, input: PlanInput): Promise<Res
   }))
   const keys = found.filter((k): k is openpgp.PublicKey => k !== null)
   const possible = !!signingKey && unique.length > 0 && keys.length === unique.length
-  const wanted = input.encrypt ?? encryptByDefault()
+  const required = encryptionRequired() && !input.system
+  const wanted = required || (input.encrypt ?? encryptByDefault())
   const encrypt = possible && wanted
   const recipientsPostQuantum =
     keys.length === unique.length &&
@@ -162,6 +168,7 @@ async function resolvePlan(db: Database.Database, input: PlanInput): Promise<Res
     recipients,
     missingOwnKey: !signingKey,
     postQuantum,
+    required,
     recipientsPostQuantum,
     keys,
     signingKey
@@ -173,8 +180,16 @@ export async function planEncryption(
   db: Database.Database,
   input: PlanInput
 ): Promise<EncryptionPlan> {
-  const { possible, encrypt, recipients, missingOwnKey, postQuantum } = await resolvePlan(db, input)
-  return { possible, encrypt, recipients, missingOwnKey, postQuantum }
+  const { possible, encrypt, recipients, missingOwnKey, postQuantum, required } = await resolvePlan(
+    db,
+    input
+  )
+  return { possible, encrypt, recipients, missingOwnKey, postQuantum, required }
+}
+
+/** The organization requires encryption for this mail (calendar replies excepted). */
+export function mustEncrypt(mail: { icalEvent?: unknown; system?: boolean }): boolean {
+  return encryptionRequired() && !mail.icalEvent && !mail.system
 }
 
 export class EncryptionUnavailableError extends Error {
@@ -207,17 +222,26 @@ export interface OutgoingSecurity {
  */
 export async function outgoingSecurity(
   db: Database.Database,
-  mail: { accountId: number; to: string[]; cc: string[]; bcc?: string[]; encrypt?: boolean },
+  mail: {
+    accountId: number
+    to: string[]
+    cc: string[]
+    bcc?: string[]
+    encrypt?: boolean
+    icalEvent?: unknown
+  },
   fromAddress: string
 ): Promise<OutgoingSecurity> {
   const bcc = mail.bcc ?? []
+  const system = !!mail.icalEvent
   const plan = await resolvePlan(db, {
     accountId: mail.accountId,
     recipients: [...mail.to, ...mail.cc, ...bcc],
     encrypt: mail.encrypt,
-    lookup: mail.encrypt !== false
+    lookup: mail.encrypt !== false || mustEncrypt({ ...mail, system }),
+    system
   })
-  if (mail.encrypt === true && !plan.encrypt) {
+  if ((mail.encrypt === true || plan.required) && !plan.encrypt) {
     throw new EncryptionUnavailableError(
       plan.recipients.filter((r) => r.state === 'missing').map((r) => r.address),
       plan.missingOwnKey
