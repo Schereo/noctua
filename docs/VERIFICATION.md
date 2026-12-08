@@ -33,6 +33,17 @@ a real Mac and against real servers. Tick them off before the first company roll
       a key you do not hold shows the missing-key notice and opens after importing the key
 - [ ] Settings → Encryption: create key, save backup (restore it with `gpg --import` + the
       recovery code), export public key, import a passphrase-protected key
+- [ ] OpenPGP sending: to a contact with a key (Thunderbird, Proton, GnuPG) the composer shows
+      "ENCRYPTED"; the mail opens and verifies there, the subject is "..." on the server and real
+      inside, and the copy in Sent opens in Noctua. To a contact without a key nothing is shown and
+      the mail goes out as before, with an Autocrypt header. Replies in an encrypted thread default
+      to encrypted; switching it off sends plain text
+- [ ] Key lookup: an address with WKD (e.g. a Proton or posteo.de address) gets a key while typing;
+      with "Local only" on, Settings → Network lists the lookups as blocked and none happens
+- [ ] Post-quantum: a key created in Noctua has an ML-KEM-768+X25519 subkey (`gpg --list-packets`
+      shows algo 35); a Proton contact shows "ENCRYPTED · QUANTUM-SAFE" and receives the full key via
+      Autocrypt; a GnuPG 2.4 contact receives the classic key only (import it, then decrypt any
+      other mail: still works) and reads Noctua's mail; `sq` (OpenSSL backend ≥ 3.5) decrypts a quantum-safe mail
 - [ ] Look-alike/IP/user-info links ask before opening; `utm_*`/`fbclid` are gone in the browser
 - [ ] Microphone permission prompt on first dictation; mic still works with the deny-by-default
       permission handler

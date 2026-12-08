@@ -4,7 +4,16 @@ import MailComposer from 'nodemailer/lib/mail-composer'
 import MimeNode from 'nodemailer/lib/mime-node'
 import type Mail from 'nodemailer/lib/mailer'
 import { getSetting } from '../db'
-import { generateOwnKey, listOwnKeys, sendingKeyFor } from './keystore'
+import {
+  addPostQuantumSubkey,
+  encryptsPostQuantum,
+  generateOwnKey,
+  hasPostQuantumSubkey,
+  listOwnKeys,
+  postQuantumEnabled,
+  sendingKeyFor,
+  shareablePublicKey
+} from './keystore'
 import { findRecipientKey } from './lookup'
 
 /**
@@ -42,7 +51,8 @@ export async function ensureAccountKey(
   account: AccountLike
 ): Promise<openpgp.PrivateKey | null> {
   const existing = await sendingKeyFor(db, account.id)
-  if (existing || !autocryptEnabled()) return existing
+  if (existing) return upgradeToPostQuantum(db, account.id, existing)
+  if (!autocryptEnabled()) return null
   // A key that is merely expired is the user's to extend or replace — never
   // silently create a second identity next to it.
   if (listOwnKeys(db).some((k) => k.accountId === account.id)) return null
@@ -54,9 +64,40 @@ export async function ensureAccountKey(
   return sendingKeyFor(db, account.id)
 }
 
+/**
+ * Keys Noctua generated before post-quantum support get the ML-KEM subkey on
+ * their next use. Imported keys are left alone (they may also live in GnuPG,
+ * which cannot decrypt to that subkey) — Settings offers it explicitly.
+ */
+async function upgradeToPostQuantum(
+  db: Database.Database,
+  accountId: number,
+  key: openpgp.PrivateKey
+): Promise<openpgp.PrivateKey> {
+  if (!postQuantumEnabled() || (await hasPostQuantumSubkey(key))) return key
+  const fingerprint = key.getFingerprint().toUpperCase()
+  const info = listOwnKeys(db).find((k) => k.fingerprint === fingerprint)
+  if (info?.origin !== 'generated') return key
+  try {
+    await addPostQuantumSubkey(db, fingerprint)
+    return (await sendingKeyFor(db, accountId)) ?? key
+  } catch (error) {
+    console.warn(
+      `[pgp] Post-Quanten-Unterschlüssel nicht ergänzt: ${error instanceof Error ? error.message.slice(0, 80) : 'unbekannt'}`
+    )
+    return key
+  }
+}
+
 /** Autocrypt header value (Autocrypt Level 1), folded for a prepared header. */
-export function autocryptHeader(address: string, key: openpgp.Key): string {
-  const keydata = Buffer.from(key.toPublic().write()).toString('base64')
+export function autocryptHeader(
+  address: string,
+  key: openpgp.Key,
+  includePostQuantum = false
+): string {
+  const keydata = Buffer.from(shareablePublicKey(key, includePostQuantum).write()).toString(
+    'base64'
+  )
   const folded = keydata.match(/.{1,72}/g)!.join('\r\n ')
   const prefer = encryptByDefault() ? 'prefer-encrypt=mutual; ' : ''
   return `addr=${address.toLowerCase()}; ${prefer}keydata=\r\n ${folded}`
@@ -72,6 +113,8 @@ export interface EncryptionPlan {
   recipients: Array<{ address: string; state: RecipientKeyState }>
   /** The sender has no usable own key (and none can be created). */
   missingOwnKey: boolean
+  /** Encrypted and every key used is post-quantum (ML-KEM-768+X25519). */
+  postQuantum: boolean
 }
 
 interface PlanInput {
@@ -84,6 +127,8 @@ interface PlanInput {
 }
 
 interface ResolvedPlan extends EncryptionPlan {
+  /** Every recipient's key supports RFC 9980 — safe to share our ML-KEM subkey. */
+  recipientsPostQuantum: boolean
   keys: openpgp.PublicKey[]
   signingKey: openpgp.PrivateKey | null
 }
@@ -104,11 +149,20 @@ async function resolvePlan(db: Database.Database, input: PlanInput): Promise<Res
   const keys = found.filter((k): k is openpgp.PublicKey => k !== null)
   const possible = !!signingKey && unique.length > 0 && keys.length === unique.length
   const wanted = input.encrypt ?? encryptByDefault()
+  const encrypt = possible && wanted
+  const recipientsPostQuantum =
+    keys.length === unique.length &&
+    unique.length > 0 &&
+    (await Promise.all(keys.map((k) => encryptsPostQuantum(k)))).every(Boolean)
+  // Quantum-safe only if no session-key copy goes to a classic subkey
+  const postQuantum = encrypt && recipientsPostQuantum && (await encryptsPostQuantum(signingKey!))
   return {
     possible,
-    encrypt: possible && wanted,
+    encrypt,
     recipients,
     missingOwnKey: !signingKey,
+    postQuantum,
+    recipientsPostQuantum,
     keys,
     signingKey
   }
@@ -119,8 +173,8 @@ export async function planEncryption(
   db: Database.Database,
   input: PlanInput
 ): Promise<EncryptionPlan> {
-  const { possible, encrypt, recipients, missingOwnKey } = await resolvePlan(db, input)
-  return { possible, encrypt, recipients, missingOwnKey }
+  const { possible, encrypt, recipients, missingOwnKey, postQuantum } = await resolvePlan(db, input)
+  return { possible, encrypt, recipients, missingOwnKey, postQuantum }
 }
 
 export class EncryptionUnavailableError extends Error {
@@ -170,7 +224,9 @@ export async function outgoingSecurity(
     )
   }
   const autocrypt =
-    autocryptEnabled() && plan.signingKey ? autocryptHeader(fromAddress, plan.signingKey) : null
+    autocryptEnabled() && plan.signingKey
+      ? autocryptHeader(fromAddress, plan.signingKey, plan.recipientsPostQuantum)
+      : null
   return {
     autocrypt,
     encryption:

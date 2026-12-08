@@ -1061,7 +1061,10 @@ export const invokeContract = {
           createdAt: z.number(),
           backedUpAt: z.number().nullable(),
           /** ms epoch; null = never expires */
-          expiresAt: z.number().nullable()
+          expiresAt: z.number().nullable(),
+          /** has the ML-KEM-768+X25519 (RFC 9980) encryption subkey */
+          postQuantum: z.boolean(),
+          origin: z.enum(['generated', 'imported', 'unknown'])
         })
       ),
       peers: z.array(
@@ -1090,6 +1093,8 @@ export const invokeContract = {
       possible: z.boolean(),
       encrypt: z.boolean(),
       missingOwnKey: z.boolean(),
+      /** encrypted, and every key used is post-quantum (RFC 9980) */
+      postQuantum: z.boolean(),
       recipients: z.array(z.object({ address: z.string(), state: z.enum(['key', 'missing']) }))
     })
   },
@@ -1108,6 +1113,11 @@ export const invokeContract = {
   'pgp:extend': {
     input: z.object({ fingerprint: z.string().regex(/^[0-9A-F]{40,64}$/) }),
     output: z.object({ fingerprint: z.string(), expiresAt: z.number().nullable() })
+  },
+  /** Adds the post-quantum encryption subkey to an own key (same fingerprint). */
+  'pgp:addPostQuantum': {
+    input: z.object({ fingerprint: z.string().regex(/^[0-9A-F]{40,64}$/) }),
+    output: z.object({ fingerprint: z.string() })
   },
   'pgp:importPeer': {
     input: z.object({ armored: z.string().max(1_000_000) }),

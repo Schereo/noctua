@@ -42,6 +42,8 @@ const WRITABLE_EXACT = new Set([
   'pgp.encryptDefault',
   // Recipient key lookup: 'wkd+keyserver' (default) | 'wkd' | 'off' (Local only = off)
   'pgp.keyLookup',
+  // Post-quantum (RFC 9980) ML-KEM subkey on keys Noctua creates; '0' = classic only
+  'pgp.postQuantum',
   'ai.zdrOnly',
   'ai.triageModel',
   'ai.draftModel',
@@ -83,7 +85,8 @@ const ALLOWED_VALUES: Record<string, string[]> = {
   'pgp.aiPolicy': ['local', 'all', 'off'],
   'pgp.autocrypt': BOOL,
   'pgp.encryptDefault': BOOL,
-  'pgp.keyLookup': ['wkd+keyserver', 'wkd', 'off']
+  'pgp.keyLookup': ['wkd+keyserver', 'wkd', 'off'],
+  'pgp.postQuantum': BOOL
 }
 
 /** Additionally read-only: style profiles computed by main, profile assignment, Local only. */

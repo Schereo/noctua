@@ -2,7 +2,13 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import * as openpgp from 'openpgp'
 import { setSetting } from '@main/db'
-import { listOwnKeys, listPeerKeys, upsertPeerKey } from '@main/pgp/keystore'
+import {
+  addPostQuantumSubkey,
+  importOwnKey,
+  listOwnKeys,
+  listPeerKeys,
+  upsertPeerKey
+} from '@main/pgp/keystore'
 import { findRecipientKey, setLookupFetchForTests, wkdUrls, zbase32 } from '@main/pgp/lookup'
 import {
   buildEncryptedMail,
@@ -319,5 +325,154 @@ describe('Network list', () => {
       'openpgpkey.<recipient domain>:blocked',
       'keys.openpgp.org:blocked'
     ])
+  })
+})
+
+describe('Post-quantum (RFC 9980)', () => {
+  const PQ = openpgp.enums.publicKey.pqc_mlkem_x25519
+
+  async function pqContact(email: string): Promise<openpgp.PrivateKey> {
+    const { privateKey } = await openpgp.generateKey({
+      type: 'ecc',
+      curve: 'curve25519Legacy',
+      userIDs: [{ email }],
+      subkeys: [{}, { type: 'pqc' }],
+      format: 'object'
+    })
+    return privateKey
+  }
+
+  it('new keys get an ML-KEM-768+X25519 subkey next to X25519, on a v4 key', async () => {
+    await outgoingSecurity(db, { accountId, to: ['nokey@example.org'], cc: [] }, ME)
+    const key = await openpgp.readKey({ armoredKey: listOwnKeys(db)[0].armoredPublic })
+    expect(key.keyPacket.version).toBe(4)
+    expect(key.subkeys.map((s) => s.keyPacket.algorithm)).toEqual([
+      openpgp.enums.publicKey.ecdh,
+      PQ
+    ])
+    expect(listOwnKeys(db)[0].origin).toBe('generated')
+  })
+
+  it('encrypts quantum-safe when every recipient has a post-quantum key', async () => {
+    const carla = await pqContact('carla@example.org')
+    await upsertPeerKey(db, {
+      address: 'carla@example.org',
+      key: carla.toPublic(),
+      source: 'manual'
+    })
+    const plan = await planEncryption(db, {
+      accountId,
+      recipients: ['carla@example.org'],
+      lookup: false
+    })
+    expect(plan).toMatchObject({ encrypt: true, postQuantum: true })
+
+    const security = await outgoingSecurity(
+      db,
+      { accountId, to: ['carla@example.org'], cc: [] },
+      ME
+    )
+    const raw = await buildEncryptedMail(
+      { ...message(), to: ['carla@example.org'] },
+      security.encryption!,
+      security.autocrypt
+    )
+    const msg = await openpgp.readMessage({ armoredMessage: armoredPart(raw) })
+    const algos = msg.packets
+      .filterByTag(openpgp.enums.packet.publicKeyEncryptedSessionKey)
+      .map((p) => (p as openpgp.PublicKeyEncryptedSessionKeyPacket).publicKeyAlgorithm)
+    expect(algos).toEqual([PQ, PQ])
+    const { data } = await openpgp.decrypt({ message: msg, decryptionKeys: carla })
+    expect(String(data)).toContain('Hello Anna')
+    // The Sent copy still opens with the own (post-quantum) key
+    expect((await parseSecureMail(db, raw)).security?.decryption).toBe('ok')
+  })
+
+  it('is not called quantum-safe when one recipient only has a classic key', async () => {
+    const carla = await pqContact('carla@example.org')
+    await upsertPeerKey(db, {
+      address: 'carla@example.org',
+      key: carla.toPublic(),
+      source: 'manual'
+    })
+    await upsertPeerKey(db, { address: 'anna@example.org', key: anna.publicKey, source: 'manual' })
+    const plan = await planEncryption(db, {
+      accountId,
+      recipients: ['carla@example.org', 'anna@example.org'],
+      lookup: false
+    })
+    expect(plan).toMatchObject({ encrypt: true, postQuantum: false })
+  })
+
+  it('upgrades keys Noctua made earlier, but never an imported key on its own', async () => {
+    setSetting('pgp.postQuantum', '0')
+    await outgoingSecurity(db, { accountId, to: ['nokey@example.org'], cc: [] }, ME)
+    const before = listOwnKeys(db)[0]
+    const classic = await openpgp.readKey({ armoredKey: before.armoredPublic })
+    expect(classic.subkeys.map((s) => s.keyPacket.algorithm)).not.toContain(PQ)
+
+    setSetting('pgp.postQuantum', '1')
+    await outgoingSecurity(db, { accountId, to: ['nokey@example.org'], cc: [] }, ME)
+    const after = listOwnKeys(db)[0]
+    expect(after.fingerprint).toBe(before.fingerprint)
+    const upgraded = await openpgp.readKey({ armoredKey: after.armoredPublic })
+    expect(upgraded.subkeys.map((s) => s.keyPacket.algorithm)).toContain(PQ)
+
+    // Imported key: stays classic until the user asks
+    const other = seedAccount(db, { email: 'anna@example.org' })
+    await importOwnKey(db, { accountId: other, armored: anna.privateKey.armor() })
+    await outgoingSecurity(
+      db,
+      { accountId: other, to: ['nokey@example.org'], cc: [] },
+      'anna@example.org'
+    )
+    const imported = listOwnKeys(db).find((k) => k.accountId === other)!
+    expect(imported.origin).toBe('imported')
+    const stillClassic = await openpgp.readKey({ armoredKey: imported.armoredPublic })
+    expect(stillClassic.subkeys.map((s) => s.keyPacket.algorithm)).not.toContain(PQ)
+    await addPostQuantumSubkey(db, imported.fingerprint)
+    const optedIn = await openpgp.readKey({
+      armoredKey: listOwnKeys(db).find((k) => k.accountId === other)!.armoredPublic
+    })
+    expect(optedIn.subkeys.map((s) => s.keyPacket.algorithm)).toContain(PQ)
+  })
+})
+
+describe('Sharing the post-quantum part', () => {
+  const PQ = openpgp.enums.publicKey.pqc_mlkem_x25519
+  const sharedAlgos = async (autocrypt: string): Promise<number[]> => {
+    const key = await openpgp.readKey({ binaryKey: parseAutocryptHeader(autocrypt)!.keydata })
+    return key.subkeys.map((s) => s.keyPacket.algorithm)
+  }
+
+  it('classic contacts (and unknown ones) get the key without the ML-KEM subkey', async () => {
+    await upsertPeerKey(db, { address: 'anna@example.org', key: anna.publicKey, source: 'manual' })
+    const toAnna = await outgoingSecurity(db, { accountId, to: ['anna@example.org'], cc: [] }, ME)
+    expect(await sharedAlgos(toAnna.autocrypt!)).not.toContain(PQ)
+    const toNobody = await outgoingSecurity(db, { accountId, to: ['new@example.org'], cc: [] }, ME)
+    expect(await sharedAlgos(toNobody.autocrypt!)).not.toContain(PQ)
+    // …but the mail to Anna is still encrypted to our full key for the Sent copy
+    expect(toAnna.encryption).not.toBeNull()
+  })
+
+  it('RFC 9980 contacts get the full key', async () => {
+    const { privateKey: carla } = await openpgp.generateKey({
+      type: 'ecc',
+      curve: 'curve25519Legacy',
+      userIDs: [{ email: 'carla@example.org' }],
+      subkeys: [{}, { type: 'pqc' }],
+      format: 'object'
+    })
+    await upsertPeerKey(db, {
+      address: 'carla@example.org',
+      key: carla.toPublic(),
+      source: 'manual'
+    })
+    const security = await outgoingSecurity(
+      db,
+      { accountId, to: ['carla@example.org'], cc: [] },
+      ME
+    )
+    expect(await sharedAlgos(security.autocrypt!)).toContain(PQ)
   })
 })

@@ -1,7 +1,7 @@
 import type { InvokeOutput } from '@shared/ipc-contract'
 
 export type EncryptionToggleState =
-  | { kind: 'encrypted' }
+  | { kind: 'encrypted'; postQuantum: boolean }
   /** Possible, but switched off (composer or setting) */
   | { kind: 'off' }
   /** Asked for, but someone has no key — sending is refused until switched off */
@@ -13,7 +13,7 @@ export function encryptionToggleState(
   encrypt: boolean | undefined
 ): EncryptionToggleState | null {
   if (!plan) return null
-  if (plan.encrypt) return { kind: 'encrypted' }
+  if (plan.encrypt) return { kind: 'encrypted', postQuantum: plan.postQuantum }
   if (encrypt === true) {
     return {
       kind: 'blocked',

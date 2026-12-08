@@ -95,7 +95,9 @@ async function keysFromBytes(bytes: Uint8Array): Promise<openpgp.PublicKey[]> {
     if (text.includes('-----BEGIN PGP PUBLIC KEY BLOCK-----')) {
       return (await openpgp.readKeys({ armoredKeys: text })).filter((k) => !k.isPrivate())
     }
-    return (await openpgp.readKeys({ binaryKeys: bytes })).filter((k) => !k.isPrivate())
+    return (await openpgp.readKeys({ binaryKeys: new Uint8Array(bytes) })).filter(
+      (k) => !k.isPrivate()
+    )
   } catch {
     return []
   }

@@ -2346,6 +2346,21 @@ const table = {
     de: 'Fragt die Domain des Empfängers (WKD) und danach keys.openpgp.org nach einem Schlüssel. Der Server erfährt, welche Adresse du suchst. Aus, solange „Nur lokal“ an ist.'
   },
   pgpComposeEncrypted: { en: 'ENCRYPTED', de: 'VERSCHLÜSSELT' },
+  pgpComposeEncryptedPq: { en: 'ENCRYPTED · QUANTUM-SAFE', de: 'VERSCHLÜSSELT · QUANTENSICHER' },
+  pgpPqHead: {
+    en: 'Quantum-safe encryption (RFC 9980)',
+    de: 'Quantensichere Verschlüsselung (RFC 9980)'
+  },
+  pgpPqNote: {
+    en: 'Keys get an extra ML-KEM-768 + X25519 part. Contacts whose app supports it encrypt quantum-safe; everyone else keeps using X25519. Signatures stay Ed25519.',
+    de: 'Schlüssel bekommen einen zusätzlichen ML-KEM-768 + X25519-Teil. Kontakte, deren App das kann, verschlüsseln quantensicher; alle anderen nutzen weiter X25519. Signaturen bleiben Ed25519.'
+  },
+  pgpPqBadge: { en: 'quantum-safe', de: 'quantensicher' },
+  pgpPqAdd: { en: 'Add quantum-safe encryption', de: 'Quantensichere Verschlüsselung ergänzen' },
+  pgpPqAddNote: {
+    en: 'This key was imported. If you also use it in GnuPG, that copy cannot read email encrypted to the new part.',
+    de: 'Dieser Schlüssel wurde importiert. Nutzt du ihn auch in GnuPG, kann diese Kopie E-Mails nicht lesen, die an den neuen Teil verschlüsselt sind.'
+  },
   pgpComposeOff: { en: 'NOT ENCRYPTED · SWITCH ON', de: 'UNVERSCHLÜSSELT · EINSCHALTEN' },
   pgpComposeMissing: { en: 'NO KEY FOR {addrs}', de: 'KEIN SCHLÜSSEL FÜR {addrs}' },
   pgpComposeNoOwnKey: { en: 'NO KEY FOR THIS ACCOUNT', de: 'KEIN SCHLÜSSEL FÜR DIESES KONTO' },

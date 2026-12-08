@@ -108,6 +108,7 @@ function AccountKeyRow({
             {key.expiresAt !== null && key.expiresAt > now && (
               <> · {t('pgpExpiresOn', { date: new Date(key.expiresAt).toLocaleDateString() })}</>
             )}
+            {key.postQuantum && <> · {t('pgpPqBadge')}</>}
           </div>
           {key.expiresAt !== null && key.expiresAt <= now && (
             <div
@@ -158,6 +159,19 @@ function AccountKeyRow({
             >
               {t('pgpExportPublic')}
             </button>
+            {!key.postQuantum && (
+              <button
+                type="button"
+                className="btn-bare"
+                style={linkStyle}
+                title={key.origin === 'generated' ? undefined : t('pgpPqAddNote')}
+                onClick={() =>
+                  run(() => invoke('pgp:addPostQuantum', { fingerprint: key.fingerprint }))
+                }
+              >
+                {t('pgpPqAdd')}
+              </button>
+            )}
             {confirmDelete === key.fingerprint ? (
               <button
                 type="button"
@@ -361,7 +375,8 @@ function ArmoredInput({
   )
 }
 
-type ChoiceKey = 'pgp.aiPolicy' | 'pgp.encryptDefault' | 'pgp.autocrypt' | 'pgp.keyLookup'
+type ChoiceKey =
+  'pgp.aiPolicy' | 'pgp.encryptDefault' | 'pgp.autocrypt' | 'pgp.keyLookup' | 'pgp.postQuantum'
 
 /** One setting as a row of radio links; the first option is the default. */
 function ChoiceRow({
@@ -446,6 +461,12 @@ function SendingSettings(): React.JSX.Element {
         options={AUTOCRYPT_OPTIONS}
         head="pgpAutocryptHead"
         note="pgpAutocryptNote"
+      />
+      <ChoiceRow
+        settingKey="pgp.postQuantum"
+        options={AUTOCRYPT_OPTIONS}
+        head="pgpPqHead"
+        note="pgpPqNote"
       />
       <ChoiceRow
         settingKey="pgp.keyLookup"

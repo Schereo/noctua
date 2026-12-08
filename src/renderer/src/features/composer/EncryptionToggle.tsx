@@ -53,7 +53,7 @@ export function EncryptionToggle({
 
   const label =
     state.kind === 'encrypted'
-      ? t('pgpComposeEncrypted')
+      ? t(state.postQuantum ? 'pgpComposeEncryptedPq' : 'pgpComposeEncrypted')
       : state.kind === 'off'
         ? t('pgpComposeOff')
         : state.missingOwnKey

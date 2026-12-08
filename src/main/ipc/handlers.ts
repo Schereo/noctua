@@ -109,7 +109,11 @@ import { isLocalOnly, setLocalOnly } from '../privacy'
 import { transcribeAudio } from '../ai/transcribe'
 import { followupRadar } from '../ai/followups'
 import { openExternalSafe } from '../util/links'
+import * as openpgp from 'openpgp'
 import {
+  addPostQuantumSubkey,
+  hasPostQuantumSubkey,
+  shareablePublicKey,
   deleteOwnKey,
   exportOwnKeyBackup,
   extendOwnKey,
@@ -1038,14 +1042,20 @@ export const handlers: IpcHandlers = {
     const db = getDb()
     await refreshOwnKeyExpiry(db)
     return {
-      own: listOwnKeys(db).map((key) => ({
-        fingerprint: key.fingerprint,
-        accountId: key.accountId,
-        userIds: key.userIds,
-        createdAt: key.createdAt,
-        backedUpAt: key.backedUpAt,
-        expiresAt: key.expiresAt
-      })),
+      own: await Promise.all(
+        listOwnKeys(db).map(async (key) => ({
+          fingerprint: key.fingerprint,
+          accountId: key.accountId,
+          userIds: key.userIds,
+          createdAt: key.createdAt,
+          backedUpAt: key.backedUpAt,
+          expiresAt: key.expiresAt,
+          origin: key.origin,
+          postQuantum: await hasPostQuantumSubkey(
+            await openpgp.readKey({ armoredKey: key.armoredPublic })
+          )
+        }))
+      ),
       peers: listPeerKeys(db)
     }
   },
@@ -1077,6 +1087,10 @@ export const handlers: IpcHandlers = {
     return { fingerprint: info.fingerprint, expiresAt: info.expiresAt }
   },
 
+  'pgp:addPostQuantum': async ({ fingerprint }) => ({
+    fingerprint: (await addPostQuantumSubkey(getDb(), fingerprint)).fingerprint
+  }),
+
   'pgp:importPeer': async ({ armored }) => ({
     addresses: await importPeerKey(getDb(), armored)
   }),
@@ -1093,7 +1107,10 @@ export const handlers: IpcHandlers = {
       defaultPath: join(app.getPath('downloads'), `${fingerprint.slice(-16)}.asc`)
     })
     if (canceled || !filePath) return { savedPath: null }
-    await writeFile(filePath, info.armoredPublic)
+    // Classic part only: the file may well end up in GnuPG 2.4, which breaks
+    // on the ML-KEM subkey. RFC 9980 contacts get it via Autocrypt.
+    const key = await openpgp.readKey({ armoredKey: info.armoredPublic })
+    await writeFile(filePath, shareablePublicKey(key, false).armor())
     return { savedPath: filePath }
   },
 
