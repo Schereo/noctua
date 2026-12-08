@@ -1099,7 +1099,14 @@ export const invokeContract = {
       missingOwnKey: z.boolean(),
       /** encrypted, and every key used is post-quantum (RFC 9980) */
       postQuantum: z.boolean(),
-      recipients: z.array(z.object({ address: z.string(), state: z.enum(['key', 'missing']) }))
+      recipients: z.array(
+        z.object({
+          address: z.string(),
+          state: z.enum(['key', 'missing']),
+          /** the key replaced an earlier one within 30 days (ms epoch) */
+          keyChangedAt: z.number().nullable()
+        })
+      )
     })
   },
   'pgp:generate': {
