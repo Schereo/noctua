@@ -48,7 +48,7 @@ interface MailComposerSurfaceProps {
   canSend: boolean
   /** Subtle mono hint next to the send actions — e.g. NO SUBJECT (Design 3a). */
   sendNote?: string | null
-  /** Encryption switch (OpenPGP) next to the send note; renders nothing when not relevant. */
+  /** Encryption line (OpenPGP), a band right above the send actions. */
   securityControl?: React.ReactNode
   /** reply: total TO+CC count for reply-all — the send label becomes "SEND TO {n}". */
   sendRecipientCount?: number | null
@@ -521,6 +521,8 @@ export const MailComposerSurface = forwardRef<MailComposerHandle, MailComposerSu
             </div>
           )}
 
+          {props.securityControl}
+
           <div className="mail-composer__actions">
             <div className="mail-composer__action-grid">
               <button
@@ -588,11 +590,8 @@ export const MailComposerSurface = forwardRef<MailComposerHandle, MailComposerSu
                 <kbd>⌘⇧F</kbd>
               </button>
             </div>
-            {(props.sendNote ||
-              props.securityControl ||
-              (props.onDiscard && props.document.text.trim())) && (
+            {(props.sendNote || (props.onDiscard && props.document.text.trim())) && (
               <div className="mail-composer__actions-foot">
-                {props.securityControl}
                 {props.sendNote && (
                   <span className="mail-composer__send-note" role="status">
                     {props.sendNote}

@@ -2361,9 +2361,26 @@ const table = {
     en: 'This key was imported. If you also use it in GnuPG, that copy cannot read email encrypted to the new part.',
     de: 'Dieser Schlüssel wurde importiert. Nutzt du ihn auch in GnuPG, kann diese Kopie E-Mails nicht lesen, die an den neuen Teil verschlüsselt sind.'
   },
-  pgpComposeOff: { en: 'NOT ENCRYPTED · SWITCH ON', de: 'UNVERSCHLÜSSELT · EINSCHALTEN' },
-  pgpComposeMissing: { en: 'NO KEY FOR {addrs}', de: 'KEIN SCHLÜSSEL FÜR {addrs}' },
-  pgpComposeNoOwnKey: { en: 'NO KEY FOR THIS ACCOUNT', de: 'KEIN SCHLÜSSEL FÜR DIESES KONTO' },
+  pgpComposeChecking: { en: 'CHECKING KEYS…', de: 'SCHLÜSSEL WERDEN GEPRÜFT…' },
+  pgpComposePlain: { en: 'NOT ENCRYPTED', de: 'NICHT VERSCHLÜSSELT' },
+  pgpComposeBlocked: { en: 'CAN’T ENCRYPT', de: 'VERSCHLÜSSELN NICHT MÖGLICH' },
+  pgpComposeMissing: { en: 'no key for {addrs}', de: 'kein Schlüssel für {addrs}' },
+  pgpComposeNoOwnKey: {
+    en: 'this account has no key yet (Settings → Encryption)',
+    de: 'dieses Konto hat noch keinen Schlüssel (Einstellungen → Verschlüsselung)'
+  },
+  pgpComposeEncrypt: { en: 'Encrypt', de: 'Verschlüsseln' },
+  pgpComposeAddKey: { en: 'Add their key', de: 'Schlüssel hinzufügen' },
+  pgpComposeAddKeys: { en: 'Add their keys', de: 'Schlüssel hinzufügen' },
+  pgpComposeSendPlain: { en: 'Send unencrypted', de: 'Unverschlüsselt senden' },
+  pgpComposeAddKeyHead: {
+    en: 'Public key for {addrs}: paste it or choose the file they sent you.',
+    de: 'Öffentlicher Schlüssel für {addrs}: einfügen oder die Datei wählen, die du bekommen hast.'
+  },
+  pgpComposeKeyOther: {
+    en: 'Saved, but this key belongs to {addrs}, not to the recipient.',
+    de: 'Gespeichert, aber dieser Schlüssel gehört zu {addrs}, nicht zum Empfänger.'
+  },
   pgpComposeSwitchOff: {
     en: 'End-to-end encrypted. Click to send this email unencrypted.',
     de: 'Ende-zu-Ende-verschlüsselt. Klicken, um diese E-Mail unverschlüsselt zu senden.'

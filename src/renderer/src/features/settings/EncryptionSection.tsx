@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { invoke } from '@renderer/lib/ipc'
 import { useT } from '@renderer/lib/i18n'
+import { ArmoredKeyInput } from '@renderer/components/ArmoredKeyInput'
 import { useAccounts } from '@renderer/queries/accounts'
 import { cleanIpcError } from '@renderer/features/paper/account-states'
 import { shortFingerprint } from '@renderer/features/paper/encryption-status'
@@ -247,7 +248,7 @@ function AccountKeyRow({
         </div>
       )}
       {importing && !key && (
-        <ArmoredInput
+        <ArmoredKeyInput
           withPassphrase
           onSubmit={(armored, passphrase) =>
             run(async () => {
@@ -306,7 +307,7 @@ function PeerKeys({
         </ul>
       )}
       {importing && (
-        <ArmoredInput
+        <ArmoredKeyInput
           onSubmit={(armored) =>
             run(async () => {
               await invoke('pgp:importPeer', { armored })
@@ -321,60 +322,6 @@ function PeerKeys({
 }
 
 /** Paste a key or pick an .asc file; optional passphrase for private keys. */
-function ArmoredInput({
-  withPassphrase = false,
-  onSubmit
-}: {
-  withPassphrase?: boolean
-  onSubmit: (armored: string, passphrase: string) => void
-}): React.JSX.Element {
-  const t = useT()
-  const [armored, setArmored] = useState('')
-  const [passphrase, setPassphrase] = useState('')
-  return (
-    <div style={{ marginTop: 6, display: 'grid', gap: 4, maxWidth: 520 }}>
-      <textarea
-        aria-label={t('pgpPasteLabel')}
-        placeholder={t('pgpPastePlaceholder')}
-        value={armored}
-        onChange={(e) => setArmored(e.target.value)}
-        rows={4}
-        spellCheck={false}
-        style={{ font: '400 10px var(--mono)', padding: 6, border: '1px solid var(--hairline)' }}
-      />
-      <input
-        type="file"
-        accept=".asc,.gpg,.pgp,.key,text/plain"
-        aria-label={t('pgpFileLabel')}
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          if (file && file.size < 1_000_000) void file.text().then(setArmored)
-        }}
-        style={noteStyle}
-      />
-      {withPassphrase && (
-        <input
-          type="password"
-          autoComplete="off"
-          placeholder={t('pgpPassphrasePlaceholder')}
-          value={passphrase}
-          onChange={(e) => setPassphrase(e.target.value)}
-          style={{ font: '400 10px var(--mono)', padding: 4, border: '1px solid var(--hairline)' }}
-        />
-      )}
-      <button
-        type="button"
-        className="btn-bare"
-        style={{ ...linkStyle, justifySelf: 'start' }}
-        disabled={!armored.trim()}
-        onClick={() => onSubmit(armored, passphrase)}
-      >
-        {t('pgpImportSubmit')}
-      </button>
-    </div>
-  )
-}
-
 type ChoiceKey =
   'pgp.aiPolicy' | 'pgp.encryptDefault' | 'pgp.autocrypt' | 'pgp.keyLookup' | 'pgp.postQuantum'
 

@@ -20,10 +20,22 @@ const plan = (
   ...over
 })
 
-describe('composer encryption switch', () => {
-  it('stays quiet when nobody can be encrypted to in automatic mode', () => {
-    expect(encryptionToggleState(plan(), undefined)).toBeNull()
+describe('composer encryption line', () => {
+  it('shows nothing only before the first answer', () => {
+    expect(encryptionToggleState(undefined, undefined)).toBeNull()
     expect(encryptionToggleState(undefined, true)).toBeNull()
+  })
+  it('says plainly when the email goes out unencrypted, and why', () => {
+    expect(encryptionToggleState(plan(), undefined)).toEqual({
+      kind: 'plain',
+      missing: ['bert@example.net'],
+      missingOwnKey: false
+    })
+    expect(encryptionToggleState(plan({ missingOwnKey: true }), false)).toEqual({
+      kind: 'plain',
+      missing: ['bert@example.net'],
+      missingOwnKey: true
+    })
   })
   it('shows encrypted, or off-but-possible', () => {
     expect(encryptionToggleState(plan({ possible: true, encrypt: true }), undefined)).toEqual({
