@@ -92,8 +92,7 @@ export function createUiDriver(getWin: () => BrowserWindow | null): UiDriver {
     const selector = `[data-mail-list-scroll] [data-index="${index}"] .list-row`
     await waitFor(
       `virtual mail row ${index} to mount`,
-      async () =>
-        (await js<boolean>(`(() => {
+      async () => (await js<boolean>(`(() => {
         if (document.querySelector(${JSON.stringify(selector)})) return true
         const scroller = document.querySelector('[data-mail-list-scroll]')
         const first = scroller?.querySelector('[data-index]')
@@ -109,8 +108,7 @@ export function createUiDriver(getWin: () => BrowserWindow | null): UiDriver {
     const selected = `${selector}[data-selected="true"]`
     await waitFor(
       `mail row ${index} to be selected by the click`,
-      async () =>
-        (await js<boolean>(`!!document.querySelector(${JSON.stringify(selected)})`)) === true,
+      async () => (await js<boolean>(`!!document.querySelector(${JSON.stringify(selected)})`)) === true,
       3_000
     )
   }
@@ -141,14 +139,5 @@ export function createUiDriver(getWin: () => BrowserWindow | null): UiDriver {
   const listScrollTop = async (): Promise<number> =>
     (await js<number>('document.querySelector("[data-mail-list-scroll]")?.scrollTop ?? 0')) ?? 0
 
-  return {
-    js,
-    clickAt,
-    clickSelector,
-    clickThreadRow,
-    waitFor,
-    sendKey,
-    wheelOverList,
-    listScrollTop
-  }
+  return { js, clickAt, clickSelector, clickThreadRow, waitFor, sendKey, wheelOverList, listScrollTop }
 }

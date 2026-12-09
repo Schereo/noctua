@@ -89,10 +89,7 @@ export function assertPerfSmokeIsolation(input: PerfSmokeIsolationInput): void {
   ) {
     throw new Error('perf-smoke userData must be a child of the system temp directory')
   }
-  if (
-    contention &&
-    readdirSync(actualCanonical).some((name) => /^noctua\.(sqlite|dbkey)/i.test(name))
-  ) {
+  if (contention && readdirSync(actualCanonical).some((name) => /^noctua\.(sqlite|dbkey)/i.test(name))) {
     throw new Error('perf-smoke contention requires a fresh scratch profile')
   }
 

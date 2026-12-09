@@ -120,8 +120,7 @@ export function runPerfSmoke(getWin: () => BrowserWindow | null, push: PushFn): 
   }
 
   // Shared synthetic input driver (ui-drive.ts): real Chromium input events.
-  const { js, clickSelector, waitFor, sendKey, wheelOverList, listScrollTop } =
-    createUiDriver(getWin)
+  const { js, clickSelector, waitFor, sendKey, wheelOverList, listScrollTop } = createUiDriver(getWin)
 
   const collectRenderer = async (): Promise<RendererDiagnostics> => {
     diagnostics.setRendererSnapshot(null)
