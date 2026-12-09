@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { encryptionToggleState } from '@renderer/features/composer/encryption-toggle'
+import {
+  changedKeyRecipients,
+  encryptionToggleState
+} from '@renderer/features/composer/encryption-toggle'
 
 const plan = (
   over: Partial<{
@@ -7,15 +10,18 @@ const plan = (
     encrypt: boolean
     missingOwnKey: boolean
     postQuantum: boolean
+    required: boolean
   }> = {}
 ): Parameters<typeof encryptionToggleState>[0] => ({
   possible: false,
   encrypt: false,
   missingOwnKey: false,
   postQuantum: false,
+  required: false,
+  method: null,
   recipients: [
-    { address: 'anna@example.org', state: 'key' },
-    { address: 'bert@example.net', state: 'missing' }
+    { address: 'anna@example.org', state: 'key', keyChangedAt: null },
+    { address: 'bert@example.net', state: 'missing', keyChangedAt: null }
   ],
   ...over
 })
@@ -53,5 +59,23 @@ describe('composer encryption line', () => {
       missing: ['bert@example.net'],
       missingOwnKey: false
     })
+  })
+  it('names recipients whose key changed recently', () => {
+    expect(changedKeyRecipients(undefined)).toEqual([])
+    expect(changedKeyRecipients(plan())).toEqual([])
+    const changed = plan({ possible: true, encrypt: true })
+    changed.recipients[0].keyChangedAt = 1_700_000_000_000
+    expect(changedKeyRecipients(changed)).toEqual(['anna@example.org'])
+  })
+  it('offers no plain sending when the organization requires encryption', () => {
+    expect(encryptionToggleState(plan({ required: true }), undefined)).toEqual({
+      kind: 'blocked',
+      missing: ['bert@example.net'],
+      missingOwnKey: false,
+      required: true
+    })
+    expect(
+      encryptionToggleState(plan({ possible: true, encrypt: true, required: true }), false)
+    ).toEqual({ kind: 'encrypted', postQuantum: false, required: true })
   })
 })

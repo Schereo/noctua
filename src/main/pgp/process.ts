@@ -16,6 +16,9 @@ import {
   type HeaderField
 } from './mime'
 import { verifySmime, type SmimeSignatureResult } from '../smime/verify'
+import { rememberPeerCert } from '../smime/peers'
+import { decryptSmime } from '../smime/decrypt'
+import { unlockedOwnCerts } from '../smime/certstore'
 
 /**
  * Reading side of OpenPGP (Phase 1): decrypts PGP/MIME and inline PGP,
@@ -62,7 +65,9 @@ interface Keys {
  */
 export async function parseSecureMail(
   db: Database.Database,
-  source: Buffer
+  source: Buffer,
+  /** S/MIME nesting (encrypted → signed); bounded against crafted loops */
+  depth = 0
 ): Promise<SecureParseResult> {
   const outer = splitEntity(source)
   const outerFields = parseHeaders(outer.headers)
@@ -90,7 +95,7 @@ export async function parseSecureMail(
   // imported certificate and is shown as such until then.
   if (type.type === 'multipart/signed' && isSmimeSignature(type.params.protocol)) {
     const parsed = await parseMail(source)
-    const sig = await verifySmimeMultipart(outer.body, type.params.boundary, fromAddr)
+    const sig = await verifySmimeMultipart(db, outer.body, type.params.boundary, fromAddr)
     return { parsed, security: securityOf('smime', false, 'none', sig) }
   }
   if (isSmimeMime(type.type)) {
@@ -101,13 +106,35 @@ export async function parseSecureMail(
         headerValue(outerFields, 'content-transfer-encoding')
       )
       const { result, content } = await verifySmime(der, null, fromAddr)
+      rememberSigner(db, result, fromAddr)
       // The signed content is the real message; the outer headers stay
       const inner = content ? buildDecryptedMessage(outer.headers, content).source : source
       const parsed = await parseMail(inner)
       return { parsed, security: securityOf('smime', false, 'none', smimeSignature(result)) }
     }
     if (smimeType === 'enveloped-data' || smimeType === 'authenveloped-data' || !smimeType) {
-      return smimeEncryptedResult(source)
+      const der = decodeTransferEncoding(
+        outer.body,
+        headerValue(outerFields, 'content-transfer-encoding')
+      )
+      const own = depth < 2 ? unlockedOwnCerts(db) : []
+      const plain = own.length > 0 ? await decryptSmime(der, own) : null
+      if (!plain) return smimeEncryptedResult(source)
+      // Usually signed inside: the inner verdict is the signature
+      const inner = await parseSecureMail(
+        db,
+        buildDecryptedMessage(outer.headers, plain).source,
+        depth + 1
+      )
+      const sig: SignatureResult =
+        inner.security?.format === 'smime'
+          ? {
+              status: inner.security.signature,
+              fingerprint: inner.security.signerFingerprint,
+              address: inner.security.signerAddress
+            }
+          : NO_SIGNATURE
+      return { parsed: inner.parsed, security: securityOf('smime', true, 'ok', sig) }
     }
   }
   if (type.type === 'multipart/signed' && isPgpSignature(type.params.protocol)) {
@@ -143,8 +170,26 @@ function smimeSignature(result: SmimeSignatureResult): SignatureResult {
   }
 }
 
+/**
+ * A good S/MIME signature carries the sender's certificate: keep it, so a
+ * reply can be encrypted to them (only for a trusted chain and matching From).
+ */
+function rememberSigner(
+  db: Database.Database,
+  result: SmimeSignatureResult,
+  fromAddr: string | null
+): void {
+  if (result.status !== 'valid' || !result.certificate || !fromAddr) return
+  try {
+    rememberPeerCert(db, fromAddr, result.certificate)
+  } catch {
+    // Storing is a convenience; reading the mail never fails over it
+  }
+}
+
 /** RFC 8551 multipart/signed: detached CMS signature over the exact first part. */
 async function verifySmimeMultipart(
+  db: Database.Database,
   body: Buffer,
   boundary: string | undefined,
   fromAddr: string | null
@@ -157,6 +202,7 @@ async function verifySmimeMultipart(
     headerValue(parseHeaders(sigEntity.headers), 'content-transfer-encoding')
   )
   const { result } = await verifySmime(der, toCrlf(parts[0]), fromAddr)
+  rememberSigner(db, result, fromAddr)
   const sig = smimeSignature(result)
   // With a mismatch, name the address the certificate is for
   return result.status === 'mismatch' ? { ...sig, address: result.addresses[0] ?? null } : sig
@@ -478,6 +524,15 @@ export async function openSecureSource(db: Database.Database, source: Buffer): P
   const outer = splitEntity(source)
   const outerFields = parseHeaders(outer.headers)
   const type = parseContentType(headerValue(outerFields, 'content-type'))
+  // Encrypted S/MIME: open with an own certificate, then look inside again
+  if (isSmimeMime(type.type) && type.params['smime-type']?.toLowerCase() === 'enveloped-data') {
+    const der = decodeTransferEncoding(
+      outer.body,
+      headerValue(outerFields, 'content-transfer-encoding')
+    )
+    const plain = await decryptSmime(der, unlockedOwnCerts(db))
+    return plain ? openSecureSource(db, buildDecryptedMessage(outer.headers, plain).source) : source
+  }
   // Opaque S/MIME signed-data: the attachments live inside the signed content
   if (isSmimeMime(type.type) && type.params['smime-type']?.toLowerCase() === 'signed-data') {
     const der = decodeTransferEncoding(
