@@ -1248,14 +1248,8 @@ const table = {
     de: 'ALLES GEHT OHNE MAUS · ESC ZUM SCHLIESSEN'
   },
   helpMove: { en: 'move through the list', de: 'in der Liste navigieren' },
-  helpDictate: {
-    en: 'dictate a reply — the hero move (also: v)',
-    de: 'Antwort diktieren – der Königsweg (auch: v)'
-  },
-  helpFile: {
-    en: 'archive · edits an open draft',
-    de: 'archivieren · bearbeitet einen offenen Entwurf'
-  },
+  helpDictate: { en: 'dictate a reply', de: 'Antwort diktieren' },
+  helpFile: { en: 'archive', de: 'archivieren' },
   helpEnter: { en: 'finish dictation / run command', de: 'Diktat beenden / Befehl ausführen' },
   helpSend: { en: 'send draft / nudge', de: 'Entwurf bzw. Stups senden' },
   helpReply: { en: 'reply by typing (list)', de: 'Antwort schreiben (Liste)' },
@@ -1275,6 +1269,42 @@ const table = {
   },
   helpSummarize: { en: 'summarize thread', de: 'Unterhaltung zusammenfassen' },
   helpUndo: { en: 'undo the last archive', de: 'letztes Archivieren rückgängig machen' },
+  helpUndoSend: {
+    en: 'undo send (while the countdown runs)',
+    de: 'Senden rückgängig (solange der Countdown läuft)'
+  },
+  helpGroupRead: { en: 'Read', de: 'Lesen' },
+  helpGroupWrite: { en: 'Write', de: 'Schreiben' },
+  helpGroupOrganize: { en: 'Organize', de: 'Ordnen' },
+  helpGroupNavigate: { en: 'Navigate', de: 'Navigieren' },
+  helpGroupCalendar: { en: 'Calendar', de: 'Kalender' },
+  helpNeedsYou: {
+    en: 'show only email that needs you',
+    de: 'nur E-Mails zeigen, die dich brauchen'
+  },
+  helpNewMail: { en: 'new email', de: 'neue E-Mail' },
+  helpRevealCcBcc: { en: 'add CC / BCC (new email)', de: 'CC / BCC hinzufügen (neue E-Mail)' },
+  helpLeaveEditor: {
+    en: 'leave the editor · again closes an empty reply',
+    de: 'Editor verlassen · erneut schließt eine leere Antwort'
+  },
+  helpWaitingDrop: { en: 'waiting: stop waiting', de: 'Ausstehend: nicht mehr warten' },
+  helpTaskToggle: { en: 'tasks: mark done / open', de: 'Aufgaben: erledigt / offen' },
+  helpTaskOpenSource: { en: 'tasks: open the source email', de: 'Aufgaben: Quell-E-Mail öffnen' },
+  helpOwlNew: { en: 'owl: new conversation', de: 'Eule: neues Gespräch' },
+  helpShowHelp: { en: 'show this help', de: 'diese Hilfe zeigen' },
+  helpSingleKeysOff: {
+    en: 'Single-key shortcuts are off — turn them on in Settings › Appearance.',
+    de: 'Einzeltasten-Kürzel sind aus – einschalten unter Einstellungen › Darstellung.'
+  },
+  composeRevealCcHint: { en: 'Add CC (⌘⇧C)', de: 'CC hinzufügen (⌘⇧C)' },
+  composeRevealBccHint: { en: 'Add BCC (⌘⇧B)', de: 'BCC hinzufügen (⌘⇧B)' },
+  keyboardHead: { en: 'Keyboard', de: 'Tastatur' },
+  singleKeysLabel: { en: 'Single-key shortcuts', de: 'Einzeltasten-Kürzel' },
+  singleKeysHint: {
+    en: 'r, a, e, j/k and other keys without ⌘ run commands outside text fields. Turn off if you use speech input or press keys by accident; ⌘ shortcuts, Esc and the arrow keys keep working.',
+    de: 'r, a, e, j/k und andere Tasten ohne ⌘ lösen außerhalb von Textfeldern Befehle aus. Schalte sie aus, wenn du Spracheingabe nutzt oder versehentlich Tasten drückst; ⌘-Kürzel, Esc und die Pfeiltasten funktionieren weiter.'
+  },
   helpFilter: { en: 'filter by account · 0 shows all', de: 'nach Konto filtern · 0 zeigt alle' },
   helpPalette: { en: 'commands', de: 'Befehle' },
   helpViews: {
@@ -2407,6 +2437,7 @@ const table = {
     de: 'Fragt die Domain des Empfängers (WKD) und danach keys.openpgp.org nach einem Schlüssel. Der Server erfährt, welche Adresse du suchst. Aus, solange „Nur lokal“ an ist.'
   },
   pgpComposeEncrypted: { en: 'ENCRYPTED', de: 'VERSCHLÜSSELT' },
+  pgpComposeEncryptedSmime: { en: 'ENCRYPTED · S/MIME', de: 'VERSCHLÜSSELT · S/MIME' },
   pgpComposeEncryptedPq: { en: 'ENCRYPTED · QUANTUM-SAFE', de: 'VERSCHLÜSSELT · QUANTENSICHER' },
   pgpPqHead: {
     en: 'Quantum-safe encryption (RFC 9980)',
@@ -2415,6 +2446,11 @@ const table = {
   pgpPqNote: {
     en: 'Keys get an extra ML-KEM-768 + X25519 part. Contacts whose app supports it encrypt quantum-safe; everyone else keeps using X25519. Signatures stay Ed25519.',
     de: 'Schlüssel bekommen einen zusätzlichen ML-KEM-768 + X25519-Teil. Kontakte, deren App das kann, verschlüsseln quantensicher; alle anderen nutzen weiter X25519. Signaturen bleiben Ed25519.'
+  },
+  smimeSignHead: { en: 'Sign with S/MIME', de: 'Mit S/MIME signieren' },
+  smimeSignNote: {
+    en: 'With an S/MIME certificate for the account, unencrypted email is signed. Outlook, Thunderbird and Apple’s email app show it as verified and can then encrypt replies to you.',
+    de: 'Mit einem S/MIME-Zertifikat für das Konto werden unverschlüsselte E-Mails signiert. Outlook, Thunderbird und Apples E-Mail-App zeigen sie als geprüft und können dir danach verschlüsselt antworten.'
   },
   pgpPqBadge: { en: 'quantum-safe', de: 'quantensicher' },
   pgpPqAdd: { en: 'Add quantum-safe encryption', de: 'Quantensichere Verschlüsselung ergänzen' },
@@ -2478,6 +2514,38 @@ const table = {
     de: 'der Absender ist erst bestätigt, wenn sein Schlüssel bekannt ist'
   },
   pgpKeyNote: { en: 'key {fpr}', de: 'Schlüssel {fpr}' },
+  smimeCertsHead: { en: 'S/MIME certificates', de: 'S/MIME-Zertifikate' },
+  smimeImport: { en: 'Import .p12', de: '.p12 importieren' },
+  smimeNone: {
+    en: 'none yet: S/MIME certificates come from your company or a CA',
+    de: 'noch keine: S/MIME-Zertifikate bekommst du von deiner Firma oder einer CA'
+  },
+  smimeIssuer: { en: 'issued by {issuer}', de: 'ausgestellt von {issuer}' },
+  smimeValidUntil: { en: 'valid until {date}', de: 'gültig bis {date}' },
+  smimeRemove: { en: 'Remove', de: 'Entfernen' },
+  smimeFileLabel: { en: 'Certificate file (.p12, .pfx)', de: 'Zertifikatsdatei (.p12, .pfx)' },
+  smimePasswordPlaceholder: { en: 'File password', de: 'Passwort der Datei' },
+  smimeImportNote: {
+    en: 'Noctua then opens S/MIME email encrypted to this certificate. The private key stays on this Mac, sealed with a key from your keychain.',
+    de: 'Noctua öffnet dann S/MIME-E-Mails, die an dieses Zertifikat verschlüsselt sind. Der private Schlüssel bleibt auf diesem Mac, versiegelt mit einem Schlüssel aus deinem Schlüsselbund.'
+  },
+  smimeCertNote: { en: 'S/MIME certificate {fpr}', de: 'S/MIME-Zertifikat {fpr}' },
+  smimeUntrusted: {
+    en: 'Signed with an S/MIME certificate from an issuer Noctua does not know',
+    de: 'Signiert mit einem S/MIME-Zertifikat eines Ausstellers, den Noctua nicht kennt'
+  },
+  smimeUntrustedNote: {
+    en: 'the signature is intact, but the sender is not confirmed',
+    de: 'die Signatur ist unverändert, aber der Absender ist nicht bestätigt'
+  },
+  smimeEncrypted: {
+    en: 'This email is encrypted with S/MIME, and the matching certificate is missing on this Mac',
+    de: 'Diese E-Mail ist mit S/MIME verschlüsselt, und auf diesem Mac fehlt das passende Zertifikat'
+  },
+  smimeEncryptedNote: {
+    en: 'Import your certificate (.p12) under Settings → Encryption; the email then opens automatically',
+    de: 'Importiere dein Zertifikat (.p12) unter Einstellungen → Verschlüsselung, dann öffnet sich die E-Mail von selbst'
+  },
   pgpInvalid: {
     en: 'Invalid signature: this email was changed after signing, or the signature is broken',
     de: 'Ungültige Signatur: Diese E-Mail wurde nach dem Signieren verändert oder die Signatur ist beschädigt'
