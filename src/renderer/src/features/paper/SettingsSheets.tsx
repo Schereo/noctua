@@ -408,7 +408,7 @@ export function CalendarsSheet(): React.JSX.Element {
   )
 }
 
-/** Settings › Privacy & security: remote images, link tracking, spam and phishing. */
+/** Settings › Privacy & security: remote images, link tracking, spam and phishing, app lock. */
 export function PrivacySheet(): React.JSX.Element {
   const t = useT()
   return (
@@ -419,7 +419,7 @@ export function PrivacySheet(): React.JSX.Element {
   )
 }
 
-/** Settings › Encryption: OpenPGP keys, automatic encryption and key lookup. */
+/** Settings › Encryption: OpenPGP and S/MIME keys, automatic encryption and key lookup. */
 export function EncryptionSheet(): React.JSX.Element {
   const t = useT()
   return (

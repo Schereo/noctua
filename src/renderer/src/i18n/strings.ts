@@ -829,15 +829,15 @@ const table = {
   },
   setPrivacy: { en: 'Privacy & security', de: 'Datenschutz & Sicherheit' },
   setPrivacySub: {
-    en: 'remote images, link tracking, spam',
-    de: 'externe Bilder, Link-Tracking, Spam'
+    en: 'remote images, spam, app lock',
+    de: 'externe Bilder, Spam, App-Sperre'
   },
   privacySheetSub: {
-    en: 'What an email may load, and how spam and phishing are handled',
-    de: 'Was E-Mails nachladen dürfen und wie Spam und Phishing behandelt werden'
+    en: 'What an email may load, spam and phishing, and locking Noctua',
+    de: 'Was E-Mails nachladen dürfen, Spam und Phishing, und die App-Sperre'
   },
   setEncryption: { en: 'Encryption', de: 'Verschlüsselung' },
-  setEncryptionSub: { en: 'OpenPGP keys, key lookup', de: 'OpenPGP-Schlüssel, Schlüsselsuche' },
+  setEncryptionSub: { en: 'OpenPGP and S/MIME keys', de: 'OpenPGP- und S/MIME-Schlüssel' },
   encryptionSheetSub: {
     en: 'Your keys, your contacts’ keys and when email is encrypted',
     de: 'Deine Schlüssel, die deiner Kontakte und wann E-Mails verschlüsselt werden'
