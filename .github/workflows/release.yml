@@ -148,7 +148,7 @@ jobs:
   # The `release` environment restricts signing secrets to main and v* tags.
   sign:
     needs: [check, build]
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 200
     environment: release
     concurrency:
@@ -192,9 +192,40 @@ jobs:
           security create-keychain -p "$password" "$keychain"
           security set-keychain-settings -lut 21600 "$keychain"
           security unlock-keychain -p "$password" "$keychain"
-          printf '%s' "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
-          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$MACOS_CERT_PASSWORD" \
-            -T /usr/bin/codesign >/dev/null
+          umask 077
+          printf '%s' "$MACOS_CERT_P12" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          if ! security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$MACOS_CERT_PASSWORD" \
+            -T /usr/bin/codesign >/dev/null 2>&1; then
+            echo "Direct security import failed; attempting OpenSSL PKCS#12 compatibility repack..."
+            if openssl pkcs12 -in "$RUNNER_TEMP/certificate.p12" -nodes -passin env:MACOS_CERT_PASSWORD \
+              -out "$RUNNER_TEMP/certificate.pem" >/dev/null 2>&1; then
+              :
+            elif openssl pkcs12 -legacy -in "$RUNNER_TEMP/certificate.p12" -nodes -passin env:MACOS_CERT_PASSWORD \
+              -out "$RUNNER_TEMP/certificate.pem" >/dev/null 2>&1; then
+              :
+            else
+              echo "::error::Failed to decrypt MACOS_CERT_P12 with MACOS_CERT_PASSWORD (wrong password or invalid p12)."
+              rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/certificate.pem"
+              exit 1
+            fi
+            if ! grep -q "PRIVATE KEY" "$RUNNER_TEMP/certificate.pem"; then
+              echo "::error::MACOS_CERT_P12 contains no private key (export the Developer ID identity including its private key)."
+              rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/certificate.pem"
+              exit 1
+            fi
+            export REPACK_PW
+            REPACK_PW="$(openssl rand -hex 24)"
+            openssl pkcs12 -export -legacy \
+              -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 \
+              -in "$RUNNER_TEMP/certificate.pem" \
+              -out "$RUNNER_TEMP/certificate-compat.p12" \
+              -passout env:REPACK_PW
+            rm -f "$RUNNER_TEMP/certificate.pem"
+            security import "$RUNNER_TEMP/certificate-compat.p12" -k "$keychain" -P "$REPACK_PW" \
+              -T /usr/bin/codesign >/dev/null
+            rm -f "$RUNNER_TEMP/certificate-compat.p12"
+            unset REPACK_PW
+          fi
           rm -f "$RUNNER_TEMP/certificate.p12"
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
           # codesign resolves the certificate chain via the user search list.
@@ -259,7 +290,7 @@ jobs:
           if [[ -n "${SIGNING_KEYCHAIN:-}" ]]; then
             security delete-keychain "$SIGNING_KEYCHAIN" || true
           fi
-          rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/certificate.p12"
+          rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/certificate.pem" "$RUNNER_TEMP/certificate-compat.p12"
 
       - name: Checksum
         run: |
