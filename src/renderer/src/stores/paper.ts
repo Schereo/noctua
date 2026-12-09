@@ -19,17 +19,22 @@ const PAPER_VIEWS: readonly PaperView[] = [
   'compose'
 ]
 
+/** Views where the owl rail starts open: reading and writing mail keep the owl at hand. */
+const RAIL_OPEN_BY_DEFAULT: ReadonlySet<PaperView> = new Set(['inbox', 'compose'])
+
 /**
  * Whether the owl rail is open in the current view: the inbox keeps the
- * remembered ui.showRail; every other view starts closed and remembers its own
- * choice, so compose, settings and tasks get the full width (audit B3).
+ * remembered ui.showRail; new email starts open too; settings, tasks, waiting,
+ * calendar and search start closed. Each view remembers its own choice (audit B3).
  */
 export function railOpen(s: {
   view: PaperView
   showRail: boolean
   railByView: Partial<Record<PaperView, boolean>>
 }): boolean {
-  return s.view === 'inbox' ? s.showRail : (s.railByView[s.view] ?? false)
+  return s.view === 'inbox'
+    ? s.showRail
+    : (s.railByView[s.view] ?? RAIL_OPEN_BY_DEFAULT.has(s.view))
 }
 export type SettingsSection =
   | 'accounts'
@@ -174,7 +179,7 @@ interface PaperState {
   showList: boolean
   /** Owl rail in the inbox (ui.showRail). Other views: railByView, closed by default. */
   showRail: boolean
-  /** Owl rail per view outside the inbox (ui.railByView); missing = closed (audit B3). */
+  /** Owl rail per view outside the inbox (ui.railByView); missing = the view's default. */
   railByView: Partial<Record<PaperView, boolean>>
   toggleList: () => void
   /** Toggles the owl rail of the current view. */

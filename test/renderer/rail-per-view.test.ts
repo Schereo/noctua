@@ -12,9 +12,11 @@ describe('owl rail per view', () => {
     usePaper.setState({ view: 'inbox', showRail: true, railByView: {} })
   })
 
-  it('is open in the inbox and closed in other views by default', () => {
+  it('is open while reading and writing mail, closed elsewhere by default', () => {
     expect(railOpen(usePaper.getState())).toBe(true)
-    for (const view of ['compose', 'settings', 'tasks', 'waiting', 'calendar'] as const) {
+    usePaper.setState({ view: 'compose' })
+    expect(railOpen(usePaper.getState())).toBe(true)
+    for (const view of ['settings', 'tasks', 'waiting', 'calendar', 'chat'] as const) {
       usePaper.setState({ view })
       expect(railOpen(usePaper.getState())).toBe(false)
     }
