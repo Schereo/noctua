@@ -21,7 +21,7 @@ import {
   TaskProviderPicker,
   DecisionCard
 } from '@renderer/features/settings/AiProvidersSection'
-import { usePaper, type PaperLayout } from '@renderer/stores/paper'
+import { TEXT_SIZES, usePaper, type PaperLayout } from '@renderer/stores/paper'
 import { PANE_LIMITS } from '@renderer/features/paper/pane-layout'
 import { rowTime, useI18n, useT } from '@renderer/lib/i18n'
 import { useStyleMeta, useStyleProfile } from '@renderer/features/paper/useVoiceTag'
@@ -49,8 +49,8 @@ function SheetShell({
 }): React.JSX.Element {
   return (
     <div className="sheet-card min-w-0 flex-1 overflow-y-auto" style={{ padding: '24px 28px' }}>
-      <div style={{ font: '500 21px var(--serif)' }}>{title}</div>
-      <div className="mmeta" style={{ marginTop: 5, letterSpacing: '.5px' }}>
+      <div style={{ font: '500 var(--fs-xl) var(--serif)' }}>{title}</div>
+      <div className="mmeta" style={{ marginTop: 5, letterSpacing: 0 }}>
         {sub}
       </div>
       {children}
@@ -67,7 +67,7 @@ function glyphStyle(color: string): React.CSSProperties {
     alignItems: 'center',
     justifyContent: 'center',
     boxSizing: 'border-box',
-    font: '600 8px var(--mono)',
+    font: '600 var(--fs-xs) var(--mono)',
     background: color,
     color: contrastOn(color),
     border: '1px solid color-mix(in oklab, ' + color + ' 60%, var(--ink))'
@@ -206,7 +206,7 @@ export function AccountsSheet(): React.JSX.Element {
           className="btn-bare"
           aria-expanded={addForm === 'gmail'}
           style={{
-            font: '500 10px var(--mono)',
+            font: '500 var(--fs-xs) var(--mono)',
             color: 'var(--paper)',
             background: 'var(--ink)',
             padding: '6px 12px',
@@ -222,7 +222,7 @@ export function AccountsSheet(): React.JSX.Element {
           className="btn-bare"
           aria-expanded={addForm === 'microsoft'}
           style={{
-            font: '500 10px var(--mono)',
+            font: '500 var(--fs-xs) var(--mono)',
             color: 'var(--paper)',
             background: 'var(--ink)',
             padding: '6px 12px',
@@ -238,7 +238,7 @@ export function AccountsSheet(): React.JSX.Element {
           className="btn-bare"
           aria-expanded={addForm === 'imap'}
           style={{
-            font: '500 10px var(--mono)',
+            font: '500 var(--fs-xs) var(--mono)',
             color: 'var(--ink)',
             border: '1px solid var(--ink)',
             padding: '5px 12px',
@@ -258,7 +258,7 @@ export function AccountsSheet(): React.JSX.Element {
                 width: 15,
                 height: 15,
                 boxSizing: 'border-box',
-                font: '600 8px var(--mono)',
+                font: '600 var(--fs-xs) var(--mono)',
                 border: '1px solid var(--ink)',
                 background: 'var(--sheet)'
               }}
@@ -266,10 +266,10 @@ export function AccountsSheet(): React.JSX.Element {
               {oauthWaiting === 'gmail' ? 'G' : 'M'}
             </span>
             <div className="min-w-0 flex-1">
-              <div style={{ font: '500 13px var(--serif)' }}>
+              <div style={{ font: '500 var(--fs-md) var(--serif)' }}>
                 {accountName.trim() || (oauthWaiting === 'gmail' ? 'Google Mail' : 'Microsoft')}
               </div>
-              <div style={{ font: '400 9.5px var(--mono)', marginTop: 3 }}>
+              <div style={{ font: '400 var(--fs-xs) var(--mono)', marginTop: 3 }}>
                 <span style={{ color: 'var(--ac)' }}>{t('waitingForBrowser')}</span>{' '}
                 <span style={{ color: 'var(--muted)' }}>{t('waitingForBrowserHint')}</span>
               </div>
@@ -365,7 +365,7 @@ export function AccountsSheet(): React.JSX.Element {
               disabled={busy}
               className="btn-bare"
               style={{
-                font: '500 10px var(--mono)',
+                font: '500 var(--fs-xs) var(--mono)',
                 color: 'var(--paper)',
                 background: 'var(--ink)',
                 padding: '5px 12px'
@@ -373,7 +373,7 @@ export function AccountsSheet(): React.JSX.Element {
             >
               {busy ? '···' : t('connect')}
             </button>
-            <span style={{ font: '400 9px var(--mono)', color: 'var(--faint)' }}>
+            <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
               {addForm === 'microsoft'
                 ? t('microsoftBrowserNote')
                 : addForm === 'gmail'
@@ -385,7 +385,7 @@ export function AccountsSheet(): React.JSX.Element {
       )}
       <div
         style={{
-          font: '400 11.5px/1.6 var(--serif)',
+          font: '400 var(--fs-xs)/1.6 var(--serif)',
           fontStyle: 'italic',
           color: 'var(--faint)',
           marginTop: 14
@@ -433,13 +433,13 @@ function AccountCard({
           <AccountNameEditor account={a} />
           <div
             className="truncate"
-            style={{ font: '400 9px var(--mono)', color: 'var(--muted)', marginTop: 2 }}
+            style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--muted)', marginTop: 2 }}
           >
             {a.email}
           </div>
           <div
             style={{
-              font: '400 11.5px var(--serif)',
+              font: '400 var(--fs-xs) var(--serif)',
               fontStyle: 'italic',
               color: 'var(--secondary)',
               marginTop: 2
@@ -450,7 +450,7 @@ function AccountCard({
           {errLine && (
             <div
               style={{
-                font: '400 12px var(--serif)',
+                font: '400 var(--fs-sm) var(--serif)',
                 fontStyle: 'italic',
                 color: 'var(--secondary)',
                 marginTop: 3
@@ -520,8 +520,8 @@ function CredentialsRow({
   }
 
   const buttonStyle: React.CSSProperties = {
-    font: '500 9px var(--mono)',
-    letterSpacing: '.5px',
+    font: '500 var(--fs-xs) var(--mono)',
+    letterSpacing: 0,
     border: failed ? '1px solid var(--ink)' : '1px solid var(--rule, var(--faint))',
     color: failed ? 'var(--ink)' : 'var(--muted)',
     padding: '4px 10px'
@@ -579,7 +579,7 @@ function CredentialsRow({
               }
             }}
             className="paper-input"
-            style={{ flex: 1, padding: '3px 8px', font: '500 10px var(--mono)' }}
+            style={{ flex: 1, padding: '3px 8px', font: '500 var(--fs-xs) var(--mono)' }}
           />
           <button
             type="submit"
@@ -603,7 +603,7 @@ function CredentialsRow({
       {error && (
         <div
           style={{
-            font: '400 12px var(--serif)',
+            font: '400 var(--fs-sm) var(--serif)',
             fontStyle: 'italic',
             color: 'var(--ac)',
             marginTop: 4
@@ -667,7 +667,11 @@ function AccountRowActions({
         }}
       >
         <span
-          style={{ font: '400 12px var(--serif)', fontStyle: 'italic', color: 'var(--secondary)' }}
+          style={{
+            font: '400 var(--fs-sm) var(--serif)',
+            fontStyle: 'italic',
+            color: 'var(--secondary)'
+          }}
         >
           {t('disconnectHint')}
         </span>
@@ -680,8 +684,8 @@ function AccountRowActions({
           }}
           className="btn-bare"
           style={{
-            font: '500 9px var(--mono)',
-            letterSpacing: '.5px',
+            font: '500 var(--fs-xs) var(--mono)',
+            letterSpacing: 0,
             border: '1px solid var(--ac)',
             color: 'var(--ac)',
             padding: '5px 10px'
@@ -694,8 +698,8 @@ function AccountRowActions({
           onClick={() => disarm('keep')}
           className="btn-bare"
           style={{
-            font: '500 9px var(--mono)',
-            letterSpacing: '.5px',
+            font: '500 var(--fs-xs) var(--mono)',
+            letterSpacing: 0,
             color: 'var(--paper)',
             background: 'var(--ink)',
             padding: '6px 12px'
@@ -711,7 +715,7 @@ function AccountRowActions({
     <div className="flex flex-none items-center gap-3">
       {failed ? (
         <>
-          <span style={{ font: '500 9px var(--mono)', color: 'var(--ac)' }}>
+          <span style={{ font: '500 var(--fs-xs) var(--mono)', color: 'var(--ac)' }}>
             {t(account.syncState === 'needs-reauth' ? 'syncNeedsReauth' : 'syncFailed')}
           </span>
           <button
@@ -719,8 +723,8 @@ function AccountRowActions({
             onClick={retry}
             className="btn-bare"
             style={{
-              font: '500 9px var(--mono)',
-              letterSpacing: '.5px',
+              font: '500 var(--fs-xs) var(--mono)',
+              letterSpacing: 0,
               border: '1px solid var(--ink)',
               color: 'var(--ink)',
               padding: '4px 10px'
@@ -732,7 +736,7 @@ function AccountRowActions({
       ) : (
         <span
           style={{
-            font: '500 9px var(--mono)',
+            font: '500 var(--fs-xs) var(--mono)',
             color:
               account.syncState === 'syncing' || account.syncState === 'connecting'
                 ? 'var(--ac)'
@@ -775,7 +779,7 @@ function SyncRangeRow({ account }: { account: AccountSummary }): React.JSX.Eleme
   }
 
   return (
-    <div className="flex items-baseline gap-2" style={{ marginTop: 8 }}>
+    <label className="flex items-baseline gap-2" style={{ marginTop: 8 }}>
       <span className="mlabel flex-none" style={{ color: 'var(--muted)' }}>
         {t('syncRangeLabel')}
       </span>
@@ -783,7 +787,7 @@ function SyncRangeRow({ account }: { account: AccountSummary }): React.JSX.Eleme
         value={value}
         onChange={(e) => change(e.target.value)}
         className="paper-input"
-        style={{ width: 'auto', padding: '3px 8px', font: '500 10px var(--mono)' }}
+        style={{ width: 'auto', padding: '3px 8px', font: '500 var(--fs-xs) var(--mono)' }}
       >
         {!known && <option value={value}>{t('syncRangeDays', { n: value })}</option>}
         <option value="">{t('syncRangeStd')}</option>
@@ -792,7 +796,7 @@ function SyncRangeRow({ account }: { account: AccountSummary }): React.JSX.Eleme
         <option value="365">{t('syncRange365')}</option>
         <option value="0">{t('syncRangeAll')}</option>
       </select>
-    </div>
+    </label>
   )
 }
 
@@ -904,7 +908,7 @@ function AccountNameEditor({ account }: { account: AccountSummary }): React.JSX.
           borderBottom: '1px solid var(--hairline-light)',
           outline: 'none',
           background: 'transparent',
-          font: '500 13px var(--serif)',
+          font: '500 var(--fs-md) var(--serif)',
           color: 'var(--ink)',
           padding: '0 0 2px'
         }}
@@ -913,7 +917,7 @@ function AccountNameEditor({ account }: { account: AccountSummary }): React.JSX.
         <span
           className="flex-none"
           style={{
-            font: '400 8px var(--mono)',
+            font: '400 var(--fs-xs) var(--mono)',
             color: saveState === 'saved' ? 'var(--ac)' : 'var(--faint)'
           }}
         >
@@ -937,8 +941,8 @@ function ColorRow({ account }: { account: AccountSummary }): React.JSX.Element {
     <div className="flex items-center gap-1.5" style={{ marginTop: 9, paddingLeft: 27 }}>
       <span
         style={{
-          font: '500 8px var(--mono)',
-          letterSpacing: 1,
+          font: '500 var(--fs-xs) var(--mono)',
+          letterSpacing: 0,
           color: 'var(--faint)',
           marginRight: 4
         }}
@@ -1117,9 +1121,9 @@ function PrivacyToggle({
             }}
           />
         </span>
-        <span style={{ font: '400 10px var(--mono)', color: 'var(--ink)' }}>{label}</span>
+        <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--ink)' }}>{label}</span>
       </button>
-      <span style={{ font: '400 9px var(--mono)', color: 'var(--faint)' }}>{note}</span>
+      <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>{note}</span>
     </div>
   )
 }
@@ -1239,9 +1243,14 @@ function VoiceCard({ account }: { account: AccountSummary }): React.JSX.Element 
   return (
     <div className="ink-card" style={{ padding: '13px 15px' }}>
       <div className="flex items-baseline gap-2">
-        <span style={{ font: '500 12px var(--serif)' }}>{account.accountName}</span>
-        <span style={{ font: '400 9px var(--mono)', color: 'var(--muted)' }}>{account.email}</span>
-        <span className="ml-auto" style={{ font: '400 9px var(--mono)', color: 'var(--muted)' }}>
+        <span style={{ font: '500 var(--fs-sm) var(--serif)' }}>{account.accountName}</span>
+        <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--muted)' }}>
+          {account.email}
+        </span>
+        <span
+          className="ml-auto"
+          style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--muted)' }}
+        >
           {meta
             ? `${t('replies', { n: meta.replies.toLocaleString('de-DE') })} · ${freshnessLabel(t, meta.updatedAt)}`
             : t('mailCount', { n: account.messageCount.toLocaleString('de-DE') })}
@@ -1253,7 +1262,7 @@ function VoiceCard({ account }: { account: AccountSummary }): React.JSX.Element 
             <span
               key={i}
               style={{
-                font: '400 9px var(--mono)',
+                font: '400 var(--fs-xs) var(--mono)',
                 color: 'var(--secondary)',
                 border: '1px solid var(--hairline)',
                 padding: '1px 6px'
@@ -1263,7 +1272,7 @@ function VoiceCard({ account }: { account: AccountSummary }): React.JSX.Element 
             </span>
           ))
         ) : (
-          <span style={{ font: '400 9px var(--mono)', color: 'var(--faint)' }}>
+          <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
             {t('noProfileYet')}
           </span>
         )}
@@ -1271,7 +1280,7 @@ function VoiceCard({ account }: { account: AccountSummary }): React.JSX.Element 
       {sample && (
         <div
           style={{
-            font: '400 12.5px var(--serif)',
+            font: '400 var(--fs-sm) var(--serif)',
             fontStyle: 'italic',
             color: 'var(--secondary)',
             marginTop: 9
@@ -1295,7 +1304,7 @@ function VoiceCard({ account }: { account: AccountSummary }): React.JSX.Element 
       )}
       {failure !== null && (
         <div className="flex items-center gap-2.5" style={{ marginTop: 8 }}>
-          <span style={{ font: '500 9px var(--mono)', color: 'var(--ac)' }}>
+          <span style={{ font: '500 var(--fs-xs) var(--mono)', color: 'var(--ac)' }}>
             {t('obFailed')} {failure}
           </span>
           <button
@@ -1303,8 +1312,8 @@ function VoiceCard({ account }: { account: AccountSummary }): React.JSX.Element 
             onClick={retrain}
             className="btn-bare ml-auto flex-none"
             style={{
-              font: '500 9px var(--mono)',
-              letterSpacing: '.5px',
+              font: '500 var(--fs-xs) var(--mono)',
+              letterSpacing: 0,
               border: '1px solid var(--ink)',
               color: 'var(--ink)',
               padding: '4px 10px'
@@ -1315,7 +1324,7 @@ function VoiceCard({ account }: { account: AccountSummary }): React.JSX.Element 
         </div>
       )}
       <div style={{ marginTop: 11 }}>
-        <div className="mlabel" style={{ fontSize: 8, color: 'var(--muted)' }}>
+        <div className="mlabel" style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
           {t('voiceRulesLabel')}
         </div>
         <textarea
@@ -1329,24 +1338,24 @@ function VoiceCard({ account }: { account: AccountSummary }): React.JSX.Element 
           rows={2}
           placeholder={t('voiceRulesPh')}
           className="paper-input"
-          style={{ marginTop: 5, font: '400 11px var(--mono)', resize: 'vertical' }}
+          style={{ marginTop: 5, font: '400 var(--fs-xs) var(--mono)', resize: 'vertical' }}
         />
         {rulesFlash && (
-          <span style={{ font: '400 8.5px var(--mono)', color: 'var(--ac)' }}>
+          <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--ac)' }}>
             {t('voiceRulesSaved')}
           </span>
         )}
       </div>
       {preview && (
         <div style={{ borderTop: '1px solid var(--hairline-light)', marginTop: 10, paddingTop: 9 }}>
-          <div className="mlabel" style={{ fontSize: 8, color: 'var(--ac)' }}>
+          <div className="mlabel" style={{ fontSize: 'var(--fs-xs)', color: 'var(--ac)' }}>
             {t('previewLabel')}
           </div>
           {preview.split('\n').map((line, i) => (
             <div
               key={i}
               style={{
-                font: '400 12.5px/1.6 var(--serif)',
+                font: '400 var(--fs-sm)/1.6 var(--serif)',
                 fontStyle: 'italic',
                 color: 'var(--secondary)',
                 minHeight: 6
@@ -1376,7 +1385,7 @@ function VoiceCard({ account }: { account: AccountSummary }): React.JSX.Element 
               }}
             />
           </span>
-          <span style={{ font: '400 9px var(--mono)', color: 'var(--muted)' }}>
+          <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--muted)' }}>
             {t('learnFromSends')}
           </span>
         </button>
@@ -1416,7 +1425,7 @@ export function StyleSheetView(): React.JSX.Element {
     <SheetShell title={t('yourStyleHead')} sub={t('styleSub')}>
       <div
         style={{
-          font: '400 14px/1.75 var(--serif)',
+          font: '400 var(--fs-base)/1.75 var(--serif)',
           color: 'var(--body-text)',
           marginTop: 14,
           maxWidth: 640
@@ -1443,7 +1452,11 @@ export function StyleSheetView(): React.JSX.Element {
           {t('tryIt')}
         </span>
         <span
-          style={{ font: '400 13px var(--serif)', fontStyle: 'italic', color: 'var(--secondary)' }}
+          style={{
+            font: '400 var(--fs-md) var(--serif)',
+            fontStyle: 'italic',
+            color: 'var(--secondary)'
+          }}
         >
           {t('tryItLine')
             .split('{v}')
@@ -1457,7 +1470,7 @@ export function StyleSheetView(): React.JSX.Element {
       </div>
       <div
         style={{
-          font: '400 11.5px/1.6 var(--serif)',
+          font: '400 var(--fs-xs)/1.6 var(--serif)',
           fontStyle: 'italic',
           color: 'var(--faint)',
           marginTop: 14
@@ -1523,7 +1536,7 @@ function CustomModelRow({ onPick }: { onPick: (id: string) => void }): React.JSX
     >
       <div
         style={{
-          font: '400 10.5px/1.5 var(--serif)',
+          font: '400 var(--fs-xs)/1.5 var(--serif)',
           fontStyle: 'italic',
           color: 'var(--secondary)'
         }}
@@ -1550,7 +1563,7 @@ function CustomModelRow({ onPick }: { onPick: (id: string) => void }): React.JSX
           onClick={runTest}
           disabled={!valid || testing}
           style={{
-            font: '500 10px var(--mono)',
+            font: '500 var(--fs-xs) var(--mono)',
             padding: '6px 12px',
             ...(valid && !testing
               ? { color: 'var(--paper)', background: 'var(--ink)' }
@@ -1564,7 +1577,7 @@ function CustomModelRow({ onPick }: { onPick: (id: string) => void }): React.JSX
         <div
           className="flex items-center gap-2.5"
           style={{
-            font: '400 9.5px var(--mono)',
+            font: '400 var(--fs-xs) var(--mono)',
             color: result.ok ? 'var(--ac)' : 'var(--muted)'
           }}
         >
@@ -1582,7 +1595,7 @@ function CustomModelRow({ onPick }: { onPick: (id: string) => void }): React.JSX
               className="btn-bare flex-none"
               onClick={() => onPick(id.trim())}
               style={{
-                font: '500 9px var(--mono)',
+                font: '500 var(--fs-xs) var(--mono)',
                 color: 'var(--paper)',
                 background: 'var(--ink)',
                 padding: '4px 10px'
@@ -1689,11 +1702,13 @@ function ModelList({
             >
               {seld && <span style={{ width: 5, height: 5, background: 'var(--ink)' }} />}
             </span>
-            <span style={{ font: '500 11.5px var(--mono)', color: 'var(--ink)' }}>{m.id}</span>
+            <span style={{ font: '500 var(--fs-xs) var(--mono)', color: 'var(--ink)' }}>
+              {m.id}
+            </span>
             <span
               className="flex-1"
               style={{
-                font: '400 11.5px var(--serif)',
+                font: '400 var(--fs-xs) var(--serif)',
                 fontStyle: 'italic',
                 color: 'var(--secondary)'
               }}
@@ -1704,7 +1719,7 @@ function ModelList({
               <span
                 className="flex-none"
                 style={{
-                  font: '400 9px var(--mono)',
+                  font: '400 var(--fs-xs) var(--mono)',
                   color: 'var(--muted)',
                   border: '1px solid var(--hairline)',
                   padding: '0 5px'
@@ -1717,12 +1732,12 @@ function ModelList({
         )
       })}
       {catalog.isLoading && (
-        <span style={{ font: '400 9.5px var(--mono)', color: 'var(--faint)' }}>…</span>
+        <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>…</span>
       )}
       {/* Local only: the catalog never loads automatically — only on click */}
       {catalog.data?.skipped && (
         <div className="flex items-center gap-2">
-          <span style={{ font: '400 9.5px var(--mono)', color: 'var(--faint)' }}>
+          <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
             {t('modelListSkipped')}
           </span>
           <button
@@ -1888,7 +1903,7 @@ export function IntelSheet(): React.JSX.Element {
             onClick={saveKey}
             className="cursor-pointer"
             style={{
-              font: '500 10px var(--mono)',
+              font: '500 var(--fs-xs) var(--mono)',
               color: 'var(--paper)',
               background: 'var(--ink)',
               padding: '6px 14px'
@@ -1928,7 +1943,7 @@ export function IntelSheet(): React.JSX.Element {
           <span className="mlabel" style={{ color: 'var(--ac)' }}>
             {t('modelScan')}
           </span>
-          <span style={{ font: '400 9px var(--mono)', color: 'var(--faint)' }}>
+          <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
             {t('modelScanSub')}
           </span>
         </div>
@@ -1941,7 +1956,7 @@ export function IntelSheet(): React.JSX.Element {
           <span className="mlabel" style={{ color: 'var(--ac)' }}>
             {t('modelWrite')}
           </span>
-          <span style={{ font: '400 9px var(--mono)', color: 'var(--faint)' }}>
+          <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
             {t('modelWriteSub')}
           </span>
         </div>
@@ -1954,7 +1969,7 @@ export function IntelSheet(): React.JSX.Element {
           <span className="mlabel" style={{ color: 'var(--ac)' }}>
             {t('modelStt')}
           </span>
-          <span style={{ font: '400 9px var(--mono)', color: 'var(--faint)' }}>
+          <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
             {t('modelSttSub')}
           </span>
         </div>
@@ -1992,7 +2007,7 @@ export function IntelSheet(): React.JSX.Element {
 
       <div
         style={{
-          font: '400 11.5px/1.6 var(--serif)',
+          font: '400 var(--fs-xs)/1.6 var(--serif)',
           fontStyle: 'italic',
           color: 'var(--faint)',
           marginTop: 14
@@ -2042,7 +2057,7 @@ function FollowupRadarCard(): React.JSX.Element {
         <span className="mlabel" style={{ color: 'var(--ac)' }}>
           {t('followupRadarHead')}
         </span>
-        <span style={{ font: '400 9px var(--mono)', color: 'var(--faint)' }}>
+        <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
           {t('followupRadarSub')}
         </span>
       </div>
@@ -2056,7 +2071,7 @@ function FollowupRadarCard(): React.JSX.Element {
         >
           −
         </button>
-        <span style={{ font: '500 12px var(--mono)', minWidth: 74, textAlign: 'center' }}>
+        <span style={{ font: '500 var(--fs-sm) var(--mono)', minWidth: 74, textAlign: 'center' }}>
           {t('followupDays', { n: days })}
         </span>
         <button
@@ -2068,7 +2083,7 @@ function FollowupRadarCard(): React.JSX.Element {
         >
           +
         </button>
-        <span style={{ font: '400 9px var(--mono)', color: 'var(--faint)' }}>
+        <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
           {t('followupWindowNote')}
         </span>
       </div>
@@ -2101,7 +2116,7 @@ function TasksAutoCard(): React.JSX.Element {
         <span className="mlabel" style={{ color: 'var(--ac)' }}>
           {t('tasksAutoHead')}
         </span>
-        <span style={{ font: '400 9px var(--mono)', color: 'var(--faint)' }}>
+        <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
           {t('tasksAutoSub')}
         </span>
       </div>
@@ -2113,11 +2128,11 @@ function TasksAutoCard(): React.JSX.Element {
               style={{ background: on ? 'var(--paper)' : 'var(--ink)', marginLeft: on ? 12 : 0 }}
             />
           </span>
-          <span style={{ font: '400 10px var(--mono)', color: 'var(--ink)' }}>
+          <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--ink)' }}>
             {t('tasksAutoToggle')}
           </span>
         </span>
-        <span style={{ font: '400 9px var(--mono)', color: 'var(--faint)' }}>
+        <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
           {on ? t('tasksAutoNoteOn') : t('tasksAutoNoteOff')}
         </span>
       </div>
@@ -2149,6 +2164,8 @@ export function AppearanceSheet(): React.JSX.Element {
   const setShowFolders = usePaper((s) => s.setShowFolders)
   const theme = usePaper((s) => s.theme)
   const setTheme = usePaper((s) => s.setTheme)
+  const textSize = usePaper((s) => s.textSize)
+  const setTextSize = usePaper((s) => s.setTextSize)
   const resetPaneWidths = (): void => {
     const { setPaneWidth } = usePaper.getState()
     for (const id of ['folders', 'list', 'rail'] as const) {
@@ -2197,6 +2214,31 @@ export function AppearanceSheet(): React.JSX.Element {
             {t(id === 'light' ? 'themeLight' : 'themeDark')}
           </button>
         ))}
+      </div>
+      <div className="mlabel" style={{ marginTop: 26, color: 'var(--muted)' }}>
+        {t('textSizeHead')}
+      </div>
+      <div className="appearance-segment" role="radiogroup" aria-label={t('textSizeHead')}>
+        {TEXT_SIZES.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={textSize === id}
+            onClick={() => setTextSize(id)}
+          >
+            {t(
+              id === 'default'
+                ? 'textSizeDefault'
+                : id === 'large'
+                  ? 'textSizeLarge'
+                  : 'textSizeLarger'
+            )}
+          </button>
+        ))}
+      </div>
+      <div className="appearance-note">
+        <span>{t('textSizeHint')}</span>
       </div>
       <div className="mlabel" style={{ marginTop: 26, color: 'var(--muted)' }}>
         {t('panesHead')}

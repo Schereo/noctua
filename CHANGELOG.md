@@ -8,6 +8,8 @@ and versioning follows [SemVer](https://semver.org/).
 
 ### Added
 
+- **Text size setting**: Settings → Appearance → Text size (Default, Large, Larger), also ⌘+ / ⌘− from anywhere and ⌘0 to reset. It scales the text, not the columns.
+
 - **Send now**: the undo-send countdown has a "Send now" button next to "Undo", so an email can go out without waiting for the rest of the window.
 - **Encrypted email opens in Noctua (OpenPGP, reading)**: PGP/MIME and inline PGP messages are decrypted on this Mac and shown like any other mail, attachments included; protected subjects replace the "..." placeholder. Signatures are checked and shown in one calm line above the mail ("End-to-end encrypted and signed by anna@…"); an invalid signature, a signature from someone other than the sender, or a missing key gets a clear notice instead. Only messages that are encrypted as a whole are decrypted, and remote images of an encrypted mail never load on their own (EFAIL).
 - **Keys without fuss**: Settings → Encryption creates a key per account (Ed25519/Curve25519, readable by GnuPG, Thunderbird and Proton) or imports an existing one, saves a backup protected by a recovery code and exports the public key. The private key is stored in the encrypted database, locked with a passphrase from the macOS keychain, so there are no password prompts. An expired key is accepted (it still opens older mail) but clearly flagged, with a one-click "Extend" that keeps the same key and fingerprint. Mail that could not be opened is retried as soon as a matching key is added.
@@ -16,7 +18,14 @@ and versioning follows [SemVer](https://semver.org/).
 - **Quantum-safe encryption (RFC 9980)**: keys Noctua creates carry an additional ML-KEM-768 + X25519 encryption part next to the classic X25519 one, so mail stored today cannot be decrypted later by a quantum computer. Contacts whose app supports RFC 9980 (Proton Mail, Sequoia, Noctua) encrypt to it automatically. The quantum-safe part is only shared with contacts whose own key shows RFC 9980 support; everyone else (GnuPG, Thunderbird) gets and keeps using the classic key, because GnuPG 2.4 stops decrypting altogether once such a key is in its keyring. Exported public keys are classic for the same reason. Keys made by earlier versions are upgraded on their next use with the same fingerprint; imported keys only on request, since a copy in GnuPG could not read the new part. The composer says "ENCRYPTED · QUANTUM-SAFE" only when every key involved is post-quantum. Signatures stay Ed25519 for now (ML-DSA needs v6 keys, which GnuPG cannot read). Uses Proton's OpenPGP.js build (`@protontech/openpgp`), which implements RFC 9980.
 - **Encrypted email stays away from cloud AI**: by default, triage, the spam check, the Owl and reply drafts only use encrypted mail with local AI (Apple, Ollama, …). Settings → Encryption offers "no AI" and "like other email" as well.
 
-## [0.99.0] - 2026-12-08
+### Changed
+
+- **Readable type**: no text is smaller than 12 px any more (labels used to be 8–10 px). All sizes come from one type scale (`--fs-xs` 12 px to `--fs-2xl` 24 px) instead of 15+ hard-coded values.
+- **Sentence case instead of capitals**: buttons, navigation and labels read "Send email", "Inbox", "Drafts awaiting you" instead of letter-spaced capitals, in English and German. Monospace stays for times, addresses, dates and keys; helper text under controls is set in the reading font.
+- **Contrast meets WCAG AA**: muted and meta text and the accent colour are darker in the light themes and lighter in the dark ones, so all text reaches 4.5:1 on its background.
+- **Accessibility basics**: the page language follows the UI language, the window has header, navigation and main landmarks and a top-level heading, the "Sync range" menu has a label, and every button, link and menu shows a visible focus ring when reached by keyboard.
+
+ - 2026-12-08
 
 ### Added
 

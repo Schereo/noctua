@@ -433,7 +433,7 @@ function PaperPaletteOpen(): React.JSX.Element {
             aria-label={t('voiceQueryStart')}
             aria-pressed={dictation.state === 'listening'}
             style={{
-              font: '500 10px var(--mono)',
+              font: '500 var(--fs-xs) var(--mono)',
               color: dictation.state === 'listening' ? 'var(--ac)' : 'var(--muted)'
             }}
           >
@@ -498,8 +498,10 @@ export function HelpOverlay(): React.JSX.Element | null {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-baseline gap-2.5">
-          <span style={{ font: '500 19px var(--serif)' }}>{t('helpTitle')}</span>
-          <span style={{ font: '400 9px var(--mono)', color: 'var(--faint)' }}>{t('helpSub')}</span>
+          <span style={{ font: '500 var(--fs-xl) var(--serif)' }}>{t('helpTitle')}</span>
+          <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
+            {t('helpSub')}
+          </span>
         </div>
         <div className="grid grid-cols-2" style={{ gap: '4px 34px', marginTop: 16 }}>
           {rows.map(([k, desc]) => (
@@ -509,7 +511,7 @@ export function HelpOverlay(): React.JSX.Element | null {
               style={{ padding: '5px 0' }}
             >
               <span className="kbd flex-none">{k}</span>
-              <span style={{ font: '400 13px var(--serif)', color: 'var(--secondary)' }}>
+              <span style={{ font: '400 var(--fs-md) var(--serif)', color: 'var(--secondary)' }}>
                 {desc}
               </span>
             </div>
@@ -517,7 +519,11 @@ export function HelpOverlay(): React.JSX.Element | null {
           {/* 5a legend: what the rank ticks in the list mean */}
           <div
             className="flex items-center gap-2.5"
-            style={{ padding: '7px 0 2px', font: '400 10px var(--mono)', color: 'var(--muted)' }}
+            style={{
+              padding: '7px 0 2px',
+              font: '400 var(--fs-xs) var(--mono)',
+              color: 'var(--muted)'
+            }}
           >
             <span
               aria-hidden="true"
@@ -527,7 +533,11 @@ export function HelpOverlay(): React.JSX.Element | null {
           </div>
           <div
             className="flex items-center gap-2.5"
-            style={{ padding: '2px 0', font: '400 10px var(--mono)', color: 'var(--muted)' }}
+            style={{
+              padding: '2px 0',
+              font: '400 var(--fs-xs) var(--mono)',
+              color: 'var(--muted)'
+            }}
           >
             <span
               aria-hidden="true"
@@ -538,7 +548,7 @@ export function HelpOverlay(): React.JSX.Element | null {
         </div>
         <div
           style={{
-            font: '400 11.5px var(--serif)',
+            font: '400 var(--fs-xs) var(--serif)',
             fontStyle: 'italic',
             color: 'var(--faint)',
             marginTop: 14
