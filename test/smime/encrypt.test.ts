@@ -77,3 +77,21 @@ describe('S/MIME encryption when sending', () => {
     expect(peerCertFor(db, 'tim@me.example')).toBeNull()
   })
 })
+
+describe('certificate purpose (RFC 8550, 4.4)', () => {
+  const pem = (name: string): Buffer => {
+    const text = fixture(name).toString('utf8')
+    const b64 = text.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')
+    return Buffer.from(b64, 'base64')
+  }
+  it('accepts email certificates and refuses one made for a web server', async () => {
+    const { certificateAllows } = await import('@main/smime/verify')
+    expect(certificateAllows(pem('server-eku.pem'), 'sign')).toBe(false)
+    expect(certificateAllows(pem('server-eku.pem'), 'encrypt')).toBe(false)
+    expect(certificateAllows(pem('sign-only.pem'), 'sign')).toBe(true)
+    expect(certificateAllows(pem('sign-only.pem'), 'encrypt')).toBe(false)
+    expect(certificateAllows(pem('enc-only.pem'), 'encrypt')).toBe(true)
+    expect(certificateAllows(pem('enc-only.pem'), 'sign')).toBe(false)
+    expect(canEncryptTo(pem('sign-only.pem'))).toBe(false)
+  })
+})

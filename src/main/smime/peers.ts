@@ -1,6 +1,6 @@
 import { X509Certificate } from 'node:crypto'
 import type Database from 'better-sqlite3-multiple-ciphers'
-import { certificateAddresses } from './verify'
+import { certificateAddresses, certificateAllows } from './verify'
 
 /**
  * Other people's S/MIME certificates. Unlike OpenPGP there is no key lookup:
@@ -9,19 +9,9 @@ import { certificateAddresses } from './verify'
  * how Outlook and Apple Mail do it, too.
  */
 
-const KEY_USAGE_OK = /Key Encipherment|Key Agreement/i
-
-/** Can this certificate receive encrypted email (key usage, if stated)? */
+/** Can this certificate receive encrypted email (key usage and EKU, if stated)? */
 export function canEncryptTo(der: Buffer): boolean {
-  try {
-    const x509 = new X509Certificate(der)
-    // Node exposes keyUsage only through the text form; absent = any use
-    const text = x509.toString()
-    const usage = text.match(/X509v3 Key Usage:[^\n]*\n\s*([^\n]+)/)?.[1]
-    return !usage || KEY_USAGE_OK.test(usage)
-  } catch {
-    return false
-  }
+  return certificateAllows(der, 'encrypt')
 }
 
 export function rememberPeerCert(
