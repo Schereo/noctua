@@ -9,7 +9,50 @@ import { toast } from './toast'
 // lives here so the Owl rail and list chips ("DRAFT READY") can see it.
 
 export type PaperView = 'inbox' | 'waiting' | 'tasks' | 'calendar' | 'settings' | 'chat' | 'compose'
-export type SettingsSection = 'accounts' | 'appearance' | 'style' | 'sig' | 'intel' | 'tech'
+const PAPER_VIEWS: readonly PaperView[] = [
+  'inbox',
+  'waiting',
+  'tasks',
+  'calendar',
+  'settings',
+  'chat',
+  'compose'
+]
+
+/**
+ * Whether the owl rail is open in the current view: the inbox keeps the
+ * remembered ui.showRail; every other view starts closed and remembers its own
+ * choice, so compose, settings and tasks get the full width (audit B3).
+ */
+export function railOpen(s: {
+  view: PaperView
+  showRail: boolean
+  railByView: Partial<Record<PaperView, boolean>>
+}): boolean {
+  return s.view === 'inbox' ? s.showRail : (s.railByView[s.view] ?? false)
+}
+export type SettingsSection =
+  | 'accounts'
+  | 'calendars'
+  | 'privacy'
+  | 'encryption'
+  | 'appearance'
+  | 'style'
+  | 'sig'
+  | 'intel'
+  | 'tech'
+/** Order of the settings pages in the list and for j/k. */
+export const SETTINGS_ORDER: readonly SettingsSection[] = [
+  'accounts',
+  'calendars',
+  'privacy',
+  'encryption',
+  'appearance',
+  'style',
+  'sig',
+  'intel',
+  'tech'
+]
 /** Layout (setting ui.layout): Letterpress original or Outlook-like Classic. */
 export type PaperLayout = 'letterpress' | 'classic'
 export type Mbox = 'inbox' | 'sent' | 'spam'
@@ -127,10 +170,14 @@ interface PaperState {
   comp: CompState
   setComp: (patch: Partial<CompState>) => void
   resetComp: () => void
-  // Sidebars (persisted in settings ui.showList/ui.showRail)
+  // Sidebars (persisted in settings ui.showList/ui.showRail/ui.railByView)
   showList: boolean
+  /** Owl rail in the inbox (ui.showRail). Other views: railByView, closed by default. */
   showRail: boolean
+  /** Owl rail per view outside the inbox (ui.railByView); missing = closed (audit B3). */
+  railByView: Partial<Record<PaperView, boolean>>
   toggleList: () => void
+  /** Toggles the owl rail of the current view. */
   toggleRail: () => void
   // Overlays
   paletteOpen: boolean
@@ -296,7 +343,7 @@ export const usePaper = create<PaperState>((set, get) => ({
     }
     if (id === 'folders' && !s.showFolderPane) s.toggleFolderPane()
     if (id === 'list' && !s.showList) s.toggleList()
-    if (id === 'rail' && !s.showRail) s.toggleRail()
+    if (id === 'rail' && !railOpen(s)) s.toggleRail()
   },
   collapsePane: (id) => {
     const s = usePaper.getState()
@@ -305,7 +352,7 @@ export const usePaper = create<PaperState>((set, get) => ({
     set({ pinnedPanes: pinned })
     if (id === 'folders' && s.showFolderPane) s.toggleFolderPane()
     if (id === 'list' && s.showList) s.toggleList()
-    if (id === 'rail' && s.showRail) s.toggleRail()
+    if (id === 'rail' && railOpen(s)) s.toggleRail()
   },
   showFolders: false,
   setShowFolders: (showFolders) => {
@@ -344,6 +391,7 @@ export const usePaper = create<PaperState>((set, get) => ({
   resetComp: () => set({ comp: COMP_IDLE }),
   showList: true,
   showRail: true,
+  railByView: {},
   toggleList: () =>
     set((s) => {
       const next = !s.showList
@@ -356,9 +404,14 @@ export const usePaper = create<PaperState>((set, get) => ({
     }),
   toggleRail: () =>
     set((s) => {
-      const next = !s.showRail
-      void invoke('settings:set', { key: 'ui.showRail', value: next ? '1' : '0' })
-      return { showRail: next }
+      if (s.view === 'inbox') {
+        const next = !s.showRail
+        void invoke('settings:set', { key: 'ui.showRail', value: next ? '1' : '0' })
+        return { showRail: next }
+      }
+      const railByView = { ...s.railByView, [s.view]: !railOpen(s) }
+      void invoke('settings:set', { key: 'ui.railByView', value: JSON.stringify(railByView) })
+      return { railByView }
     }),
   paletteOpen: false,
   setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
@@ -417,6 +470,7 @@ export const usePaper = create<PaperState>((set, get) => ({
 export const STARTUP_FRAME_SETTING_KEYS = [
   'ui.showList',
   'ui.showRail',
+  'ui.railByView',
   'ui.layout',
   'mail.showFolders',
   'ui.theme',
@@ -442,6 +496,17 @@ export function applyStartupFrameSettings(values: StartupFrameSettings): void {
     patch.showList = false
   }
   if (values['ui.showRail'] === '0') patch.showRail = false
+  const rawRail = values['ui.railByView']
+  if (rawRail) {
+    try {
+      const saved = JSON.parse(rawRail) as Record<string, unknown>
+      const railByView: Partial<Record<PaperView, boolean>> = {}
+      for (const v of PAPER_VIEWS) if (typeof saved[v] === 'boolean') railByView[v] = saved[v]
+      patch.railByView = railByView
+    } catch {
+      // broken value: rail closed outside the inbox
+    }
+  }
   if (values['ui.layout'] === 'classic') patch.layout = 'classic'
   if (values['mail.showFolders'] === '1') patch.showFolders = true
   if (values['ui.theme'] === 'dark') patch.theme = 'dark'
