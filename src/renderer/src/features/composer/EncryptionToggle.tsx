@@ -96,7 +96,13 @@ export function EncryptionToggle({
 
   const status =
     state.kind === 'encrypted'
-      ? t(state.postQuantum ? 'pgpComposeEncryptedPq' : 'pgpComposeEncrypted')
+      ? t(
+          plan.data?.method === 'smime'
+            ? 'pgpComposeEncryptedSmime'
+            : state.postQuantum
+              ? 'pgpComposeEncryptedPq'
+              : 'pgpComposeEncrypted'
+        )
       : state.kind === 'blocked'
         ? t('pgpComposeBlocked')
         : t('pgpComposePlain')
@@ -125,6 +131,9 @@ export function EncryptionToggle({
           {status}
         </span>
         {reason && <span className="mail-composer__security-reason">{reason}</span>}
+        {(state.kind === 'encrypted' || state.kind === 'blocked') && state.required && (
+          <span className="mail-composer__security-reason">{t('pgpComposeRequired')}</span>
+        )}
         <span className="mail-composer__security-actions">
           {canAddKey && (
             <button
@@ -149,7 +158,7 @@ export function EncryptionToggle({
               {t('pgpComposeEncrypt')}
             </button>
           )}
-          {(state.kind === 'encrypted' || state.kind === 'blocked') && (
+          {(state.kind === 'encrypted' || state.kind === 'blocked') && !state.required && (
             <button
               type="button"
               className="mail-composer__security-action mail-composer__security-action--quiet"

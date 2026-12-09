@@ -11,6 +11,66 @@ const table = {
 
   // ── The one toast bar (Design 1c) ──
   toastUndo: { en: 'Undo', de: 'Rückgängig' },
+  appLockToggle: { en: 'Lock with Touch ID', de: 'Mit Touch ID sperren' },
+  appLockNote: {
+    en: 'at start, when your Mac locks or sleeps, and after a while without use',
+    de: 'beim Start, wenn dein Mac sperrt oder schläft, und nach einer Weile ohne Nutzung'
+  },
+  appLockTogglePassword: { en: 'Lock with a password', de: 'Mit Passwort sperren' },
+  appLockPasswordWhy: {
+    en: 'Choose an unlock password (at least 6 characters). It opens Noctua when Touch ID is not available, for example with the lid closed.',
+    de: 'Wähle ein Entsperr-Passwort (mindestens 6 Zeichen). Es öffnet Noctua, wenn Touch ID nicht verfügbar ist, etwa bei zugeklapptem MacBook.'
+  },
+  appLockPasswordWhyNoTouch: {
+    en: 'This Mac has no Touch ID right now, so Noctua unlocks with a password (at least 6 characters).',
+    de: 'An diesem Mac gibt es gerade kein Touch ID, deshalb entsperrt Noctua mit einem Passwort (mindestens 6 Zeichen).'
+  },
+  appLockPasswordNew: { en: 'Unlock password', de: 'Entsperr-Passwort' },
+  appLockPasswordRepeat: { en: 'Repeat password', de: 'Passwort wiederholen' },
+  appLockPasswordShort: {
+    en: 'The password needs at least 6 characters.',
+    de: 'Das Passwort braucht mindestens 6 Zeichen.'
+  },
+  appLockPasswordMismatch: {
+    en: 'The two passwords differ.',
+    de: 'Die beiden Passwörter unterscheiden sich.'
+  },
+  appLockTurnOn: { en: 'Turn on', de: 'Einschalten' },
+  appLockPasswordSave: { en: 'Save password', de: 'Passwort speichern' },
+  appLockPasswordChange: { en: 'Change password', de: 'Passwort ändern' },
+  appLockPasswordSet: { en: 'Set password', de: 'Passwort festlegen' },
+  appLockScreenNotePassword: {
+    en: 'Your email stays hidden until you unlock.',
+    de: 'Deine E-Mails bleiben verborgen, bis du entsperrst.'
+  },
+  appLockOrPassword: {
+    en: 'or with your unlock password',
+    de: 'oder mit deinem Entsperr-Passwort'
+  },
+  appLockPassword: { en: 'Unlock password', de: 'Entsperr-Passwort' },
+  appLockOpen: { en: 'Unlock', de: 'Entsperren' },
+  appLockWrongPassword: {
+    en: 'Wrong password. Try again.',
+    de: 'Falsches Passwort. Noch einmal versuchen.'
+  },
+  appLockWait: {
+    en: 'Too many wrong passwords. Try again in {n} s.',
+    de: 'Zu viele falsche Passwörter. Neuer Versuch in {n} s.'
+  },
+  appLockAfter: { en: 'Also lock after', de: 'Zusätzlich sperren nach' },
+  appLockMinutes: { en: '{n} min', de: '{n} Min.' },
+  appLockOnlyAway: { en: 'never (only when away)', de: 'nie (nur wenn weg)' },
+  appLockTitle: { en: 'Noctua is locked', de: 'Noctua ist gesperrt' },
+  appLockScreenNote: {
+    en: 'Your email stays hidden until you unlock with Touch ID.',
+    de: 'Deine E-Mails bleiben verborgen, bis du mit Touch ID entsperrst.'
+  },
+  appLockUnlock: { en: 'Unlock with Touch ID', de: 'Mit Touch ID entsperren' },
+  appLockFailed: { en: 'Not unlocked. Try again.', de: 'Nicht entsperrt. Noch einmal versuchen.' },
+  appLockNoTouchId: {
+    en: 'Touch ID isn’t available right now. Use your unlock password.',
+    de: 'Touch ID ist gerade nicht verfügbar. Nutze dein Entsperr-Passwort.'
+  },
   toastSendNow: { en: 'Send now', de: 'Jetzt senden' },
   toastDismiss: { en: 'Dismiss', de: 'Schließen' },
   toastSendingIn: { en: 'Sending as {addr} in {n}s', de: 'Wird in {n} s als {addr} gesendet' },
@@ -1188,14 +1248,8 @@ const table = {
     de: 'ALLES GEHT OHNE MAUS · ESC ZUM SCHLIESSEN'
   },
   helpMove: { en: 'move through the list', de: 'in der Liste navigieren' },
-  helpDictate: {
-    en: 'dictate a reply — the hero move (also: v)',
-    de: 'Antwort diktieren – der Königsweg (auch: v)'
-  },
-  helpFile: {
-    en: 'archive · edits an open draft',
-    de: 'archivieren · bearbeitet einen offenen Entwurf'
-  },
+  helpDictate: { en: 'dictate a reply', de: 'Antwort diktieren' },
+  helpFile: { en: 'archive', de: 'archivieren' },
   helpEnter: { en: 'finish dictation / run command', de: 'Diktat beenden / Befehl ausführen' },
   helpSend: { en: 'send draft / nudge', de: 'Entwurf bzw. Stups senden' },
   helpReply: { en: 'reply by typing (list)', de: 'Antwort schreiben (Liste)' },
@@ -1215,6 +1269,42 @@ const table = {
   },
   helpSummarize: { en: 'summarize thread', de: 'Unterhaltung zusammenfassen' },
   helpUndo: { en: 'undo the last archive', de: 'letztes Archivieren rückgängig machen' },
+  helpUndoSend: {
+    en: 'undo send (while the countdown runs)',
+    de: 'Senden rückgängig (solange der Countdown läuft)'
+  },
+  helpGroupRead: { en: 'Read', de: 'Lesen' },
+  helpGroupWrite: { en: 'Write', de: 'Schreiben' },
+  helpGroupOrganize: { en: 'Organize', de: 'Ordnen' },
+  helpGroupNavigate: { en: 'Navigate', de: 'Navigieren' },
+  helpGroupCalendar: { en: 'Calendar', de: 'Kalender' },
+  helpNeedsYou: {
+    en: 'show only email that needs you',
+    de: 'nur E-Mails zeigen, die dich brauchen'
+  },
+  helpNewMail: { en: 'new email', de: 'neue E-Mail' },
+  helpRevealCcBcc: { en: 'add CC / BCC (new email)', de: 'CC / BCC hinzufügen (neue E-Mail)' },
+  helpLeaveEditor: {
+    en: 'leave the editor · again closes an empty reply',
+    de: 'Editor verlassen · erneut schließt eine leere Antwort'
+  },
+  helpWaitingDrop: { en: 'waiting: stop waiting', de: 'Ausstehend: nicht mehr warten' },
+  helpTaskToggle: { en: 'tasks: mark done / open', de: 'Aufgaben: erledigt / offen' },
+  helpTaskOpenSource: { en: 'tasks: open the source email', de: 'Aufgaben: Quell-E-Mail öffnen' },
+  helpOwlNew: { en: 'owl: new conversation', de: 'Eule: neues Gespräch' },
+  helpShowHelp: { en: 'show this help', de: 'diese Hilfe zeigen' },
+  helpSingleKeysOff: {
+    en: 'Single-key shortcuts are off — turn them on in Settings › Appearance.',
+    de: 'Einzeltasten-Kürzel sind aus – einschalten unter Einstellungen › Darstellung.'
+  },
+  composeRevealCcHint: { en: 'Add CC (⌘⇧C)', de: 'CC hinzufügen (⌘⇧C)' },
+  composeRevealBccHint: { en: 'Add BCC (⌘⇧B)', de: 'BCC hinzufügen (⌘⇧B)' },
+  keyboardHead: { en: 'Keyboard', de: 'Tastatur' },
+  singleKeysLabel: { en: 'Single-key shortcuts', de: 'Einzeltasten-Kürzel' },
+  singleKeysHint: {
+    en: 'r, a, e, j/k and other keys without ⌘ run commands outside text fields. Turn off if you use speech input or press keys by accident; ⌘ shortcuts, Esc and the arrow keys keep working.',
+    de: 'r, a, e, j/k und andere Tasten ohne ⌘ lösen außerhalb von Textfeldern Befehle aus. Schalte sie aus, wenn du Spracheingabe nutzt oder versehentlich Tasten drückst; ⌘-Kürzel, Esc und die Pfeiltasten funktionieren weiter.'
+  },
   helpFilter: { en: 'filter by account · 0 shows all', de: 'nach Konto filtern · 0 zeigt alle' },
   helpPalette: { en: 'commands', de: 'Befehle' },
   helpViews: {
@@ -2347,6 +2437,7 @@ const table = {
     de: 'Fragt die Domain des Empfängers (WKD) und danach keys.openpgp.org nach einem Schlüssel. Der Server erfährt, welche Adresse du suchst. Aus, solange „Nur lokal“ an ist.'
   },
   pgpComposeEncrypted: { en: 'ENCRYPTED', de: 'VERSCHLÜSSELT' },
+  pgpComposeEncryptedSmime: { en: 'ENCRYPTED · S/MIME', de: 'VERSCHLÜSSELT · S/MIME' },
   pgpComposeEncryptedPq: { en: 'ENCRYPTED · QUANTUM-SAFE', de: 'VERSCHLÜSSELT · QUANTENSICHER' },
   pgpPqHead: {
     en: 'Quantum-safe encryption (RFC 9980)',
@@ -2355,6 +2446,11 @@ const table = {
   pgpPqNote: {
     en: 'Keys get an extra ML-KEM-768 + X25519 part. Contacts whose app supports it encrypt quantum-safe; everyone else keeps using X25519. Signatures stay Ed25519.',
     de: 'Schlüssel bekommen einen zusätzlichen ML-KEM-768 + X25519-Teil. Kontakte, deren App das kann, verschlüsseln quantensicher; alle anderen nutzen weiter X25519. Signaturen bleiben Ed25519.'
+  },
+  smimeSignHead: { en: 'Sign with S/MIME', de: 'Mit S/MIME signieren' },
+  smimeSignNote: {
+    en: 'With an S/MIME certificate for the account, unencrypted email is signed. Outlook, Thunderbird and Apple’s email app show it as verified and can then encrypt replies to you.',
+    de: 'Mit einem S/MIME-Zertifikat für das Konto werden unverschlüsselte E-Mails signiert. Outlook, Thunderbird und Apples E-Mail-App zeigen sie als geprüft und können dir danach verschlüsselt antworten.'
   },
   pgpPqBadge: { en: 'quantum-safe', de: 'quantensicher' },
   pgpPqAdd: { en: 'Add quantum-safe encryption', de: 'Quantensichere Verschlüsselung ergänzen' },
@@ -2377,6 +2473,11 @@ const table = {
   pgpComposeEncrypt: { en: 'Encrypt', de: 'Verschlüsseln' },
   pgpComposeAddKey: { en: 'Add their key', de: 'Schlüssel hinzufügen' },
   pgpComposeAddKeys: { en: 'Add their keys', de: 'Schlüssel hinzufügen' },
+  pgpComposeRequired: {
+    en: 'your organization requires encryption',
+    de: 'deine Organisation verlangt Verschlüsselung'
+  },
+  pgpManaged: { en: 'set by your organization', de: 'von deiner Organisation festgelegt' },
   pgpComposeSendPlain: { en: 'Send unencrypted', de: 'Unverschlüsselt senden' },
   pgpComposeAddKeyHead: {
     en: 'Public key for {addrs}: paste it or choose the file they sent you.',
@@ -2422,6 +2523,38 @@ const table = {
     de: 'der Absender ist erst bestätigt, wenn sein Schlüssel bekannt ist'
   },
   pgpKeyNote: { en: 'key {fpr}', de: 'Schlüssel {fpr}' },
+  smimeCertsHead: { en: 'S/MIME certificates', de: 'S/MIME-Zertifikate' },
+  smimeImport: { en: 'Import .p12', de: '.p12 importieren' },
+  smimeNone: {
+    en: 'none yet: S/MIME certificates come from your company or a CA',
+    de: 'noch keine: S/MIME-Zertifikate bekommst du von deiner Firma oder einer CA'
+  },
+  smimeIssuer: { en: 'issued by {issuer}', de: 'ausgestellt von {issuer}' },
+  smimeValidUntil: { en: 'valid until {date}', de: 'gültig bis {date}' },
+  smimeRemove: { en: 'Remove', de: 'Entfernen' },
+  smimeFileLabel: { en: 'Certificate file (.p12, .pfx)', de: 'Zertifikatsdatei (.p12, .pfx)' },
+  smimePasswordPlaceholder: { en: 'File password', de: 'Passwort der Datei' },
+  smimeImportNote: {
+    en: 'Noctua then opens S/MIME email encrypted to this certificate. The private key stays on this Mac, sealed with a key from your keychain.',
+    de: 'Noctua öffnet dann S/MIME-E-Mails, die an dieses Zertifikat verschlüsselt sind. Der private Schlüssel bleibt auf diesem Mac, versiegelt mit einem Schlüssel aus deinem Schlüsselbund.'
+  },
+  smimeCertNote: { en: 'S/MIME certificate {fpr}', de: 'S/MIME-Zertifikat {fpr}' },
+  smimeUntrusted: {
+    en: 'Signed with an S/MIME certificate from an issuer Noctua does not know',
+    de: 'Signiert mit einem S/MIME-Zertifikat eines Ausstellers, den Noctua nicht kennt'
+  },
+  smimeUntrustedNote: {
+    en: 'the signature is intact, but the sender is not confirmed',
+    de: 'die Signatur ist unverändert, aber der Absender ist nicht bestätigt'
+  },
+  smimeEncrypted: {
+    en: 'This email is encrypted with S/MIME, and the matching certificate is missing on this Mac',
+    de: 'Diese E-Mail ist mit S/MIME verschlüsselt, und auf diesem Mac fehlt das passende Zertifikat'
+  },
+  smimeEncryptedNote: {
+    en: 'Import your certificate (.p12) under Settings → Encryption; the email then opens automatically',
+    de: 'Importiere dein Zertifikat (.p12) unter Einstellungen → Verschlüsselung, dann öffnet sich die E-Mail von selbst'
+  },
   pgpInvalid: {
     en: 'Invalid signature: this email was changed after signing, or the signature is broken',
     de: 'Ungültige Signatur: Diese E-Mail wurde nach dem Signieren verändert oder die Signatur ist beschädigt'
