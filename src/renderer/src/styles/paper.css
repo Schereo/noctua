@@ -5892,6 +5892,48 @@ body.pane-resizing iframe {
   outline-offset: 2px;
 }
 
+.app-lock__button--quiet {
+  margin-top: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+.app-lock__password {
+  display: grid;
+  width: 100%;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.app-lock__label {
+  color: var(--secondary);
+  font: 400 9.5px var(--mono);
+}
+
+.app-lock__row {
+  display: flex;
+  gap: 6px;
+}
+
+.app-lock__row .app-lock__button {
+  margin-top: 0;
+}
+
+.app-lock__input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 12px var(--mono);
+}
+
+.app-lock__input:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 1px;
+}
+
 .app-lock__error {
   color: var(--ac);
   font: 400 9.5px/1.5 var(--mono);

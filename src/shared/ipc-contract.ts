@@ -945,16 +945,27 @@ export const invokeContract = {
     output: z.object({
       enabled: z.boolean(),
       available: z.boolean(),
+      /** an unlock password is set (the fallback when Touch ID is not there) */
+      hasPassword: z.boolean(),
       locked: z.boolean(),
       minutes: z.number()
     })
   },
   'appLock:unlock': {
-    input: z.void(),
-    output: z.object({ ok: z.boolean(), error: z.enum(['unavailable', 'failed']).optional() })
+    /** no password = Touch ID */
+    input: z.object({ password: z.string().max(1024).optional() }).optional(),
+    output: z.object({
+      ok: z.boolean(),
+      error: z.enum(['unavailable', 'failed', 'wait']).optional(),
+      retryAfter: z.number().optional()
+    })
   },
   'appLock:configure': {
-    input: z.object({ enabled: z.boolean().optional(), minutes: z.number().int().optional() }),
+    input: z.object({
+      enabled: z.boolean().optional(),
+      minutes: z.number().int().optional(),
+      password: z.string().max(1024).optional()
+    }),
     output: z.object({ ok: z.boolean(), error: z.string().optional() })
   },
   'appLock:lockNow': {

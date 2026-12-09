@@ -16,9 +16,46 @@ const table = {
     en: 'at start, when your Mac locks or sleeps, and after a while without use',
     de: 'beim Start, wenn dein Mac sperrt oder schläft, und nach einer Weile ohne Nutzung'
   },
-  appLockUnavailable: {
-    en: 'needs Touch ID on this Mac',
-    de: 'braucht Touch ID an diesem Mac'
+  appLockTogglePassword: { en: 'Lock with a password', de: 'Mit Passwort sperren' },
+  appLockPasswordWhy: {
+    en: 'Choose an unlock password (at least 6 characters). It opens Noctua when Touch ID is not available, for example with the lid closed.',
+    de: 'Wähle ein Entsperr-Passwort (mindestens 6 Zeichen). Es öffnet Noctua, wenn Touch ID nicht verfügbar ist, etwa bei zugeklapptem MacBook.'
+  },
+  appLockPasswordWhyNoTouch: {
+    en: 'This Mac has no Touch ID right now, so Noctua unlocks with a password (at least 6 characters).',
+    de: 'An diesem Mac gibt es gerade kein Touch ID, deshalb entsperrt Noctua mit einem Passwort (mindestens 6 Zeichen).'
+  },
+  appLockPasswordNew: { en: 'Unlock password', de: 'Entsperr-Passwort' },
+  appLockPasswordRepeat: { en: 'Repeat password', de: 'Passwort wiederholen' },
+  appLockPasswordShort: {
+    en: 'The password needs at least 6 characters.',
+    de: 'Das Passwort braucht mindestens 6 Zeichen.'
+  },
+  appLockPasswordMismatch: {
+    en: 'The two passwords differ.',
+    de: 'Die beiden Passwörter unterscheiden sich.'
+  },
+  appLockTurnOn: { en: 'Turn on', de: 'Einschalten' },
+  appLockPasswordSave: { en: 'Save password', de: 'Passwort speichern' },
+  appLockPasswordChange: { en: 'Change password', de: 'Passwort ändern' },
+  appLockPasswordSet: { en: 'Set password', de: 'Passwort festlegen' },
+  appLockScreenNotePassword: {
+    en: 'Your email stays hidden until you unlock.',
+    de: 'Deine E-Mails bleiben verborgen, bis du entsperrst.'
+  },
+  appLockOrPassword: {
+    en: 'or with your unlock password',
+    de: 'oder mit deinem Entsperr-Passwort'
+  },
+  appLockPassword: { en: 'Unlock password', de: 'Entsperr-Passwort' },
+  appLockOpen: { en: 'Unlock', de: 'Entsperren' },
+  appLockWrongPassword: {
+    en: 'Wrong password. Try again.',
+    de: 'Falsches Passwort. Noch einmal versuchen.'
+  },
+  appLockWait: {
+    en: 'Too many wrong passwords. Try again in {n} s.',
+    de: 'Zu viele falsche Passwörter. Neuer Versuch in {n} s.'
   },
   appLockAfter: { en: 'Also lock after', de: 'Zusätzlich sperren nach' },
   appLockMinutes: { en: '{n} min', de: '{n} Min.' },
@@ -31,8 +68,8 @@ const table = {
   appLockUnlock: { en: 'Unlock with Touch ID', de: 'Mit Touch ID entsperren' },
   appLockFailed: { en: 'Not unlocked. Try again.', de: 'Nicht entsperrt. Noch einmal versuchen.' },
   appLockNoTouchId: {
-    en: 'Touch ID isn’t available right now. If your MacBook is closed, open it to use Touch ID.',
-    de: 'Touch ID ist gerade nicht verfügbar. Ist dein MacBook zugeklappt, klappe es auf.'
+    en: 'Touch ID isn’t available right now. Use your unlock password.',
+    de: 'Touch ID ist gerade nicht verfügbar. Nutze dein Entsperr-Passwort.'
   },
   toastSendNow: { en: 'Send now', de: 'Jetzt senden' },
   toastDismiss: { en: 'Dismiss', de: 'Schließen' },

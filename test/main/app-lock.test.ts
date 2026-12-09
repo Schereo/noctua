@@ -10,6 +10,11 @@ vi.mock('electron', () => ({
     on: (event: string, fn: () => void) => power.handlers.set(event, fn),
     getSystemIdleTime: () => power.idleSeconds
   },
+  safeStorage: {
+    isEncryptionAvailable: () => true,
+    encryptString: (v: string) => Buffer.from('enc:' + v, 'utf8'),
+    decryptString: (b: Buffer) => b.toString('utf8').slice(4)
+  },
   systemPreferences: {
     canPromptTouchID: () => touch.available,
     promptTouchID: async () => {
@@ -23,6 +28,8 @@ import {
   allowedWhileLocked,
   appLock,
   appLockMinutes,
+  hasUnlockPassword,
+  passwordDelayMs,
   shouldLockAfter,
   APP_LOCK_KEY
 } from '@main/app-lock'
@@ -60,18 +67,40 @@ describe('app lock (Touch ID)', () => {
     expect(appLock.isLocked()).toBe(false)
   })
 
-  it('can only be switched on where Touch ID works', () => {
-    touch.available = false
-    expect(appLock.configure({ enabled: true })).toEqual({ ok: false, error: 'unavailable' })
+  it('is only switched on together with an unlock password', () => {
+    expect(appLock.configure({ enabled: true })).toEqual({ ok: false, error: 'password' })
+    expect(appLock.configure({ enabled: true, password: '12345' })).toEqual({
+      ok: false,
+      error: 'password'
+    })
     expect(getSetting(APP_LOCK_KEY)).toBeNull()
-    touch.available = true
-    expect(appLock.configure({ enabled: true, minutes: 15 }).ok).toBe(true)
+    expect(appLock.configure({ enabled: true, minutes: 15, password: 'kiwi-42' }).ok).toBe(true)
     expect(appLockMinutes()).toBe(15)
+    expect(hasUnlockPassword()).toBe(true)
     expect(appLock.configure({ minutes: 7 }).ok).toBe(false)
+    // Only a hash is stored
+    const row = db
+      .prepare("SELECT ciphertext FROM secrets WHERE key = 'appLock.password'")
+      .get() as {
+      ciphertext: Buffer
+    }
+    expect(row.ciphertext.toString('utf8')).not.toContain('kiwi-42')
+    // Off forgets the password
+    appLock.configure({ enabled: false })
+    expect(hasUnlockPassword()).toBe(false)
+  })
+
+  it('works on a Mac without Touch ID, with the password', async () => {
+    touch.available = false
+    expect(appLock.configure({ enabled: true, password: 'kiwi-42' }).ok).toBe(true)
+    start()
+    expect(await appLock.unlock('test')).toEqual({ ok: false, error: 'unavailable' })
+    expect(await appLock.unlock('test', 'kiwi-42')).toEqual({ ok: true })
+    expect(appLock.isLocked()).toBe(false)
   })
 
   it('locks at start, on screen lock and sleep; Touch ID unlocks', async () => {
-    appLock.configure({ enabled: true })
+    appLock.configure({ enabled: true, password: 'kiwi-42' })
     start()
     expect(appLock.isLocked()).toBe(true)
     touch.succeed = false
@@ -88,22 +117,51 @@ describe('app lock (Touch ID)', () => {
   })
 
   it('asks Touch ID once for overlapping unlock attempts', async () => {
-    appLock.configure({ enabled: true })
+    appLock.configure({ enabled: true, password: 'kiwi-42' })
     start()
     await Promise.all([appLock.unlock('a'), appLock.unlock('b')])
     expect(touch.prompts).toBe(1)
   })
 
-  it('a missing Touch ID (closed lid) keeps it locked', async () => {
-    appLock.configure({ enabled: true })
+  it('a missing Touch ID (closed lid) never locks you out: the password opens it', async () => {
+    appLock.configure({ enabled: true, password: 'kiwi-42' })
     start()
     touch.available = false
     expect(await appLock.unlock('test')).toEqual({ ok: false, error: 'unavailable' })
     expect(appLock.isLocked()).toBe(true)
+    expect(await appLock.unlock('test', 'wrong-one')).toEqual({ ok: false, error: 'failed' })
+    expect(appLock.isLocked()).toBe(true)
+    expect(await appLock.unlock('test', 'kiwi-42')).toEqual({ ok: true })
+    expect(appLock.isLocked()).toBe(false)
+  })
+
+  it('slows down guessing after five wrong passwords', async () => {
+    appLock.configure({ enabled: true, password: 'kiwi-42' })
+    start()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      for (let i = 0; i < 4; i++) {
+        expect((await appLock.unlock('t', 'nope-' + i)).error).toBe('failed')
+      }
+      expect(await appLock.unlock('t', 'nope-5')).toEqual({
+        ok: false,
+        error: 'wait',
+        retryAfter: 30
+      })
+      // Even the right password waits
+      expect((await appLock.unlock('t', 'kiwi-42')).error).toBe('wait')
+      vi.advanceTimersByTime(31_000)
+      expect(await appLock.unlock('t', 'kiwi-42')).toEqual({ ok: true })
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(passwordDelayMs(4)).toBe(0)
+    expect(passwordDelayMs(6)).toBe(60_000)
+    expect(passwordDelayMs(50)).toBe(15 * 60_000)
   })
 
   it('locks after the chosen time in the background', async () => {
-    appLock.configure({ enabled: true, minutes: 1 })
+    appLock.configure({ enabled: true, minutes: 1, password: 'kiwi-42' })
     start()
     await appLock.unlock('test')
     vi.useFakeTimers()

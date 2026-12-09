@@ -952,10 +952,11 @@ export const handlers: IpcHandlers = {
   'outbox:sendNow': ({ outboxId }) => outboxWorker.sendNow(outboxId),
 
   'appLock:status': () => appLock.status(),
-  'appLock:unlock': () =>
+  'appLock:unlock': (input) =>
     appLock.unlock(
       // Shown by macOS in the Touch ID prompt: "Noctua is trying to …"
-      getSetting('ui.language') === 'en' ? 'unlock your email' : 'deine E-Mails entsperren'
+      getSetting('ui.language') === 'en' ? 'unlock your email' : 'deine E-Mails entsperren',
+      input?.password
     ),
   'appLock:configure': (opts) => appLock.configure(opts),
   'appLock:lockNow': () => {
