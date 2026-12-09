@@ -1,5 +1,13 @@
 import { randomBytes } from 'node:crypto'
-import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { cpus, loadavg, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -574,7 +582,9 @@ export function validateSafeLocalModelCacheDir(cacheDir: string | undefined):
   if (!trimmed) return { ok: false, reason: 'missing_explicit_cache_dir' }
   const resolvedPath = resolve(trimmed)
   const insideProfileStorage = (path: string): boolean =>
-    /(?:^|[/\\])(?:Library[/\\](?:Application Support|Containers|Group Containers)|AppData|\.config|\.noctua|\.local[/\\]share)(?:[/\\]|$)/i.test(path)
+    /(?:^|[/\\])(?:Library[/\\](?:Application Support|Containers|Group Containers)|AppData|\.config|\.noctua|\.local[/\\]share)(?:[/\\]|$)/i.test(
+      path
+    )
   if (insideProfileStorage(resolvedPath)) {
     return { ok: false, reason: 'installed_profile_forbidden' }
   }
