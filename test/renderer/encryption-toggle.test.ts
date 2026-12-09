@@ -66,6 +66,7 @@ describe('composer encryption line', () => {
     const changed = plan({ possible: true, encrypt: true })
     changed.recipients[0].keyChangedAt = 1_700_000_000_000
     expect(changedKeyRecipients(changed)).toEqual(['anna@example.org'])
+  })
   it('offers no plain sending when the organization requires encryption', () => {
     expect(encryptionToggleState(plan({ required: true }), undefined)).toEqual({
       kind: 'blocked',

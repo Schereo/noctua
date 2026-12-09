@@ -1142,10 +1142,9 @@ export const invokeContract = {
           /** the key replaced an earlier one within 30 days (ms epoch) */
           keyChangedAt: z.number().nullable()
         })
-      )
+      ),
       /** The organization requires encryption: sending unencrypted is not offered */
       required: z.boolean().default(false),
-      recipients: z.array(z.object({ address: z.string(), state: z.enum(['key', 'missing']) })),
       /** OpenPGP, or S/MIME when everyone has a certificate instead */
       method: z.enum(['pgp', 'smime']).nullable()
     })

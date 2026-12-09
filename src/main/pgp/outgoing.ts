@@ -192,7 +192,11 @@ async function resolvePlan(db: Database.Database, input: PlanInput): Promise<Res
     return {
       possible: true,
       encrypt: wanted,
-      recipients: unique.map((address) => ({ address, state: 'key' as RecipientKeyState })),
+      recipients: unique.map((address) => ({
+        address,
+        state: 'key' as RecipientKeyState,
+        keyChangedAt: null
+      })),
       missingOwnKey: false,
       postQuantum: false,
       required,
