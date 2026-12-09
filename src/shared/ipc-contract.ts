@@ -29,6 +29,11 @@ import {
 } from './calendar-types'
 import { davContactsStatusSchema } from './contacts-types'
 import {
+  MAX_OUTGOING_ATTACHMENTS,
+  outgoingAttachmentSchema,
+  resolvedAttachmentSchema
+} from './outgoing-attachments'
+import {
   BUDGET_IDS,
   BUDGET_LAUNCH_CLASSES,
   BUDGET_LAUNCH_REASONS,
@@ -920,7 +925,9 @@ export const invokeContract = {
       htmlBody: z.string().max(1_000_000).optional(),
       replyToMessageId: z.number().optional(),
       /** OpenPGP: omitted = automatic, true/false = composer toggle */
-      encrypt: z.boolean().optional()
+      encrypt: z.boolean().optional(),
+      /** Added files and, for a forward, attachments carried over from the original */
+      attachments: z.array(outgoingAttachmentSchema).max(MAX_OUTGOING_ATTACHMENTS).optional()
     }),
     output: z.object({ outboxId: z.number(), sendAt: z.number() })
   },
@@ -957,7 +964,8 @@ export const invokeContract = {
           subject: z.string(),
           textBody: z.string(),
           htmlBody: z.string().optional(),
-          replyToMessageId: z.number().optional()
+          replyToMessageId: z.number().optional(),
+          attachments: z.array(resolvedAttachmentSchema).optional()
         })
         .nullable()
     })
@@ -1324,7 +1332,15 @@ export const pushContract = {
       'inbox',
       'tasks',
       'calendar',
-      'waiting'
+      'waiting',
+      // Message menu: routed to the open mail like the single-key shortcuts
+      'reply',
+      'replyAll',
+      'forward',
+      'archive',
+      'delete',
+      'toggleRead',
+      'toggleFlag'
     ])
   }),
   'followups:changed': z.object({}),

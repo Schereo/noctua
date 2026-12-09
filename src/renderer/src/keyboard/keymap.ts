@@ -226,6 +226,27 @@ export function installPaperKeymap(accountIds: () => readonly number[]): () => v
       if (view === 'inbox' && paper.mbox === 'inbox') dispatch('mail', 'replyAll')
       return
     }
+    // Mail basics (audit A1/A4/A5): forward, delete, read state, flag —
+    // in every mailbox of the mail view.
+    if (k === 'f') {
+      if (view === 'inbox') dispatch('mail', 'forward')
+      return
+    }
+    if (k === 'Backspace' || k === 'Delete' || k === '#') {
+      if (view === 'inbox' && !e.repeat) {
+        e.preventDefault()
+        dispatch('mail', 'delete')
+      }
+      return
+    }
+    if (k === 'u') {
+      if (view === 'inbox') dispatch('mail', 'toggleRead')
+      return
+    }
+    if (k === 's') {
+      if (view === 'inbox') dispatch('mail', 'toggleFlag')
+      return
+    }
     if (k === 'R') {
       if (view === 'inbox' && paper.mbox === 'inbox') dispatch('mail', 'redraft')
       return

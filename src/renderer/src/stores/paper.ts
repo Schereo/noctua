@@ -4,6 +4,7 @@ import { PANE_LIMITS, clampPaneWidth, type PaneId } from '@renderer/features/pap
 import { foregroundPerf } from '@renderer/lib/foreground-perf'
 import { invoke } from '@renderer/lib/ipc'
 import { toast } from './toast'
+import type { ComposerAttachment } from '@renderer/lib/outgoing-attachments'
 
 // Central UI state of the Letterpress frame (M19). The composer state machine
 // lives here so the Owl rail and list chips ("DRAFT READY") can see it.
@@ -17,7 +18,17 @@ export type PaperTheme = 'light' | 'dark'
 export type CompMode = 'idle' | 'listening' | 'transcribing' | 'drafting' | 'ready' | 'sending'
 
 export type CompResultKind = 'transcribed' | 'generated'
-export type CompErrorKind = 'transcription' | 'generation' | 'send'
+export type CompErrorKind = 'transcription' | 'generation' | 'send' | 'attachment'
+
+/** Pre-filled new message (forward, audit A1): the compose view picks it up once. */
+export interface ComposeSeed {
+  accountId: number
+  subject: string
+  body: string
+  attachments: ComposerAttachment[]
+  /** The original was encrypted: the quote must not leave in plain text. */
+  encrypt?: boolean
+}
 
 export interface CompState {
   mode: CompMode
@@ -42,6 +53,8 @@ export interface CompState {
   replyAll: boolean
   /** Compatibility field for older reply drafts. */
   reviseBase: string | null
+  /** Edited reply subject (audit A3); null = the default "Re: …". */
+  subject: string | null
 }
 
 const COMP_IDLE: CompState = {
@@ -64,7 +77,8 @@ const COMP_IDLE: CompState = {
   manual: false,
   elaborated: false,
   draftId: null,
-  replyAll: false
+  replyAll: false,
+  subject: null
 }
 
 interface PaperState {
@@ -115,6 +129,9 @@ interface PaperState {
   inboxFilters: Set<InboxFilterId>
   toggleInboxFilter: (id: InboxFilterId) => void
   clearInboxFilters: () => void
+  /** Forward: seed for the next compose view (consumed on mount). */
+  composeSeed: ComposeSeed | null
+  setComposeSeed: (seed: ComposeSeed | null) => void
   // Composer state machine
   comp: CompState
   setComp: (patch: Partial<CompState>) => void
@@ -135,7 +152,8 @@ interface PaperState {
   toastNow: (msg: string, durationMs?: number) => void
   // Filing with undo window (z)
   hiddenThreads: Set<string>
-  stageArchive: (threadKey: string, messageIds: number[]) => void
+  /** Hide now, run the action after the undo window (archive or delete). */
+  stageArchive: (threadKey: string, messageIds: number[], action?: StagedAction) => void
   undoArchive: () => boolean
   /** Hide/show a thread without a timer (undo window when sending). */
   setThreadHidden: (threadKey: string, hidden: boolean) => void
@@ -144,18 +162,21 @@ interface PaperState {
 /** Undo window for filing — one source for stageArchive AND the action toast. */
 export const ARCHIVE_UNDO_WINDOW_MS = 5000
 
+export type StagedAction = 'archive' | 'delete'
+
 let pendingArchive: {
   threadKey: string
   messageIds: number[]
+  action: StagedAction
   timer: ReturnType<typeof setTimeout>
 } | null = null
 
 function commitArchive(): void {
   if (!pendingArchive) return
-  const { messageIds } = pendingArchive
+  const { messageIds, action } = pendingArchive
   clearTimeout(pendingArchive.timer)
   pendingArchive = null
-  void invoke('messages:action', { messageIds, action: 'archive' })
+  void invoke('messages:action', { messageIds, action })
 }
 
 export const usePaper = create<PaperState>((set) => ({
@@ -348,14 +369,16 @@ export const usePaper = create<PaperState>((set) => ({
   toastNow: (msg, durationMs) => {
     toast.info(msg, durationMs !== undefined ? { durationMs } : {})
   },
+  composeSeed: null,
+  setComposeSeed: (composeSeed) => set({ composeSeed }),
   hiddenThreads: new Set<string>(),
-  stageArchive: (threadKey, messageIds) => {
+  stageArchive: (threadKey, messageIds, action = 'archive') => {
     // Only one undo level: file the previous candidate for good
     commitArchive()
     const timer = setTimeout(() => {
       commitArchive()
     }, ARCHIVE_UNDO_WINDOW_MS)
-    pendingArchive = { threadKey, messageIds, timer }
+    pendingArchive = { threadKey, messageIds, action, timer }
     set((s) => ({ hiddenThreads: new Set([...s.hiddenThreads, threadKey]) }))
   },
   undoArchive: () => {
