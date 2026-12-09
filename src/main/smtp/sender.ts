@@ -17,7 +17,6 @@ import { renderSignatureImage } from './signature-image'
 import { randomUUID } from 'node:crypto'
 import type Mail from 'nodemailer/lib/mailer'
 import { buildEncryptedMail, mustEncrypt, outgoingSecurity } from '../pgp/outgoing'
-import { buildEncryptedMail, outgoingSecurity } from '../pgp/outgoing'
 import { signingCertFor } from '../smime/certstore'
 import { buildSmimeEncryptedMail, buildSmimeSignedMail, smimeSignEnabled } from '../smime/sign'
 

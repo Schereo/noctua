@@ -174,11 +174,9 @@ async function resolvePlan(db: Database.Database, input: PlanInput): Promise<Res
     state: (found[i] ? 'key' : 'missing') as RecipientKeyState
   }))
   const keys = found.filter((k): k is openpgp.PublicKey => k !== null)
-  const possible = !!signingKey && unique.length > 0 && keys.length === unique.length
   const required = encryptionRequired() && !input.system
   const wanted = required || (input.encrypt ?? encryptByDefault())
   const pgpPossible = !!signingKey && unique.length > 0 && keys.length === unique.length
-  const wanted = input.encrypt ?? encryptByDefault()
   const smime = pgpPossible ? null : smimeFor(db, input.accountId, unique)
   if (smime) {
     return {
@@ -187,6 +185,7 @@ async function resolvePlan(db: Database.Database, input: PlanInput): Promise<Res
       recipients: unique.map((address) => ({ address, state: 'key' as RecipientKeyState })),
       missingOwnKey: false,
       postQuantum: false,
+      required,
       method: 'smime',
       recipientsPostQuantum: false,
       keys: [],
@@ -222,21 +221,14 @@ export async function planEncryption(
   db: Database.Database,
   input: PlanInput
 ): Promise<EncryptionPlan> {
-  const { possible, encrypt, recipients, missingOwnKey, postQuantum, required } = await resolvePlan(
-    db,
-    input
-  )
-  return { possible, encrypt, recipients, missingOwnKey, postQuantum, required }
+  const { possible, encrypt, recipients, missingOwnKey, postQuantum, required, method } =
+    await resolvePlan(db, input)
+  return { possible, encrypt, recipients, missingOwnKey, postQuantum, required, method }
 }
 
 /** The organization requires encryption for this mail (calendar replies excepted). */
 export function mustEncrypt(mail: { icalEvent?: unknown; system?: boolean }): boolean {
   return encryptionRequired() && !mail.icalEvent && !mail.system
-  const { possible, encrypt, recipients, missingOwnKey, postQuantum, method } = await resolvePlan(
-    db,
-    input
-  )
-  return { possible, encrypt, recipients, missingOwnKey, postQuantum, method }
 }
 
 export class EncryptionUnavailableError extends Error {

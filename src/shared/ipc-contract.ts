@@ -1137,7 +1137,6 @@ export const invokeContract = {
       postQuantum: z.boolean(),
       /** The organization requires encryption: sending unencrypted is not offered */
       required: z.boolean().default(false),
-      recipients: z.array(z.object({ address: z.string(), state: z.enum(['key', 'missing']) }))
       recipients: z.array(z.object({ address: z.string(), state: z.enum(['key', 'missing']) })),
       /** OpenPGP, or S/MIME when everyone has a certificate instead */
       method: z.enum(['pgp', 'smime']).nullable()
