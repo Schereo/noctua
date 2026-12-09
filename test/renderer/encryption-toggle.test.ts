@@ -15,6 +15,7 @@ const plan = (
   missingOwnKey: false,
   postQuantum: false,
   required: false,
+  method: null,
   recipients: [
     { address: 'anna@example.org', state: 'key' },
     { address: 'bert@example.net', state: 'missing' }

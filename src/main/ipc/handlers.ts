@@ -78,6 +78,8 @@ import { aiConditionOf, draftRule, ruleJsonSchema, ruleNeedsAi } from '../ai/rul
 import { outboxWorker } from '../smtp/outbox'
 import { cancelMsLogin, msForgetAccount, msInteractiveLogin } from '../auth/msal'
 import { encryptionRequired, keyserverHost, managedSettingKeys } from '../org-policy'
+import { appLock } from '../app-lock'
+import { deleteOwnCert, importP12, listOwnCerts } from '../smime/certstore'
 import { cancelGoogleLogin, googleInteractiveLogin } from '../auth/google'
 import { startChat } from '../ai/chat'
 import { refreshStyleProfile } from '../ai/style'
@@ -956,6 +958,19 @@ export const handlers: IpcHandlers = {
   'outbox:cancel': ({ outboxId }) => outboxWorker.cancel(outboxId),
   'outbox:sendNow': ({ outboxId }) => outboxWorker.sendNow(outboxId),
 
+  'appLock:status': () => appLock.status(),
+  'appLock:unlock': (input) =>
+    appLock.unlock(
+      // Shown by macOS in the Touch ID prompt: "Noctua is trying to …"
+      getSetting('ui.language') === 'en' ? 'unlock your email' : 'deine E-Mails entsperren',
+      input?.password
+    ),
+  'appLock:configure': (opts) => appLock.configure(opts),
+  'appLock:lockNow': () => {
+    appLock.lock()
+    return { ok: true as const }
+  },
+
   'rules:draft': async ({ text }) => {
     const draft = await draftRule(getDb(), text)
     return {
@@ -1101,6 +1116,16 @@ export const handlers: IpcHandlers = {
   'pgp:importPeer': async ({ armored }) => ({
     addresses: await importPeerKey(getDb(), armored)
   }),
+
+  'smime:certs': () => ({ certs: listOwnCerts(getDb()) }),
+  'smime:importP12': async ({ data, password }) => {
+    const info = await importP12(getDb(), { data: Buffer.from(data, 'base64'), password })
+    return { fingerprint: info.fingerprint, addresses: info.addresses }
+  },
+  'smime:delete': ({ fingerprint }) => {
+    deleteOwnCert(getDb(), fingerprint)
+    return { ok: true as const }
+  },
 
   'pgp:deleteOwn': ({ fingerprint }) => {
     deleteOwnKey(getDb(), fingerprint)
