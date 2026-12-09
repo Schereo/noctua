@@ -77,6 +77,9 @@ import { startDraftNew, startDraftNudge, startDraftReply, stylePreview } from '.
 import { aiConditionOf, draftRule, ruleJsonSchema, ruleNeedsAi } from '../ai/rules'
 import { outboxWorker } from '../smtp/outbox'
 import { cancelMsLogin, msForgetAccount, msInteractiveLogin } from '../auth/msal'
+import { encryptionRequired, keyserverHost, managedSettingKeys } from '../org-policy'
+import { appLock } from '../app-lock'
+import { deleteOwnCert, importP12, listOwnCerts } from '../smime/certstore'
 import { cancelGoogleLogin, googleInteractiveLogin } from '../auth/google'
 import { startChat } from '../ai/chat'
 import { refreshStyleProfile } from '../ai/style'
@@ -286,6 +289,8 @@ export const handlers: IpcHandlers = {
 
   'settings:set': ({ key, value }) => {
     assertSettingWritable(key)
+    // Fixed by the organization (org config `encryption.enforce`)
+    if (managedSettingKeys().includes(key)) throw new Error('Von deiner Organisation festgelegt')
     assertSettingValue(key, value)
     setSetting(key, value)
     return { ok: true }
@@ -857,7 +862,8 @@ export const handlers: IpcHandlers = {
         localOnly,
         feed: resolveUpdateFeed(),
         embeddingsCached: isEmbeddingModelCached(),
-        keyLookup: configuredKeyLookup()
+        keyLookup: configuredKeyLookup(),
+        keyserver: keyserverHost()
       })
     }
   },
@@ -867,6 +873,8 @@ export const handlers: IpcHandlers = {
     return {
       productName: productName(),
       hideOpenRouterOnboarding: org?.hideOpenRouterOnboarding === true,
+      managedSettings: managedSettingKeys(),
+      requireEncryption: encryptionRequired(),
       edition: org ? ('organisation' as const) : ('upstream' as const)
     }
   },
@@ -921,7 +929,7 @@ export const handlers: IpcHandlers = {
   }) => {
     // Encryption switched on explicitly: refuse right away (composer shows it)
     // instead of failing in the outbox after the undo window.
-    if (encrypt === true) {
+    if (encrypt === true || encryptionRequired()) {
       const plan = await planEncryption(getDb(), {
         accountId,
         recipients: [...to, ...cc, ...bcc],
@@ -949,6 +957,19 @@ export const handlers: IpcHandlers = {
 
   'outbox:cancel': ({ outboxId }) => outboxWorker.cancel(outboxId),
   'outbox:sendNow': ({ outboxId }) => outboxWorker.sendNow(outboxId),
+
+  'appLock:status': () => appLock.status(),
+  'appLock:unlock': (input) =>
+    appLock.unlock(
+      // Shown by macOS in the Touch ID prompt: "Noctua is trying to …"
+      getSetting('ui.language') === 'en' ? 'unlock your email' : 'deine E-Mails entsperren',
+      input?.password
+    ),
+  'appLock:configure': (opts) => appLock.configure(opts),
+  'appLock:lockNow': () => {
+    appLock.lock()
+    return { ok: true as const }
+  },
 
   'rules:draft': async ({ text }) => {
     const draft = await draftRule(getDb(), text)
@@ -1095,6 +1116,16 @@ export const handlers: IpcHandlers = {
   'pgp:importPeer': async ({ armored }) => ({
     addresses: await importPeerKey(getDb(), armored)
   }),
+
+  'smime:certs': () => ({ certs: listOwnCerts(getDb()) }),
+  'smime:importP12': async ({ data, password }) => {
+    const info = await importP12(getDb(), { data: Buffer.from(data, 'base64'), password })
+    return { fingerprint: info.fingerprint, addresses: info.addresses }
+  },
+  'smime:delete': ({ fingerprint }) => {
+    deleteOwnCert(getDb(), fingerprint)
+    return { ok: true as const }
+  },
 
   'pgp:deleteOwn': ({ fingerprint }) => {
     deleteOwnKey(getDb(), fingerprint)

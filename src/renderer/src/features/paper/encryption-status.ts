@@ -12,6 +12,7 @@ interface Status {
 }
 
 export function encryptionStatus(security: MessageSecurityInfo): Status | null {
+  if (security.format === 'smime') return smimeStatus(security)
   if (security.decryption === 'failed') {
     return { tone: 'alert', title: 'pgpFailed', note: 'pgpFailedNote' }
   }
@@ -30,6 +31,33 @@ export function encryptionStatus(security: MessageSecurityInfo): Status | null {
       return security.encrypted
         ? { tone: 'ok', title: 'pgpEncrypted', note: 'pgpUnknownKeyNote' }
         : { tone: 'info', title: 'pgpUnknownKey', note: 'pgpUnknownKeyNote' }
+    case 'none':
+      return security.encrypted
+        ? { tone: 'ok', title: 'pgpEncrypted', note: 'pgpUnsignedNote' }
+        : null
+  }
+}
+
+/** S/MIME: same tones, own wording (certificates and issuers, not keys). */
+function smimeStatus(security: MessageSecurityInfo): Status | null {
+  if (security.decryption === 'failed') {
+    return { tone: 'info', title: 'smimeEncrypted', note: 'smimeEncryptedNote' }
+  }
+  switch (security.signature) {
+    case 'invalid':
+      return { tone: 'alert', title: 'pgpInvalid', note: null }
+    case 'mismatch':
+      return { tone: 'alert', title: 'pgpMismatch', note: null }
+    case 'valid':
+      return {
+        tone: 'ok',
+        title: security.encrypted ? 'pgpEncryptedSigned' : 'pgpSigned',
+        note: 'smimeCertNote'
+      }
+    case 'unknown_key':
+      return security.encrypted
+        ? { tone: 'ok', title: 'pgpEncrypted', note: 'smimeUntrustedNote' }
+        : { tone: 'info', title: 'smimeUntrusted', note: 'smimeUntrustedNote' }
     case 'none':
       return security.encrypted
         ? { tone: 'ok', title: 'pgpEncrypted', note: 'pgpUnsignedNote' }

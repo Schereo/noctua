@@ -16,7 +16,9 @@ import {
 import { renderSignatureImage } from './signature-image'
 import { randomUUID } from 'node:crypto'
 import type Mail from 'nodemailer/lib/mailer'
-import { buildEncryptedMail, outgoingSecurity } from '../pgp/outgoing'
+import { buildEncryptedMail, mustEncrypt, outgoingSecurity } from '../pgp/outgoing'
+import { signingCertFor } from '../smime/certstore'
+import { buildSmimeEncryptedMail, buildSmimeSignedMail, smimeSignEnabled } from '../smime/sign'
 
 export interface OutgoingMail {
   accountId: number
@@ -137,11 +139,11 @@ export async function sendMail(db: Database.Database, mail: OutgoingMail): Promi
   try {
     security = await outgoingSecurity(db, mail, account.email)
   } catch (error) {
-    if (mail.encrypt === true) throw error
+    if (mail.encrypt === true || mustEncrypt(mail)) throw error
     console.warn(
       `[pgp] Ausgehende Verschlüsselung übersprungen: ${error instanceof Error ? error.message.slice(0, 120) : 'unbekannt'}`
     )
-    security = { autocrypt: null, encryption: null }
+    security = { autocrypt: null, encryption: null, smime: null }
   }
 
   // Public servers: the mode follows the port convention (465 = SSL,
@@ -263,15 +265,30 @@ export async function sendMail(db: Database.Database, mail: OutgoingMail): Promi
       references
     }
 
-    if (security.encryption) {
+    const envelope = {
+      from: account.email,
+      to: [...mail.to, ...mail.cc, ...(mail.bcc ?? [])]
+    }
+    // S/MIME signing only where OpenPGP does not encrypt: an encrypted
+    // message already carries its own signature inside.
+    const smimeSigner =
+      !security.encryption && !security.smime && smimeSignEnabled()
+        ? signingCertFor(db, mail.accountId)
+        : null
+    if (security.smime) {
+      const raw = await buildSmimeEncryptedMail(
+        message,
+        security.smime.signer,
+        security.smime.certificates,
+        security.autocrypt
+      )
+      await transport.sendMail({ envelope, raw })
+    } else if (smimeSigner) {
+      const raw = await buildSmimeSignedMail(message, smimeSigner, security.autocrypt)
+      await transport.sendMail({ envelope, raw })
+    } else if (security.encryption) {
       const raw = await buildEncryptedMail(message, security.encryption, security.autocrypt)
-      await transport.sendMail({
-        envelope: {
-          from: account.email,
-          to: [...mail.to, ...mail.cc, ...(mail.bcc ?? [])]
-        },
-        raw
-      })
+      await transport.sendMail({ envelope, raw })
     } else {
       await transport.sendMail({
         ...message,

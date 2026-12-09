@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { invoke } from '@renderer/lib/ipc'
 import { useT } from '@renderer/lib/i18n'
 import { ArmoredKeyInput } from '@renderer/components/ArmoredKeyInput'
+import { useOrgInfo } from '@renderer/queries/intel'
 import { useAccounts } from '@renderer/queries/accounts'
 import { cleanIpcError } from '@renderer/features/paper/account-states'
 import { shortFingerprint } from '@renderer/features/paper/encryption-status'
@@ -71,6 +72,7 @@ export function EncryptionSection(): React.JSX.Element {
         />
       ))}
       <PeerKeys peers={keys.data?.peers ?? []} run={run} />
+      <SmimeCertificates run={run} />
       <SendingSettings />
       {error && (
         <div role="alert" style={{ ...noteStyle, color: 'var(--ac)', marginTop: 8 }}>
@@ -325,8 +327,123 @@ function PeerKeys({
 }
 
 /** Paste a key or pick an .asc file; optional passphrase for private keys. */
+/** S/MIME: own certificates from a CA, imported as .p12/.pfx (password once). */
+function SmimeCertificates({
+  run
+}: {
+  run: (action: () => Promise<unknown>) => void
+}): React.JSX.Element {
+  const t = useT()
+  const queryClient = useQueryClient()
+  const certs = useQuery({
+    queryKey: ['smime-certs'],
+    queryFn: () => invoke('smime:certs', undefined)
+  })
+  const [importing, setImporting] = useState(false)
+  const [file, setFile] = useState<{ name: string; data: string } | null>(null)
+  const [password, setPassword] = useState('')
+  const reload = (): void => void queryClient.invalidateQueries({ queryKey: ['smime-certs'] })
+  const list = certs.data?.certs ?? []
+  return (
+    <div style={{ marginTop: 14 }}>
+      <div className="flex items-center gap-3">
+        <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--ink)' }}>
+          {t('smimeCertsHead')}
+        </span>
+        <button
+          type="button"
+          className="btn-bare"
+          style={linkStyle}
+          onClick={() => setImporting((v) => !v)}
+        >
+          {t('smimeImport')}
+        </button>
+      </div>
+      {list.length === 0 && <div style={{ ...noteStyle, marginTop: 3 }}>{t('smimeNone')}</div>}
+      <ul style={{ margin: '4px 0 0', paddingLeft: 0, listStyle: 'none' }}>
+        {list.map((c) => (
+          <li key={c.fingerprint} className="flex flex-wrap items-center gap-2" style={noteStyle}>
+            <span style={{ color: 'var(--ink)' }}>{c.addresses.join(', ') || c.subject}</span>
+            <span>
+              · {t('smimeIssuer', { issuer: c.issuer.match(/CN=([^,]+)/)?.[1] ?? c.issuer })} ·{' '}
+              {t('smimeValidUntil', { date: new Date(c.notAfter).toLocaleDateString() })}
+            </span>
+            <button
+              type="button"
+              className="btn-bare"
+              style={{ ...linkStyle, fontSize: 'var(--fs-xs)' }}
+              onClick={() =>
+                run(async () => {
+                  await invoke('smime:delete', { fingerprint: c.fingerprint })
+                  reload()
+                })
+              }
+            >
+              {t('smimeRemove')}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {importing && (
+        <div style={{ marginTop: 6, display: 'grid', gap: 4, maxWidth: 520 }}>
+          <input
+            type="file"
+            accept=".p12,.pfx,application/x-pkcs12"
+            aria-label={t('smimeFileLabel')}
+            onChange={(e) => {
+              const picked = e.target.files?.[0]
+              if (!picked || picked.size > 1_000_000) return
+              void picked.arrayBuffer().then((buf) => {
+                let binary = ''
+                for (const byte of new Uint8Array(buf)) binary += String.fromCharCode(byte)
+                setFile({ name: picked.name, data: btoa(binary) })
+              })
+            }}
+            style={noteStyle}
+          />
+          <input
+            type="password"
+            autoComplete="off"
+            placeholder={t('smimePasswordPlaceholder')}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            style={{
+              font: '400 var(--fs-xs) var(--mono)',
+              padding: 4,
+              border: '1px solid var(--hairline)'
+            }}
+          />
+          <button
+            type="button"
+            className="btn-bare"
+            style={{ ...linkStyle, justifySelf: 'start' }}
+            disabled={!file}
+            onClick={() =>
+              run(async () => {
+                await invoke('smime:importP12', { data: file!.data, password })
+                setImporting(false)
+                setFile(null)
+                setPassword('')
+                reload()
+              })
+            }
+          >
+            {t('pgpImportSubmit')}
+          </button>
+          <div style={noteStyle}>{t('smimeImportNote')}</div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 type ChoiceKey =
-  'pgp.aiPolicy' | 'pgp.encryptDefault' | 'pgp.autocrypt' | 'pgp.keyLookup' | 'pgp.postQuantum'
+  | 'pgp.aiPolicy'
+  | 'pgp.encryptDefault'
+  | 'pgp.autocrypt'
+  | 'pgp.keyLookup'
+  | 'pgp.postQuantum'
+  | 'smime.sign'
 
 /** One setting as a row of radio links; the first option is the default. */
 function ChoiceRow({
@@ -341,6 +458,7 @@ function ChoiceRow({
   note: StringKey
 }): React.JSX.Element {
   const t = useT()
+  const managed = useOrgInfo().data?.managedSettings.includes(settingKey) ?? false
   const [value, setValue] = useState(options[0].value)
   useEffect(() => {
     void invoke('settings:get', { key: settingKey }).then((r) => {
@@ -348,6 +466,7 @@ function ChoiceRow({
     })
   }, [settingKey, options])
   const choose = (next: string): void => {
+    if (managed) return
     setValue(next)
     void invoke('settings:set', { key: settingKey, value: next })
   }
@@ -361,6 +480,8 @@ function ChoiceRow({
             type="button"
             role="radio"
             aria-checked={value === o.value}
+            aria-disabled={managed || undefined}
+            disabled={managed && value !== o.value}
             className="btn-bare"
             style={{
               ...linkStyle,
@@ -373,7 +494,10 @@ function ChoiceRow({
           </button>
         ))}
       </div>
-      <div style={{ ...noteStyle, marginTop: 3 }}>{t(note)}</div>
+      <div style={{ ...noteStyle, marginTop: 3 }}>
+        {managed ? `${t('pgpManaged')} · ` : ''}
+        {t(note)}
+      </div>
     </div>
   )
 }
@@ -423,6 +547,12 @@ function SendingSettings(): React.JSX.Element {
         options={LOOKUP_OPTIONS}
         head="pgpLookupHead"
         note="pgpLookupNote"
+      />
+      <ChoiceRow
+        settingKey="smime.sign"
+        options={AUTOCRYPT_OPTIONS}
+        head="smimeSignHead"
+        note="smimeSignNote"
       />
       <ChoiceRow settingKey="pgp.aiPolicy" options={AI_OPTIONS} head="pgpAiHead" note="pgpAiNote" />
     </>

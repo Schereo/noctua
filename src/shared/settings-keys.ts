@@ -18,6 +18,8 @@ const WRITABLE_EXACT = new Set([
   'ui.showList',
   'ui.showRail',
   'ui.language',
+  // Single-key shortcuts (r, a, e, j/k …); '0' = off, only ⌘ shortcuts stay (WCAG 2.1.4)
+  'keyboard.singleKeys',
   // Appearance: 'letterpress' (default) | 'classic' (Outlook-like)
   'ui.layout',
   // 'light' | 'dark'
@@ -46,6 +48,8 @@ const WRITABLE_EXACT = new Set([
   'pgp.keyLookup',
   // Post-quantum (RFC 9980) ML-KEM subkey on keys Noctua creates; '0' = classic only
   'pgp.postQuantum',
+  // S/MIME: sign outgoing mail when the account has a certificate; '0' = off
+  'smime.sign',
   'ai.zdrOnly',
   'ai.triageModel',
   'ai.draftModel',
@@ -81,6 +85,7 @@ const ALLOWED_VALUES: Record<string, string[]> = {
   'ai.triageProvider': ['apple', 'openrouter'],
   'ai.localThinking': ['off', 'writing'],
   'mail.showFolders': BOOL,
+  'keyboard.singleKeys': BOOL,
   'tasks.autoCreate': BOOL,
   'security.autoJunk': BOOL,
   'mail.remoteImagesVerifiedOnly': BOOL,
@@ -89,7 +94,8 @@ const ALLOWED_VALUES: Record<string, string[]> = {
   'pgp.autocrypt': BOOL,
   'pgp.encryptDefault': BOOL,
   'pgp.keyLookup': ['wkd+keyserver', 'wkd', 'off'],
-  'pgp.postQuantum': BOOL
+  'pgp.postQuantum': BOOL,
+  'smime.sign': BOOL
 }
 
 /** Additionally read-only: style profiles computed by main, profile assignment, Local only. */
@@ -102,7 +108,10 @@ const READONLY_EXACT = new Set([
   'ai.draftProfile',
   'ai.sttProfile',
   'ai.decisionProfile',
-  'privacy.localOnly'
+  'privacy.localOnly',
+  // App lock: written only via appLock:configure (needs Touch ID to switch on)
+  'security.appLock',
+  'security.appLockMinutes'
 ])
 const READONLY_PATTERNS = [
   new RegExp(`^ai\\.styleProfile\\.${ID}$`),
