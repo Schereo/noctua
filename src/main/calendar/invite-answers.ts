@@ -134,7 +134,8 @@ export function commitAnswer(
       `SELECT pending_partstat, pending_opts FROM cal_invite_state
         WHERE invitation_id = ? AND pending_partstat IS NOT NULL`
     )
-    .get(invitationId) as { pending_partstat: RsvpPartstat; pending_opts: string | null } | undefined
+    .get(invitationId) as
+    { pending_partstat: RsvpPartstat; pending_opts: string | null } | undefined
   if (!held) return
   // Cleared first: an answer that fails is not tried again by itself
   clearHeld(db, invitationId)

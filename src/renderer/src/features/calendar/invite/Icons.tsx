@@ -16,7 +16,16 @@ const common = {
 }
 
 export type IconName =
-  'mail' | 'server' | 'info' | 'camera' | 'check' | 'clock' | 'warning' | 'lock-open' | 'chevron'
+  | 'mail'
+  | 'server'
+  | 'info'
+  | 'camera'
+  | 'check'
+  | 'clock'
+  | 'warning'
+  | 'lock-open'
+  | 'chevron'
+  | 'trash'
 
 const PATHS: Record<IconName, React.JSX.Element> = {
   mail: (
@@ -63,7 +72,13 @@ const PATHS: Record<IconName, React.JSX.Element> = {
       <path d="M5.5 7V4.8a2.5 2.5 0 0 1 4.8-1" />
     </>
   ),
-  chevron: <path d="M4 6l4 4 4-4" />
+  chevron: <path d="M4 6l4 4 4-4" />,
+  trash: (
+    <>
+      <path d="M2.5 4.5h11M6 4.5V2.8h4v1.7M4 4.5l.7 9h6.6l.7-9" />
+      <path d="M6.7 7v4M9.3 7v4" />
+    </>
+  )
 }
 
 export function Icon({ name }: { name: IconName }): React.JSX.Element {

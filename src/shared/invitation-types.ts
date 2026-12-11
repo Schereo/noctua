@@ -140,7 +140,16 @@ export const invitationViewSchema = z.object({
   /** The held answer could not be carried out */
   answerError: z.string().nullable(),
   /** The reply mail did not reach the organizer */
-  replyError: z.object({ code: z.string().nullable(), reason: z.string().nullable() }).nullable(),
+  replyError: z
+    .object({
+      /** The mail server refused the reply; false: it could not be sent at all */
+      rejected: z.boolean(),
+      code: z.string().nullable(),
+      reason: z.string().nullable()
+    })
+    .nullable(),
+  /** The reply mail is still waiting to be sent */
+  replyQueued: z.boolean(),
   respondedAt: z.number().nullable(),
   /** The last answer was given without telling the organizer */
   respondedSilent: z.boolean(),

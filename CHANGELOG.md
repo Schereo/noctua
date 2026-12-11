@@ -6,12 +6,30 @@ and versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Invitations you send look like invitations.** The email to your guests now has a designed HTML part (title, time in words, place, meeting link, guests, your message) next to the plain text and the calendar data. It carries no tracking, no remote images and no answer buttons of its own: guests answer with the buttons of their calendar program. It is written in your Noctua language, has no account signature, and is never OpenPGP-encrypted, because calendar programs cannot read an encrypted invitation.
+- **Guests hear about every change they can see.** Until now only a new time or a changed guest list sent an update. A new title, place, notes or meeting link now reaches guests too, without asking them to answer again. Settings → Calendars & contacts → Invitations decides whether Noctua asks each time (default) or sends such updates by itself.
+- **The event editor says what Save will do.** A line above the button tells who gets what from which address ("Sends an invitation to 3 guests from …"), the button names the action ("Save and send"), and you can save without notifying or add a message for this one email. Each guest shows whether the invitation reached them.
+- **Video calls.** "Add video call" under the place takes a pasted meeting link, one of your personal rooms, or a new room on your own Jitsi server (set under Invitations; there is no default server). The link is stored in the event's meeting field (CONFERENCE) and repeated in place and notes for programs that do not read that field. Only https addresses are accepted.
+- **Who sends invitations** is now visible and switchable per calendar account: the calendar server, or Noctua by email.
+- **New invitation card.** An invitation in an email shows the event, your own hours around it with clashes marked and named, a Join button for links to known meeting services (the full address stays visible; other links stay plain text), and what an update changed against the version before. The answers are Accept, Maybe and Decline; More offers answering without telling the organizer, a comment, and the calendar to use. The calendar an account used last is suggested the next time.
+- **Undo for answers.** For ten seconds after Accept, Maybe or Decline nothing happens: the calendar is unchanged and the organizer is not told, so Undo has nothing to take back. "Send my answer now" skips the wait.
+- **Declined list.** Declining removes the event from your calendar and from the server. A copy stays in "Declined" in the calendar's side column, where you can restore it (accept, maybe, or without telling anyone) or delete it. Entries go by themselves 30 days after the event; a declined series stays until you delete it.
+- **Updates from the organizer apply by themselves** when the email provably comes from the organizer of an event already in your calendar (its sender is the organizer, and your mail server authenticated the sender's domain). Your answer is kept; only a new time asks you again, and the event is then marked as not answered. Anything else stays a card you decide on.
+
 ### Changed
+
+- Guests are called guests everywhere (before: attendees), and the tentative answer is called Maybe.
+- This version updates the database for invitations (answers on hold, the Declined list, the remembered calendar). An older Noctua will refuse to open it afterwards.
 
 - Noctua now records for each guest whether the mail server (or the calendar server, where it delivers invitations itself) accepted an invitation, update, cancellation or reply. Nothing shows it yet; it is the groundwork for delivery status in the event editor. This updates the database, so an older Noctua will refuse to open it afterwards.
 
 ### Fixed
 
+- Changing your answer to an invitation you had answered by email, in an account whose calendar server normally sends answers, now tells the organizer again. Before, only your own calendar changed.
+- Accepting one meeting of a series you had declined before brings that meeting back; it stayed hidden.
+- Moving a single meeting of a series you organize asks its guests to answer again, as the standard requires.
 - Calendar invitations and events with long titles, notes or guest names no longer contain lines one byte over the length the iCalendar standard allows.
 
 ## [0.101.0] - 2026-12-11

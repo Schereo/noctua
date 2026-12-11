@@ -838,3 +838,20 @@ export function myPartstatIn(
     return { partstat: null, hasMe: false }
   }
 }
+
+/**
+ * The stored event tells the server not to send scheduling messages for it
+ * (SCHEDULE-AGENT=CLIENT or NONE on the ORGANIZER, RFC 6638 §7.1): answers to
+ * it go out by mail from here, also in an account whose server schedules.
+ */
+export function clientSchedules(ics: string): boolean {
+  try {
+    const { master, overrides } = splitComponents(parseCalendar(ics), 'vevent')
+    const agent = (master ?? overrides[0])
+      ?.getFirstProperty('organizer')
+      ?.getParameter('schedule-agent')
+    return typeof agent === 'string' && agent.toUpperCase() !== 'SERVER'
+  } catch {
+    return false
+  }
+}

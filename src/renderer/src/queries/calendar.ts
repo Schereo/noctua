@@ -1,3 +1,4 @@
+import type { DeclinedEvent } from '@shared/invitation-types'
 import { useEffect } from 'react'
 import {
   keepPreviousData,
@@ -131,6 +132,15 @@ export function useSchedulingInfo(
 }
 
 /** Reload all calendar queries (except accounts). */
+/** Events the user declined (the Declined list and its count in the side column). */
+export function useDeclined(): UseQueryResult<DeclinedEvent[]> {
+  return useQuery({
+    queryKey: ['calendar', 'declined'],
+    queryFn: async () => (await invoke('calendar:declined:list', {})).events,
+    staleTime: 30_000
+  })
+}
+
 export function invalidateCalendarData(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: ['calendar', 'events'] })
   void queryClient.invalidateQueries({ queryKey: ['calendar', 'event'] })

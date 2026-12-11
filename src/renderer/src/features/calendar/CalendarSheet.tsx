@@ -28,6 +28,7 @@ import { periodTitle, weekLabel } from './format'
 import { useNow } from './useNow'
 import { TimeGrid } from './TimeGrid'
 import { MonthGrid } from './MonthGrid'
+import { DeclinedList } from './DeclinedList'
 import { EventEditor } from './EventEditor'
 import { QuickCreate } from './QuickCreate'
 import { DeleteDialog } from './DeleteDialog'
@@ -277,7 +278,9 @@ export function CalendarSheet(): React.JSX.Element {
           </div>
         )}
 
-        {cal.mode === 'month' ? (
+        {cal.declinedOpen ? (
+          <DeclinedList />
+        ) : cal.mode === 'month' ? (
           <MonthGrid
             weeks={weeks}
             anchor={anchorDate}

@@ -142,10 +142,7 @@ export function inviteState(db: Database.Database, invitationId: number): Invite
 }
 
 /** Mail that carries the newest version of the event this row is about. */
-export function newestVersion(
-  db: Database.Database,
-  row: InvitationRow
-): InvitationView['newer'] {
+export function newestVersion(db: Database.Database, row: InvitationRow): InvitationView['newer'] {
   const others = db
     .prepare(
       `SELECT i.sequence, i.dtstamp, i.message_id, m.date FROM invitations i

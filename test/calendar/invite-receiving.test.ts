@@ -174,6 +174,20 @@ describe('answer with an undo window', () => {
   })
 })
 
+describe('answer by mail in an account whose server schedules', () => {
+  it('keeps answering by mail: the stored copy tells the server not to', async () => {
+    db.prepare('UPDATE cal_accounts SET auto_schedule = 1').run()
+    const messageId = await ingest(nextcloudRequest, ALICE)
+    const id = view(messageId).id
+    respondToInvitation(db, { invitationId: id, partstat: 'ACCEPTED' })
+    expect(findObjectByUid(db, UID)!.ics).toContain('SCHEDULE-AGENT=CLIENT')
+    expect(view(messageId).serverHandlesReply).toBe(false)
+    respondToInvitation(db, { invitationId: id, partstat: 'TENTATIVE' })
+    expect(sent.map((m) => m.method)).toEqual(['REPLY', 'REPLY'])
+    expect(sent[1].ics).toContain('PARTSTAT=TENTATIVE')
+  })
+})
+
 describe('remembered calendar', () => {
   it('suggests the calendar the account used for its last answer', async () => {
     const first = await ingest(nextcloudRequest, ALICE)
@@ -184,7 +198,10 @@ describe('remembered calendar', () => {
       calendarId: otherCalId
     })
     const second = await ingest(googleRequest, 'gina@gmail.example.com')
-    expect(view(second)).toMatchObject({ suggestedCalendarId: otherCalId, calendarRemembered: true })
+    expect(view(second)).toMatchObject({
+      suggestedCalendarId: otherCalId,
+      calendarRemembered: true
+    })
   })
 })
 

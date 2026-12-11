@@ -243,5 +243,279 @@ export const INVITATION_STRINGS = {
   ivSetRoomName: { en: 'Name', de: 'Name' },
   ivSetRoomUrl: { en: 'Address', de: 'Adresse' },
   ivSetRoomRemove: { en: 'Remove {name}', de: '{name} entfernen' },
-  ivSetSaved: { en: 'Saved', de: 'Gespeichert' }
+  ivSetSaved: { en: 'Saved', de: 'Gespeichert' },
+
+  // ── Receiving: the invitation card ──
+  icKindInvitation: { en: 'Invitation', de: 'Einladung' },
+  icKindUpdate: { en: 'Update', de: 'Aktualisierung' },
+  icKindSeries: { en: 'Series', de: 'Serie' },
+  icKindAccepted: { en: 'Accepted', de: 'Zugesagt' },
+  icKindMaybe: { en: 'Maybe', de: 'Vielleicht' },
+  icKindDeclined: { en: 'Declined', de: 'Abgesagt' },
+  icKindOutdated: { en: 'Out of date', de: 'Nicht mehr aktuell' },
+  icKindCanceled: { en: 'Canceled', de: 'Abgesagt' },
+  icKindReply: { en: 'Reply', de: 'Antwort' },
+  icKindProposal: { en: 'Proposal', de: 'Gegenvorschlag' },
+  icUntitled: { en: 'Untitled event', de: 'Termin ohne Titel' },
+  icInvitesYou: { en: '{organizer} invites you', de: '{organizer} lädt dich ein' },
+  icInvitesYouOne: {
+    en: '{organizer} invites you and 1 other',
+    de: '{organizer} lädt dich und 1 weitere Person ein'
+  },
+  icInvitesYouMany: {
+    en: '{organizer} invites you and {n} others',
+    de: '{organizer} lädt dich und {n} weitere ein'
+  },
+  icUpdatedBy: { en: '{organizer} changed {what}', de: '{organizer} hat {what} geändert' },
+  icCanceledBy: {
+    en: '{organizer} canceled this event',
+    de: '{organizer} hat den Termin abgesagt'
+  },
+  icReplyFrom: { en: 'Answer from {name}', de: 'Antwort von {name}' },
+  icProposalFrom: { en: '{name} proposes a new time', de: '{name} schlägt eine neue Zeit vor' },
+  icSomeone: { en: 'The organizer', de: 'Die Organisation' },
+  icRowWhen: { en: 'When', de: 'Wann' },
+  icRowWhere: { en: 'Where', de: 'Wo' },
+  icRowJoin: { en: 'Join', de: 'Teilnehmen' },
+  icRowGuests: { en: 'Guests', de: 'Gäste' },
+  icRowNotes: { en: 'Notes', de: 'Notizen' },
+  icRowLink: { en: 'Link', de: 'Link' },
+  icGuestsMore: { en: '+{n} more', de: '+{n} weitere' },
+  icGuestsFewer: { en: 'Show fewer', de: 'Weniger zeigen' },
+  icNotesAll: { en: 'Show all', de: 'Alles zeigen' },
+  icNotesLess: { en: 'Show less', de: 'Weniger zeigen' },
+  icWas: { en: 'was', de: 'vorher' },
+  icNow: { en: 'now', de: 'jetzt' },
+  icChanged: { en: 'changed', de: 'geändert' },
+  icNewLink: { en: 'new link', de: 'neuer Link' },
+  icZoneUnknown: {
+    en: 'The invitation names no usable time zone. The time is shown as if it were in yours.',
+    de: 'Die Einladung nennt keine brauchbare Zeitzone. Die Zeit wird so angezeigt, als wäre sie in deiner.'
+  },
+  icJoinProvider: { en: 'Join {provider} meeting', de: 'An {provider}-Besprechung teilnehmen' },
+  icJoinPlain: { en: 'Join meeting', de: 'An Besprechung teilnehmen' },
+  icJoinFromText: {
+    en: 'Found in the description. Only links to known meeting services become a Join button.',
+    de: 'In der Beschreibung gefunden. Nur Links zu bekannten Besprechungsdiensten werden zum Teilnehmen-Knopf.'
+  },
+  icJoinUnknown: {
+    en: 'This link is not from a known meeting service, so there is no Join button. It stays plain text: copy it if you trust it.',
+    de: 'Dieser Link stammt von keinem bekannten Besprechungsdienst, deshalb gibt es keinen Teilnehmen-Knopf. Er bleibt reiner Text: kopiere ihn, wenn du ihm vertraust.'
+  },
+  icDayHeading: { en: 'Your {day}', de: 'Dein {day}' },
+  icDayThis: { en: 'this event', de: 'dieser Termin' },
+  icDayClashes: {
+    en: 'Clashes with {event}, {time}',
+    de: 'Überschneidet sich mit {event}, {time}'
+  },
+  icDayClashWord: { en: 'clashes', de: 'überschneidet sich' },
+  icDayFree: { en: 'Free at this time', de: 'Zu dieser Zeit frei' },
+  icAccept: { en: 'Accept', de: 'Zusagen' },
+  icMaybe: { en: 'Maybe', de: 'Vielleicht' },
+  icDecline: { en: 'Decline', de: 'Absagen' },
+  icMore: { en: 'More', de: 'Mehr' },
+  icTell: { en: '{organizer} gets your answer.', de: '{organizer} erhält deine Antwort.' },
+  icTellServer: {
+    en: 'Your calendar server sends your answer to {organizer}.',
+    de: 'Dein Kalenderserver sendet deine Antwort an {organizer}.'
+  },
+  icTellSilent: {
+    en: '{organizer} is not told about your answer.',
+    de: '{organizer} erfährt nichts von deiner Antwort.'
+  },
+  icTellCalendar: {
+    en: 'Accept or Maybe puts it in {calendar}.',
+    de: 'Bei Zusagen oder Vielleicht kommt der Termin in {calendar}.'
+  },
+  icTellCalendarRemembered: {
+    en: 'Accept or Maybe puts it in {calendar}, the calendar this account used last time.',
+    de: 'Bei Zusagen oder Vielleicht kommt der Termin in {calendar}, den Kalender, den dieses Konto zuletzt genutzt hat.'
+  },
+  icTellStays: { en: 'The event stays in {calendar}.', de: 'Der Termin bleibt in {calendar}.' },
+  icTellSeries: {
+    en: 'Your answer covers the whole series.',
+    de: 'Deine Antwort gilt für die ganze Serie.'
+  },
+  icNoCalendar: {
+    en: 'There is no calendar you can write to, so Accept and Maybe cannot add the event.',
+    de: 'Es gibt keinen Kalender mit Schreibzugriff, deshalb können Zusagen und Vielleicht den Termin nicht eintragen.'
+  },
+  icMenuSilent: {
+    en: 'Answer without telling {organizer}',
+    de: 'Antworten, ohne {organizer} zu benachrichtigen'
+  },
+  icMenuComment: { en: 'Add a comment', de: 'Kommentar hinzufügen' },
+  icMenuPutIn: { en: 'Put it in', de: 'Eintragen in' },
+  icMenuReadOnly: { en: 'read-only', de: 'schreibgeschützt' },
+  icMenuPropose: { en: 'Propose a new time', de: 'Neue Zeit vorschlagen' },
+  icMenuLater: { en: 'later', de: 'später' },
+  icCommentLabel: {
+    en: 'Comment for {organizer} (optional)',
+    de: 'Kommentar für {organizer} (optional)'
+  },
+  icOpenInCalendar: { en: 'Open in calendar', de: 'Im Kalender öffnen' },
+  icChangeAnswer: { en: 'Change answer', de: 'Antwort ändern' },
+  icKeepAnswer: { en: 'Keep my answer', de: 'Antwort behalten' },
+  icShowDeclined: { en: 'Show in Declined', de: 'In Abgelehnt zeigen' },
+  icSendNow: { en: 'Send my answer now', de: 'Antwort jetzt senden' },
+  icUndo: { en: 'Undo', de: 'Rückgängig' },
+  icTryAgain: { en: 'Try again', de: 'Erneut versuchen' },
+  icHeldAccepted: { en: 'Accepted', de: 'Zugesagt' },
+  icHeldMaybe: { en: 'Maybe', de: 'Vielleicht' },
+  icHeldDeclined: { en: 'Declined', de: 'Abgesagt' },
+  icHeldGoes: { en: 'reply goes out in {s} s', de: 'Antwort geht in {s} s raus' },
+  icHeldApplies: { en: 'applies in {s} s', de: 'gilt in {s} s' },
+  icInCalendar: { en: 'in {calendar}', de: 'in {calendar}' },
+  icToastAccepted: {
+    en: 'Accepted {title}. {organizer} hears in {s} s.',
+    de: '{title} zugesagt. {organizer} erfährt es in {s} s.'
+  },
+  icToastMaybe: {
+    en: 'Maybe for {title}. {organizer} hears in {s} s.',
+    de: 'Vielleicht für {title}. {organizer} erfährt es in {s} s.'
+  },
+  icToastDeclined: {
+    en: 'Declined {title}. {organizer} hears in {s} s.',
+    de: '{title} abgesagt. {organizer} erfährt es in {s} s.'
+  },
+  icToastSilent: {
+    en: 'Your answer for {title} applies in {s} s. Nobody is told.',
+    de: 'Deine Antwort für {title} gilt in {s} s. Niemand wird benachrichtigt.'
+  },
+  icToastDone: { en: 'Your answer is saved', de: 'Deine Antwort ist gespeichert' },
+  icYouAccepted: { en: 'You accepted', de: 'Du hast zugesagt' },
+  icYouMaybe: { en: 'You said maybe', de: 'Du hast vielleicht gesagt' },
+  icYouDeclined: { en: 'You declined', de: 'Du hast abgesagt' },
+  icShownTentative: { en: 'shown as tentative', de: 'als vorläufig angezeigt' },
+  icMovedToDeclined: {
+    en: 'moved to Declined in your calendar',
+    de: 'in Abgelehnt verschoben'
+  },
+  icToldAt: {
+    en: '{organizer} was told at {time}',
+    de: '{organizer} wurde um {time} benachrichtigt'
+  },
+  icReplyWaiting: {
+    en: 'the reply to {organizer} is waiting to be sent',
+    de: 'die Antwort an {organizer} wartet auf den Versand'
+  },
+  icToldByServer: {
+    en: 'your calendar server tells {organizer}',
+    de: 'dein Kalenderserver benachrichtigt {organizer}'
+  },
+  icNotTold: { en: '{organizer} was not told', de: '{organizer} wurde nicht benachrichtigt' },
+  icReplyFailed: {
+    en: 'Your answer could not be sent: the mail server did not accept it ({reason}). Your calendar keeps your answer; {organizer} does not know it yet.',
+    de: 'Deine Antwort konnte nicht gesendet werden: Der Mailserver hat sie nicht angenommen ({reason}). Dein Kalender behält deine Antwort; {organizer} weiß sie noch nicht.'
+  },
+  icReplyNotSent: {
+    en: 'Your answer could not be sent ({reason}). Your calendar keeps your answer; {organizer} does not know it yet.',
+    de: 'Deine Antwort konnte nicht gesendet werden ({reason}). Dein Kalender behält deine Antwort; {organizer} weiß sie noch nicht.'
+  },
+  icReplyFailedNoReason: {
+    en: 'Your answer could not be sent. Your calendar keeps your answer; {organizer} does not know it yet.',
+    de: 'Deine Antwort konnte nicht gesendet werden. Dein Kalender behält deine Antwort; {organizer} weiß sie noch nicht.'
+  },
+  icAnswerFailed: {
+    en: 'Your answer was not saved: {reason}',
+    de: 'Deine Antwort wurde nicht gespeichert: {reason}'
+  },
+  icOutdated: {
+    en: 'A newer version of this invitation arrived on {date}. Answer there.',
+    de: 'Eine neuere Version dieser Einladung kam am {date}. Antworte dort.'
+  },
+  icOutdatedPlain: {
+    en: 'A newer version of this invitation exists. Answer there.',
+    de: 'Es gibt eine neuere Version dieser Einladung. Antworte dort.'
+  },
+  icTimeChanged: {
+    en: 'The time changed, so {organizer} needs your answer again. Your calendar already shows the new time, marked as not answered.',
+    de: 'Die Zeit hat sich geändert, deshalb braucht {organizer} deine Antwort noch einmal. Dein Kalender zeigt schon die neue Zeit, als unbeantwortet markiert.'
+  },
+  icTimeChangedAsk: {
+    en: 'The time changed, so {organizer} needs your answer again.',
+    de: 'Die Zeit hat sich geändert, deshalb braucht {organizer} deine Antwort noch einmal.'
+  },
+  icNoNewAnswer: {
+    en: 'No new answer needed. Your calendar has {what}.',
+    de: 'Keine neue Antwort nötig. Dein Kalender hat schon {what}.'
+  },
+  icWhatTime: { en: 'the time', de: 'die Zeit' },
+  icWhatRepeat: { en: 'the repetition', de: 'die Wiederholung' },
+  icWhatTitle: { en: 'the title', de: 'den Titel' },
+  icWhatPlace: { en: 'the place', de: 'den Ort' },
+  icWhatNotes: { en: 'the notes', de: 'die Notizen' },
+  icWhatLink: { en: 'the meeting link', de: 'den Besprechungslink' },
+  icNewTime: { en: 'the new time', de: 'die neue Zeit' },
+  icNewRepeat: { en: 'the new repetition', de: 'die neue Wiederholung' },
+  icNewTitle: { en: 'the new title', de: 'den neuen Titel' },
+  icNewPlace: { en: 'the new place', de: 'den neuen Ort' },
+  icNewNotes: { en: 'the new notes', de: 'die neuen Notizen' },
+  icNewLinkWhat: { en: 'the new meeting link', de: 'den neuen Besprechungslink' },
+  icAnd: { en: 'and', de: 'und' },
+  icCanceledStill: {
+    en: 'It is still in {calendar}. Nobody is told when you remove it.',
+    de: 'Er steht noch in {calendar}. Beim Entfernen wird niemand benachrichtigt.'
+  },
+  icCanceledRemove: { en: 'Remove from calendar', de: 'Aus dem Kalender entfernen' },
+  icCanceledRemoved: { en: 'Removed from your calendar', de: 'Aus deinem Kalender entfernt' },
+  icCanceledNotThere: {
+    en: 'It is not in your calendar.',
+    de: 'Er steht nicht in deinem Kalender.'
+  },
+  icMismatch: {
+    en: 'This email was not sent by the organizer, {organizer}. Forwarded invitations look like this, and so do fake ones. Your answer goes to {organizer}, not to the sender.',
+    de: 'Diese E-Mail wurde nicht vom Organisator {organizer} gesendet. So sehen weitergeleitete Einladungen aus, aber auch gefälschte. Deine Antwort geht an {organizer}, nicht an den Absender.'
+  },
+  icSeriesMissing: {
+    en: 'The series this meeting belongs to is not in your calendar, so Noctua cannot place it there. You can answer this one meeting; ask {organizer} for the series invitation.',
+    de: 'Die Serie zu diesem Termin ist nicht in deinem Kalender, deshalb kann Noctua ihn dort nicht einordnen. Du kannst auf diesen einen Termin antworten; bitte {organizer} um die Serieneinladung.'
+  },
+  icReplyAccepted: { en: '{name} accepted', de: '{name} hat zugesagt' },
+  icReplyMaybe: { en: '{name} said maybe', de: '{name} hat vielleicht gesagt' },
+  icReplyDeclined: { en: '{name} declined', de: '{name} hat abgesagt' },
+  icReplyApplied: { en: 'Noted in your event.', de: 'Im Termin vermerkt.' },
+  icReplyIgnored: {
+    en: 'Not noted: the sender is not this guest, or the event is not in your calendar.',
+    de: 'Nicht vermerkt: Der Absender ist nicht dieser Gast, oder der Termin ist nicht in deinem Kalender.'
+  },
+  icProposalNote: {
+    en: 'To agree, change the time of the event in your calendar.',
+    de: 'Um zuzustimmen, ändere die Zeit des Termins in deinem Kalender.'
+  },
+  icFailed: { en: 'That did not work: {reason}', de: 'Das hat nicht geklappt: {reason}' },
+
+  // ── Receiving: the Declined list ──
+  dcTitle: { en: 'Declined', de: 'Abgelehnt' },
+  dcEntry: { en: 'Declined {n}', de: 'Abgelehnt {n}' },
+  dcExplain: {
+    en: 'Events you declined. They are not in your calendar, free/busy or reminders, and nobody sees them. Each one stays here until 30 days after it took place.',
+    de: 'Termine, die du abgesagt hast. Sie stehen nicht in deinem Kalender, nicht in Frei/Gebucht und erinnern nicht. Jeder bleibt hier bis 30 Tage nach dem Termin.'
+  },
+  dcEmptyList: { en: 'Nothing declined.', de: 'Nichts abgelehnt.' },
+  dcColEvent: { en: 'Event', de: 'Termin' },
+  dcColWhen: { en: 'When', de: 'Wann' },
+  dcColOrganizer: { en: 'Organizer', de: 'Organisation' },
+  dcColDeclined: { en: 'Declined on', de: 'Abgesagt am' },
+  dcSeries: { en: 'series', de: 'Serie' },
+  dcRestore: { en: 'Restore', de: 'Wiederherstellen' },
+  dcRestoreAccept: {
+    en: 'Accept and tell {organizer}',
+    de: 'Zusagen und {organizer} benachrichtigen'
+  },
+  dcRestoreMaybe: {
+    en: 'Maybe and tell {organizer}',
+    de: 'Vielleicht und {organizer} benachrichtigen'
+  },
+  dcRestoreSilent: {
+    en: 'Restore without telling anyone',
+    de: 'Wiederherstellen, ohne jemanden zu benachrichtigen'
+  },
+  dcDeleteNow: { en: 'Delete now', de: 'Jetzt löschen' },
+  dcEmpty: { en: 'Empty Declined', de: 'Abgelehnt leeren' },
+  dcEmptyConfirm: { en: 'Delete all {n}?', de: 'Alle {n} löschen?' },
+  dcEmptyYes: { en: 'Delete all', de: 'Alle löschen' },
+  dcCancel: { en: 'Cancel', de: 'Abbrechen' },
+  dcRestored: { en: 'Back in your calendar', de: 'Wieder in deinem Kalender' },
+  dcBack: { en: 'Back to the calendar', de: 'Zurück zum Kalender' }
 } as const

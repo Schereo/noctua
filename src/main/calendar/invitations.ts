@@ -18,6 +18,7 @@ import { parseCalendar, vtimezonesOf } from './ics'
 import {
   buildReplyIcs,
   buildStoredCopy,
+  clientSchedules,
   compareRevision,
   findMyAttendee,
   mergeInvitation,
@@ -367,7 +368,11 @@ export function toInvitationView(
   const stored = obj ? myPartstatIn(obj.ics, mine, row.recurrence_id) : null
   const organizerIsMe = obj ? mine.has(organizerOf(obj.ics) ?? '') : false
   const serverHandlesReply =
-    !!obj && account?.auto_schedule === 1 && stored?.hasMe === true && !organizerIsMe
+    !!obj &&
+    account?.auto_schedule === 1 &&
+    stored?.hasMe === true &&
+    !organizerIsMe &&
+    !clientSchedules(obj.ics)
   const replyAtt = row.method === 'REPLY' ? attendees[0] : undefined
   const orgEmail = row.organizer
   const isRequest = row.method === 'REQUEST'
@@ -450,6 +455,7 @@ export function toInvitationView(
         : null,
     answerError: state?.error ?? null,
     replyError: isRequest && row.state === 'responded' ? replyFailure(db, row.uid) : null,
+    replyQueued: isRequest && row.state === 'responded' && replyQueued(db, row.uid),
     respondedAt: row.responded_at,
     respondedSilent: state?.silent === 1,
     seriesMissing: isRequest && row.recurrence_id !== null && !obj,
@@ -528,7 +534,7 @@ export function chooseRsvpPath(db: Database.Database, row: InvitationRow): 'serv
   const obj = findObjectByUid(db, row.uid)
   if (!obj) return 'imip'
   const account = accountOfObject(db, obj)
-  if (account?.auto_schedule !== 1) return 'imip'
+  if (account?.auto_schedule !== 1 || clientSchedules(obj.ics)) return 'imip'
   const mine = myAddresses(db)
   if (mine.has(organizerOf(obj.ics) ?? '')) return 'imip'
   return myPartstatIn(obj.ics, mine, row.recurrence_id).hasMe ||
@@ -609,8 +615,9 @@ export function myNameFor(
 ): string | null {
   const attendee = attendees.find((a) => a.email.toLowerCase() === myAddress)
   if (attendee?.name) return attendee.name
-  const account = db.prepare('SELECT display_name FROM accounts WHERE id = ?').get(mailAccountId) as
-    { display_name: string | null } | undefined
+  const account = db
+    .prepare('SELECT display_name FROM accounts WHERE id = ?')
+    .get(mailAccountId) as { display_name: string | null } | undefined
   return account?.display_name ?? null
 }
 
@@ -637,7 +644,10 @@ export function placeInCalendar(
   }
   const target = calendarId ?? suggestCalendarId(db, src.mailAccountId, src.myAddress)
   if (target === null)
-    throw new UserError('Kein Kalender mit Schreibzugriff vorhanden', 'No calendar you can write to')
+    throw new UserError(
+      'Kein Kalender mit Schreibzugriff vorhanden',
+      'No calendar you can write to'
+    )
   const objectId = createObjectFromIcs(target, src.uid, stored, db)
   db.prepare(
     `INSERT INTO cal_invite_calendar (mail_account_id, calendar_id, updated_at) VALUES (?, ?, ?)
@@ -651,11 +661,16 @@ export function placeInCalendar(
 export function replyFailure(
   db: Database.Database,
   uid: string
-): { code: string | null; reason: string | null } | null {
+): { rejected: boolean; code: string | null; reason: string | null } | null {
   const row = listDelivery(db, uid).find(
     (d) => d.method === 'REPLY' && (d.state === 'rejected' || d.state === 'failed')
   )
-  return row ? { code: row.code, reason: row.detail } : null
+  return row ? { rejected: row.state === 'rejected', code: row.code, reason: row.detail } : null
+}
+
+/** The reply for this event is still waiting in the outbox. */
+export function replyQueued(db: Database.Database, uid: string): boolean {
+  return listDelivery(db, uid).some((d) => d.method === 'REPLY' && d.state === 'queued')
 }
 
 function wasSilent(db: Database.Database, invitationId: number): boolean {
@@ -696,14 +711,9 @@ function declineEvent(
       calendarId: obj?.calendar_id ?? null
     })
     if (!remove || !obj) return null
-    return deleteEventInTx(
-      obj.id,
-      row.recurrence_id ? 'this' : 'all',
-      row.recurrence_id,
-      db,
-      ctx,
-      { notifyAttendees: false }
-    )
+    return deleteEventInTx(obj.id, row.recurrence_id ? 'this' : 'all', row.recurrence_id, db, ctx, {
+      notifyAttendees: false
+    })
   })()
   if (cal) notifyCalendarWrite(cal)
 }
