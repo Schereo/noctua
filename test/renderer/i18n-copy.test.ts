@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { STRINGS } from '@renderer/i18n/strings'
 import { CALENDAR_STRINGS } from '@renderer/i18n/domains/calendar'
+import { INVITATION_STRINGS } from '@renderer/i18n/domains/invitations'
 import { MAIL_STRINGS } from '@renderer/i18n/domains/mail'
 import { ONBOARDING_STRINGS } from '@renderer/i18n/domains/onboarding'
 import { OWL_STRINGS } from '@renderer/i18n/domains/owl'
@@ -27,6 +28,7 @@ describe('String-Tabelle: Vollständigkeit', () => {
     const domains = [
       ['mail', MAIL_STRINGS],
       ['calendar', CALENDAR_STRINGS],
+      ['invitations', INVITATION_STRINGS],
       ['owl', OWL_STRINGS],
       ['onboarding', ONBOARDING_STRINGS],
       ['settings', SETTINGS_STRINGS],

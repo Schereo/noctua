@@ -32,6 +32,8 @@ export const calendarAccountSummarySchema = z.object({
   lastSync: z.number().nullable(),
   /** Server supports calendar-auto-schedule (RFC 6638) */
   autoSchedule: z.boolean(),
+  /** Who sends invitations for this account: the server (only with autoSchedule) or Noctua by mail */
+  invitationSender: z.enum(['server', 'noctua']),
   calendarCount: z.number(),
   /** Local changes still waiting to be uploaded */
   pendingOps: z.number(),
@@ -120,7 +122,13 @@ export const calendarEventFieldsSchema = z.object({
   transparency: z.enum(['OPAQUE', 'TRANSPARENT']).nullable(),
   alarms: z.array(calendarAlarmSchema).max(20),
   attendees: z.array(calendarAttendeeSchema).max(200),
-  organizer: calendarOrganizerSchema.nullable()
+  organizer: calendarOrganizerSchema.nullable(),
+  /**
+   * Video call address (https) the event carries as CONFERENCE (RFC 7986).
+   * `location` and `description` are given without the copy of the address
+   * that Noctua writes into them. Left out in a patch: unchanged.
+   */
+  conference: z.string().max(2000).nullable().optional()
 })
 export type CalendarEventFields = z.infer<typeof calendarEventFieldsSchema>
 

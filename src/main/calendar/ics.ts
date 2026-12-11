@@ -1,5 +1,11 @@
 import ICAL from 'ical.js'
 import type { CalendarAlarm, CalendarAttendee, CalendarEventFields } from '@shared/calendar-types'
+import {
+  httpsAddress,
+  VENDOR_CONFERENCE_PROPS,
+  withoutConferenceText,
+  type ConferenceFields
+} from '@shared/conference'
 import { resolveZone, UTC_ZONE, wallAsUtcMs, type VTimezones, type Wall, type Zone } from './tz'
 
 /**
@@ -557,6 +563,42 @@ export function readAttendees(comp: ICAL.Component): CalendarAttendee[] {
   return out
 }
 
+const textValues = (comp: ICAL.Component, name: string): string[] =>
+  comp
+    .getAllProperties(name)
+    .map((p) => p.getFirstValue())
+    .filter((v): v is string => typeof v === 'string' && v !== '')
+
+/** The places a component can carry a meeting address. */
+export function conferenceFieldsOf(comp: ICAL.Component): ConferenceFields {
+  return {
+    conference: textValues(comp, 'conference'),
+    vendor: VENDOR_CONFERENCE_PROPS.flatMap((name) => textValues(comp, name)),
+    location: textValues(comp, 'location')[0] ?? null,
+    url: textValues(comp, 'url')[0] ?? null,
+    description: textValues(comp, 'description')[0] ?? null
+  }
+}
+
+/**
+ * Video call address, place and notes as the user edits them: the address
+ * from CONFERENCE, and place and notes without the copy Noctua writes there.
+ */
+export function readConferenceText(comp: ICAL.Component): {
+  conference: string | null
+  location: string | null
+  description: string | null
+} {
+  const location = propText(comp, 'location')
+  const description = propText(comp, 'description')
+  const conference =
+    textValues(comp, 'conference')
+      .map((v) => httpsAddress(v))
+      .find((v): v is string => v !== null) ?? null
+  if (!conference) return { conference: null, location, description }
+  return { conference, ...withoutConferenceText(location, description, conference) }
+}
+
 /** Fields of a component for the API (times in wall time of the DTSTART zone). */
 export function readFields(
   comp: ICAL.Component,
@@ -603,10 +645,12 @@ export function readFields(
   const status = (propText(comp, 'status') ?? '').toUpperCase()
   const transp = (propText(comp, 'transp') ?? '').toUpperCase()
   const organizerProp = comp.getFirstProperty('organizer')
+  const text = readConferenceText(comp)
   return {
     summary: propText(comp, 'summary') ?? '',
-    location: propText(comp, 'location'),
-    description: propText(comp, 'description'),
+    location: text.location,
+    description: text.description,
+    conference: text.conference,
     time,
     rrule: ruleString(comp),
     status:

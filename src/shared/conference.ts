@@ -273,3 +273,51 @@ export function jitsiMeetingUrl(server: string, random: Uint8Array): string | nu
   if (!base) return null
   return new URL(jitsiRoomName(random), base.endsWith('/') ? base : `${base}/`).toString()
 }
+
+// --- Rooms from the settings ----------------------------------------------------------------
+
+export interface MeetingRoom {
+  name: string
+  url: string
+}
+
+export const MAX_MEETING_ROOMS = 10
+const MAX_ROOM_NAME = 80
+
+/** The setting `meetings.rooms` as a list; null when the value is not a valid list. */
+export function parseMeetingRooms(raw: string | null | undefined): MeetingRoom[] | null {
+  if (raw === null || raw === undefined || raw === '') return []
+  if (raw.length > 30_000) return null
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  if (!Array.isArray(parsed) || parsed.length > MAX_MEETING_ROOMS) return null
+  const rooms: MeetingRoom[] = []
+  for (const item of parsed) {
+    if (typeof item !== 'object' || item === null) return null
+    const { name, url } = item as Record<string, unknown>
+    if (typeof name !== 'string' || typeof url !== 'string') return null
+    const clean = name.trim()
+    if (clean === '' || clean.length > MAX_ROOM_NAME || httpsAddress(url) !== url) return null
+    rooms.push({ name: clean, url })
+  }
+  return rooms
+}
+
+/** Host names the user set up themselves (Jitsi server, rooms): their links get a Join button. */
+export function ownMeetingHosts(
+  jitsiServer: string | null | undefined,
+  rooms: string | null | undefined
+): string[] {
+  const hosts = new Set<string>()
+  const jitsi = hostOfAddress(jitsiServer)
+  if (jitsi) hosts.add(jitsi)
+  for (const room of parseMeetingRooms(rooms) ?? []) {
+    const host = hostOfAddress(room.url)
+    if (host) hosts.add(host)
+  }
+  return [...hosts]
+}

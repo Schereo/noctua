@@ -10,6 +10,7 @@ import type {
 import { getSetting } from '../db'
 import type { ParsedCalendarPart } from '../mail/parser'
 import { defaultEditContext, type EditContext } from './edit'
+import { listDelivery } from './delivery'
 import { findZone } from './tz'
 import { calendarAccountAddresses, myAddresses, ownAddressOf } from './identity'
 import { readAttendees, parseCalendar, splitComponents, vtimezonesOf } from './ics'
@@ -34,7 +35,8 @@ import {
   getCalendar,
   type CalAccountRow,
   type CalendarRow,
-  type CalObjectRow
+  type CalObjectRow,
+  serverSchedules
 } from './repo'
 import {
   applyIcsToObject,
@@ -662,6 +664,14 @@ export function removeCancelledEvent(
 
 // --- Scheduling context for the event editor ----------------------------------------------------------
 
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname
+  } catch {
+    return ''
+  }
+}
+
 /**
  * Who am I for this event? New event / no organizer → I am the organizer;
  * otherwise the ORGANIZER of the stored event decides. If the event comes from
@@ -678,12 +688,31 @@ export function schedulingInfo(
   const mine = myAddresses(db)
   let organizerIsMe = true
   let invitation: SchedulingInfo['invitation'] = null
+  let delivery: SchedulingInfo['delivery'] = []
+  let sendWaiting = false
   if (input.objectId !== undefined) {
     const obj = db.prepare('SELECT * FROM cal_objects WHERE id = ?').get(input.objectId) as
       CalObjectRow | undefined
     if (obj) {
       const org = organizerOf(obj.ics)
       organizerIsMe = org === null || mine.has(org)
+      if (organizerIsMe) {
+        // Replies we sent as a guest are not part of what the organizer sees
+        delivery = listDelivery(db, obj.uid)
+          .filter((d) => d.method !== 'REPLY')
+          .map((d) => ({
+            email: d.recipient,
+            channel: d.channel,
+            state: d.state,
+            code: d.code,
+            reason: d.detail,
+            at: d.updated_at
+          }))
+        sendWaiting =
+          db
+            .prepare('SELECT 1 FROM cal_itip_queue WHERE account_id = ? AND uid = ? LIMIT 1')
+            .get(account.id, obj.uid) !== undefined
+      }
       if (!organizerIsMe) {
         const row = db
           .prepare(
@@ -697,7 +726,10 @@ export function schedulingInfo(
   }
   return {
     accountId: account.id,
-    autoSchedule: account.auto_schedule === 1,
+    autoSchedule: serverSchedules(account),
+    serverHost: hostOf(account.server_url),
+    delivery,
+    sendWaiting,
     ownAddress: ownAddressOf(db, account),
     myAddresses: [...mine],
     organizerIsMe,

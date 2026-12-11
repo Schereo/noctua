@@ -172,14 +172,21 @@ export function useCalendarListActions(): {
 
 /** Create/change/delete events; the lists reload afterwards. */
 export function useCalendarEventActions(): {
-  create: (event: CalendarEventInput, opts?: { notifyAttendees?: boolean }) => Promise<void>
+  create: (
+    event: CalendarEventInput,
+    opts?: { notifyAttendees?: boolean; message?: string | null }
+  ) => Promise<void>
   update: (input: InvokeInput<'calendar:events:update'>) => Promise<void>
   remove: (input: InvokeInput<'calendar:events:delete'>) => Promise<void>
 } {
   const queryClient = useQueryClient()
   return {
     create: async (event, opts) => {
-      await invoke('calendar:events:create', { event, notifyAttendees: opts?.notifyAttendees })
+      await invoke('calendar:events:create', {
+        event,
+        notifyAttendees: opts?.notifyAttendees,
+        message: opts?.message
+      })
       invalidateCalendarData(queryClient)
     },
     update: async (input) => {

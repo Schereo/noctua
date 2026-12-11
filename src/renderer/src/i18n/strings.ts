@@ -3,6 +3,7 @@
 // Placeholders in {braces} are replaced by t().
 
 import { CALENDAR_STRINGS } from './domains/calendar'
+import { INVITATION_STRINGS } from './domains/invitations'
 import { MAIL_STRINGS } from './domains/mail'
 import { ONBOARDING_STRINGS } from './domains/onboarding'
 import { OWL_STRINGS } from './domains/owl'
@@ -15,6 +16,7 @@ export type Lang = 'de' | 'en'
 const table = {
   ...MAIL_STRINGS,
   ...CALENDAR_STRINGS,
+  ...INVITATION_STRINGS,
   ...OWL_STRINGS,
   ...ONBOARDING_STRINGS,
   ...SETTINGS_STRINGS,

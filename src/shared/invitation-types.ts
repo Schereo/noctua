@@ -135,6 +135,18 @@ export const freeBusySelfInputSchema = z.object({
   excludeObjectId: z.number().int().optional()
 })
 
+/** How one guest of an event was reached (table cal_itip_delivery). */
+export const guestDeliverySchema = z.object({
+  email: z.string(),
+  channel: z.enum(['mail', 'server']),
+  state: z.enum(['queued', 'sent', 'delivered', 'rejected', 'failed', 'unknown']),
+  /** SMTP code or SCHEDULE-STATUS, when the guest could not be reached */
+  code: z.string().nullable(),
+  reason: z.string().nullable(),
+  at: z.number()
+})
+export type GuestDelivery = z.infer<typeof guestDeliverySchema>
+
 /** Scheduling context of the event editor: who am I, am I the organizer, is there an invitation. */
 export const schedulingInfoInputSchema = z.object({
   calendarId: z.number().int(),
@@ -143,8 +155,14 @@ export const schedulingInfoInputSchema = z.object({
 
 export const schedulingInfoSchema = z.object({
   accountId: z.number().int(),
-  /** Server sends invitations itself (calendar-auto-schedule) */
+  /** The calendar server sends invitations for this account, not Noctua */
   autoSchedule: z.boolean(),
+  /** Host name of the calendar server, for "your calendar server {host} sends" */
+  serverHost: z.string(),
+  /** How each guest was reached, for an event that was sent already */
+  delivery: z.array(guestDeliverySchema),
+  /** Invitations wait for the calendar to sync before they go out */
+  sendWaiting: z.boolean(),
   /** Primary address of the calendar account (organizer of new events) */
   ownAddress: z.string().nullable(),
   /** All own addresses (lowercase) */

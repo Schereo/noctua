@@ -219,10 +219,10 @@ export const CALENDAR_STRINGS = {
   cvFree: { en: 'Free', de: 'Frei' },
   cvLocation: { en: 'Location', de: 'Ort' },
   cvDescription: { en: 'Notes', de: 'Notizen' },
-  cvAttendees: { en: 'Attendees', de: 'Teilnehmende' },
+  cvAttendees: { en: 'Guests', de: 'Gäste' },
   cvAttendeeAddPh: {
-    en: 'Add attendee: name or address',
-    de: 'Teilnehmende hinzufügen: Name oder Adresse'
+    en: 'Add guest: name or address',
+    de: 'Gast hinzufügen: Name oder Adresse'
   },
   cvAttendeeRemove: { en: 'Remove {addr}', de: '{addr} entfernen' },
   cvAttendeeRole: { en: 'Role of {addr}', de: 'Rolle von {addr}' },
@@ -232,16 +232,16 @@ export const CALENDAR_STRINGS = {
   cvYou: { en: 'you', de: 'du' },
   cvPartNew: { en: 'new', de: 'neu' },
   cvOrganizerOnly: {
-    en: 'Only the organizer can change attendees.',
-    de: 'Nur der Organisator kann Teilnehmende ändern.'
+    en: 'Only the organizer can change guests.',
+    de: 'Nur der Organisator kann Gäste ändern.'
   },
   cvNotify: {
-    en: 'Send invitations and updates to attendees',
-    de: 'Einladungen und Änderungen an Teilnehmende senden'
+    en: 'Send invitations and updates to guests',
+    de: 'Einladungen und Änderungen an Gäste senden'
   },
   cvNotifyDelete: {
-    en: 'Notify attendees of the cancellation',
-    de: 'Teilnehmende über die Absage informieren'
+    en: 'Notify guests of the cancellation',
+    de: 'Gäste über die Absage informieren'
   },
   cvNotifyServer: {
     en: 'Your calendar server sends the invitations.',
@@ -251,7 +251,7 @@ export const CALENDAR_STRINGS = {
   cvDiffRemoved: { en: '{n} cancellation(s)', de: '{n} Absage(n)' },
   cvRsvpHead: { en: 'Your response', de: 'Deine Antwort' },
   cvRsvpYes: { en: 'Accept', de: 'Zusagen' },
-  cvRsvpMaybe: { en: 'Tentative', de: 'Mit Vorbehalt' },
+  cvRsvpMaybe: { en: 'Maybe', de: 'Vielleicht' },
   cvRsvpNo: { en: 'Decline', de: 'Absagen' },
   cvRsvpFailed: {
     en: 'Could not send the reply: {err}',
@@ -279,15 +279,15 @@ export const CALENDAR_STRINGS = {
   cvOrganizer: { en: 'Organizer', de: 'Organisator' },
   cvPartAccepted: { en: 'accepted', de: 'zugesagt' },
   cvPartDeclined: { en: 'declined', de: 'abgesagt' },
-  cvPartTentative: { en: 'tentative', de: 'mit Vorbehalt' },
+  cvPartTentative: { en: 'maybe', de: 'vielleicht' },
   cvPartNeeds: { en: 'no reply', de: 'offen' },
   cvPartDelegated: { en: 'delegated', de: 'delegiert' },
   cvDelete: { en: 'Delete', de: 'Löschen' },
   cvDeleteConfirm: { en: 'Delete this event?', de: 'Diesen Termin löschen?' },
   cvDeleteTitle: { en: 'Delete event', de: 'Termin löschen' },
   cvDeleteHasAttendees: {
-    en: 'This event has {n} attendee(s).',
-    de: 'Dieser Termin hat {n} Teilnehmende.'
+    en: 'This event has {n} guest(s).',
+    de: 'Dieser Termin hat {n} Gäste.'
   },
   cvScopeEditHead: {
     en: 'Recurring event — apply change to',

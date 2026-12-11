@@ -1,12 +1,6 @@
 import ICAL from 'ical.js'
-import {
-  detectConference,
-  VENDOR_CONFERENCE_PROPS,
-  withoutConferenceText,
-  type ConferenceFields,
-  type ConferenceLink
-} from '@shared/conference'
-import { readAttendees } from './ics'
+import { detectConference, withoutConferenceText, type ConferenceLink } from '@shared/conference'
+import { conferenceFieldsOf, readAttendees } from './ics'
 import type { MailChanges, MailEvent, MailLang, MailWhen } from './invite-mail'
 import { extractItipFields, type ItipSummaryFields, type ParsedIcs } from './itip'
 
@@ -137,23 +131,6 @@ export function describeRepeat(rrule: string | null, lang: MailLang): string | n
     text += lang === 'de' ? `, ${rule.count}-mal` : `, ${rule.count} times`
   }
   return text
-}
-
-const textValues = (comp: ICAL.Component, name: string): string[] =>
-  comp
-    .getAllProperties(name)
-    .map((p) => p.getFirstValue())
-    .filter((v): v is string => typeof v === 'string' && v !== '')
-
-/** The places a component can carry a meeting address. */
-export function conferenceFieldsOf(comp: ICAL.Component): ConferenceFields {
-  return {
-    conference: textValues(comp, 'conference'),
-    vendor: VENDOR_CONFERENCE_PROPS.flatMap((name) => textValues(comp, name)),
-    location: textValues(comp, 'location')[0] ?? null,
-    url: textValues(comp, 'url')[0] ?? null,
-    description: textValues(comp, 'description')[0] ?? null
-  }
 }
 
 function mainEvent(root: ICAL.Component): ICAL.Component | null {

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import ICAL from 'ical.js'
+import { httpsAddress, withConferenceText } from '@shared/conference'
 import { UserError } from '@shared/errors'
 import type {
   CalendarAlarm,
@@ -25,6 +26,7 @@ import {
   utcTime,
   vtimezonesOf,
   wallToDateString,
+  readConferenceText,
   type TimeInfo
 } from './ics'
 import { buildVTimezone, isValidIana, type Wall } from './tz'
@@ -188,6 +190,40 @@ function writeTime(
   ensureVTimezone(root, tzid, start.y)
 }
 
+/**
+ * Place, notes and video call belong together: the address is stored as
+ * CONFERENCE (RFC 7986) and repeated in LOCATION and DESCRIPTION, where
+ * calendars without CONFERENCE support look for it.
+ */
+function writePlaceNotesAndCall(comp: ICAL.Component, patch: CalendarEventPatch): void {
+  if (
+    patch.location === undefined &&
+    patch.description === undefined &&
+    patch.conference === undefined
+  )
+    return
+  const now = readConferenceText(comp)
+  const location = patch.location !== undefined ? patch.location : now.location
+  const description = patch.description !== undefined ? patch.description : now.description
+  let url = now.conference
+  if (patch.conference !== undefined) {
+    url = patch.conference === null ? null : httpsAddress(patch.conference)
+    if (patch.conference !== null && !url)
+      throw new UserError(
+        'Nur sichere https-Adressen können hinzugefügt werden.',
+        'Only secure https addresses can be added.'
+      )
+    // Only the address Noctua manages is replaced; other CONFERENCE lines stay
+    for (const p of comp.getAllProperties('conference')) {
+      if (httpsAddress(String(p.getFirstValue())) === now.conference) comp.removeProperty(p)
+    }
+    if (url) comp.addProperty(new ICAL.Property(['conference', { feature: 'VIDEO' }, 'uri', url]))
+  }
+  const text = url ? withConferenceText(location, description, url) : { location, description }
+  setOrRemove(comp, 'location', text.location)
+  setOrRemove(comp, 'description', text.description)
+}
+
 function applyFields(
   comp: ICAL.Component,
   root: ICAL.Component,
@@ -195,8 +231,7 @@ function applyFields(
   opts: { allowRule: boolean }
 ): void {
   if (patch.summary !== undefined) comp.updatePropertyWithValue('summary', patch.summary)
-  if (patch.location !== undefined) setOrRemove(comp, 'location', patch.location)
-  if (patch.description !== undefined) setOrRemove(comp, 'description', patch.description)
+  writePlaceNotesAndCall(comp, patch)
   if (patch.time !== undefined) writeTime(comp, root, patch.time)
   if (patch.rrule !== undefined && opts.allowRule) {
     comp.removeAllProperties('rrule')

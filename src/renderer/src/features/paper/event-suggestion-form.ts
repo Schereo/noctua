@@ -28,6 +28,7 @@ export function formFromSuggestion(
     summary: s.title,
     location: s.location ?? '',
     description: s.link ?? '',
+    conference: '',
     allDay: s.allDay,
     startDate,
     startTime: s.allDay ? '09:00' : s.startLocal.slice(11, 16),

@@ -65,6 +65,7 @@ export const INVOKE_CHANNEL_NAMES = [
   'calendar:freebusy',
   'calendar:freebusy:self',
   'calendar:scheduling:info',
+  'calendar:accounts:setInvitationSender',
   'calendar:refresh',
   // mail
   'threads:list',

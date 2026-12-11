@@ -412,6 +412,8 @@ app
             subject: mail.subject,
             textBody: mail.text,
             ...(mail.html ? { htmlDocument: mail.html } : {}),
+            // Calendar programs cannot read an encrypted invitation
+            encrypt: false,
             icalEvent: { method: mail.method, content: mail.ics }
           },
           { immediate: true }

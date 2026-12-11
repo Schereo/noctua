@@ -32,6 +32,7 @@ import {
   getCalendar,
   getInstanceWindow,
   getObject,
+  serverSchedules,
   type CalAccountRow,
   type CalendarRow,
   type CalObjectRow
@@ -90,10 +91,27 @@ export function accountSummary(
     errorSince: state?.errorSince ?? engine.errorSince,
     lastSync: row.last_sync,
     autoSchedule: row.auto_schedule === 1,
+    invitationSender: serverSchedules(row) ? 'server' : 'noctua',
     calendarCount: count,
     pendingOps: ops.p ?? 0,
     deadOps: ops.d ?? 0
   }
+}
+
+/** Who sends invitations for an account. The server can only be chosen where it schedules. */
+export function setInvitationSender(
+  accountId: number,
+  sender: 'server' | 'noctua',
+  db: Database.Database = getDb()
+): void {
+  const account = getCalAccount(db, accountId)
+  if (!account) throw new UserError('Kalender-Konto nicht gefunden', 'Calendar account not found')
+  if (sender === 'server' && account.auto_schedule !== 1)
+    throw new UserError(
+      'Dieser Server verschickt Einladungen nicht selbst.',
+      'This server does not send invitations itself.'
+    )
+  db.prepare('UPDATE cal_accounts SET itip_sender = ? WHERE id = ?').run(sender, accountId)
 }
 
 export function listAccounts(db: Database.Database = getDb()): CalendarAccountSummary[] {
