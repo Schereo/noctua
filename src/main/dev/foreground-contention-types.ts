@@ -197,11 +197,7 @@ export interface ProgressPoint {
 }
 
 export type ModelResourceKind =
-  | 'none'
-  | 'loopback_chat_mock'
-  | 'stub_embedding'
-  | 'production_onnx_worker_thread'
-  | 'mixed_mock'
+  'none' | 'loopback_chat_mock' | 'stub_embedding' | 'production_onnx_worker_thread' | 'mixed_mock'
 
 export interface ContentionLaunchReport {
   format: 'noctua-foreground-contention/1'

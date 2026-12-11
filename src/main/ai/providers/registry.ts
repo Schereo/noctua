@@ -164,7 +164,9 @@ export function deleteProfile(id: string, db: Database.Database = getDb()): void
   if (current.preset === 'openrouter')
     throw new UserError('Der OpenRouter-Anbieter kann nicht gelöscht werden')
   if (current.managed)
-    throw new UserError('Ein von der Organisation bereitgestellter Anbieter kann nicht gelöscht werden')
+    throw new UserError(
+      'Ein von der Organisation bereitgestellter Anbieter kann nicht gelöscht werden'
+    )
   db.transaction(() => {
     for (const task of TASKS) {
       if (getTaskProfileId(task, db) === id) {
@@ -255,7 +257,8 @@ export function setTaskAssignment(task: AiTask, profileId: string, model: string
     setSetting(modelKey(task), model.trim())
     return
   }
-  if (profileId !== 'apple' && !getProfile(profileId)) throw new UserError('Anbieter nicht gefunden')
+  if (profileId !== 'apple' && !getProfile(profileId))
+    throw new UserError('Anbieter nicht gefunden')
   if (profileId === 'apple' && task === 'draft') {
     throw new UserError('Apple On-Device ist nur für Vorsortierung und Diktat verfügbar')
   }

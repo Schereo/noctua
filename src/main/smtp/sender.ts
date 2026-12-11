@@ -18,6 +18,8 @@ import { renderSignatureImage } from './signature-image'
 import { randomUUID } from 'node:crypto'
 import type Mail from 'nodemailer/lib/mailer'
 import { buildOutgoingSecureMail, mustEncrypt, outgoingSecurity } from '../mail-security'
+import { signingCertFor } from '../smime/certstore'
+import { smimeSignEnabled } from '../smime/sign'
 import type { ResolvedAttachment } from '@shared/outgoing-attachments'
 
 export interface OutgoingMail {
@@ -122,19 +124,33 @@ function isDangerousUri(attrName: string, rawValue: string): boolean {
   return false
 }
 
+const URI_ATTRS = new Set([
+  'href',
+  'src',
+  'action',
+  'formaction',
+  'xlink:href',
+  'poster',
+  'cite',
+  'background'
+])
+
+/**
+ * Walks the attributes one by one, so text inside a quoted value (say
+ * title="only once") is never mistaken for an attribute name.
+ */
 function sanitizeTagAttributes(attrs: string): string {
-  return attrs
-    .replace(
-      /(?<=^|[\s/])(?:on[a-z0-9_-]+|srcdoc)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?/gi,
-      ''
-    )
-    .replace(
-      /\b(href|src|action|formaction|xlink:href|poster|cite|background)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi,
-      (full, attr: string, dq?: string, sq?: string, uq?: string) => {
-        const val = dq ?? sq ?? uq ?? ''
-        return isDangerousUri(attr, val) ? `${attr}="#"` : full
+  return attrs.replace(
+    /([^\s"'=<>`/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
+    (full, name: string, dq?: string, sq?: string, uq?: string) => {
+      const lower = name.toLowerCase()
+      if (lower.startsWith('on') || lower === 'srcdoc') return ''
+      if (URI_ATTRS.has(lower) && isDangerousUri(lower, dq ?? sq ?? uq ?? '')) {
+        return `${name}="#"`
       }
-    )
+      return full
+    }
+  )
 }
 
 export function safeBodyHtml(html: string): string {
@@ -208,7 +224,9 @@ export async function sendMail(db: Database.Database, mail: OutgoingMail): Promi
     console.warn(
       `[pgp] Ausgehende Verschlüsselung übersprungen: ${error instanceof Error ? error.message.slice(0, 120) : 'unbekannt'}`
     )
-    security = { autocrypt: null, encryption: null, smime: null }
+    // S/MIME signing does not depend on OpenPGP: keep it as before
+    const smimeSigner = smimeSignEnabled() ? signingCertFor(db, mail.accountId) : null
+    security = { autocrypt: null, encryption: null, smime: null, smimeSigner }
   }
 
   // Public servers: the mode follows the port convention (465 = SSL,

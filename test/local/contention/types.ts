@@ -22,10 +22,7 @@ export type {
 export type WindowPushFn = <C extends PushChannel>(channel: C, payload: PushPayload<C>) => void
 
 export type WorkloadState =
-  | 'idle'
-  | 'active_triage_only'
-  | 'active_embed_only'
-  | 'active_triage_and_embed'
+  'idle' | 'active_triage_only' | 'active_embed_only' | 'active_triage_and_embed'
 
 export type TriageBackendMode =
   | 'none'
@@ -46,9 +43,7 @@ export type ContentionScope =
 
 export type PhaseOutcomeStatus = 'completed' | 'timed_out' | 'unavailable'
 export type ForegroundObserverKind =
-  | 'injected_external'
-  | 'synthetic_main_sqlite_probes'
-  | 'synthetic_main_ai_probes'
+  'injected_external' | 'synthetic_main_sqlite_probes' | 'synthetic_main_ai_probes'
 
 export interface ForegroundProbeSample {
   op: string

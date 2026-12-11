@@ -13,10 +13,7 @@ import {
   RENDERER_COUNTER_NAMES,
   RENDERER_TIMING_NAMES
 } from '../diagnostics-metrics'
-import {
-  isRendererSettingReadable,
-  isRendererSettingWritable
-} from '../settings-keys'
+import { isRendererSettingReadable, isRendererSettingWritable } from '../settings-keys'
 
 // Key allowlists (settings-keys.ts) already apply in the schema; the handlers
 // additionally check themselves (defense in depth).

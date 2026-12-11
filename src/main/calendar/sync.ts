@@ -241,11 +241,20 @@ export async function syncAccount(
 ): Promise<void> {
   await pushPendingOps(ctx, account)
   const { rows, listChanged } = await refreshCalendarList(ctx, account)
+  // After an auth/network error, the calendars still queued are skipped: no
+  // more requests with a password the server just rejected.
+  let stopped = false
   const results = await mapConcurrent(rows, 3, async ({ row, info }) => {
+    if (stopped) return { id: row.id, changed: false, error: null as unknown }
     try {
-      return { id: row.id, changed: await syncCalendar(ctx, row, info, opts), error: null as unknown }
+      return {
+        id: row.id,
+        changed: await syncCalendar(ctx, row, info, opts),
+        error: null as unknown
+      }
     } catch (error) {
       if (error instanceof DavAuthError || error instanceof DavTransportError) {
+        stopped = true
         return { id: row.id, changed: false, error, fatal: true as const }
       }
       console.warn(

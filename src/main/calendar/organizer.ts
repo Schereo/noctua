@@ -74,7 +74,11 @@ export function isOrganizerMe(db: Database.Database, ics: string): boolean {
   return org !== null && myAddresses(db).has(org)
 }
 
-function whenOf(ics: ParsedIcs): { when: WhenInfo; summary: string | null; location: string | null } {
+function whenOf(ics: ParsedIcs): {
+  when: WhenInfo
+  summary: string | null
+  location: string | null
+} {
   const p = extractItipFields(ics, 'PUBLISH')
   return {
     when: {

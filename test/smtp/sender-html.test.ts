@@ -35,3 +35,10 @@ describe('safeBodyHtml', () => {
     expect(clean).toContain('src="data:image/png;base64,AAAA"')
   })
 })
+
+describe('safeBodyHtml keeps ordinary markup', () => {
+  it('leaves words starting with "on" inside attribute values alone', () => {
+    const html = '<p title="only once online" style="font-weight: bold"><b>Hi</b></p>'
+    expect(safeBodyHtml(html)).toBe(html)
+  })
+})

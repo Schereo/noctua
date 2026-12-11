@@ -433,8 +433,7 @@ function seedCalendar(
 
 function seedTasks(db: Database.Database, now: number, accountId: number, tasksCal: number): void {
   const budget = db.prepare("SELECT id FROM messages WHERE subject LIKE 'Q4 budget%'").get() as
-    | { id: number }
-    | undefined
+    { id: number } | undefined
   const ins = db.prepare(
     `INSERT INTO tasks (source_kind, source_id, account_id, title, notes, due_date, status, created_at, completed_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -602,8 +601,7 @@ export async function seedDemoData(db: Database.Database): Promise<void> {
   const lang = process.env.NOCTUA_DEMO_LANG === 'de' ? 'de' : 'en'
   const set = db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
   const existing = db.prepare('SELECT id FROM accounts WHERE email = ?').get(DEMO_EMAIL) as
-    | { id: number }
-    | undefined
+    { id: number } | undefined
   if (!existing) {
     const now = Date.now()
     const mailAcc = await seedMail(db, now)

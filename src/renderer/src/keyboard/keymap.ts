@@ -154,12 +154,7 @@ export function installPaperKeymap(accountIds: () => readonly number[]): () => v
       }
       // Esc outside the editor with an empty reply open: close it (C2). The
       // first Esc inside the editor only blurs it (MailComposerSurface).
-      if (
-        paper.view === 'inbox' &&
-        !typing &&
-        comp.threadKey !== null &&
-        !comp.text.trim()
-      ) {
+      if (paper.view === 'inbox' && !typing && comp.threadKey !== null && !comp.text.trim()) {
         dispatch('mail', 'escape')
       }
       return

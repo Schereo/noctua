@@ -126,9 +126,9 @@ export async function resolvePgpPlan(
     .prepare('SELECT id, email, display_name FROM accounts WHERE id = ?')
     .get(input.accountId) as AccountLike | undefined
   const signingKey = account ? await ensureAccountKey(db, account) : null
-  const uniqueRecipients = [
-    ...new Set(input.recipients.map((a) => a.trim().toLowerCase()))
-  ].filter(Boolean)
+  const uniqueRecipients = [...new Set(input.recipients.map((a) => a.trim().toLowerCase()))].filter(
+    Boolean
+  )
   const found = await Promise.all(
     uniqueRecipients.map((address) => findRecipientKey(db, address, { lookup: input.lookup }))
   )

@@ -797,7 +797,7 @@ export function mboxCounts(
 export function overrideThreadCategory(
   db: Database.Database,
   threadKey: string,
-  category: string
+  category: string | null
 ): void {
   db.prepare(
     `UPDATE ai_annotations SET user_override_category = ?

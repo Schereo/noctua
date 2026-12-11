@@ -169,8 +169,6 @@ export function isRendererSettingReadable(key: string): boolean {
   )
 }
 
-import { UserError } from './errors'
-
 export function isRendererSecretKey(key: string): boolean {
   return SECRET_EXACT.has(key)
 }

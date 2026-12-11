@@ -48,8 +48,7 @@ async function testImapLogin(
 
 export function getAccountRow(db: Database.Database, accountId: number): AccountRow {
   const row = db.prepare('SELECT * FROM accounts WHERE id = ?').get(accountId) as
-    | AccountRow
-    | undefined
+    AccountRow | undefined
   if (!row) throw new UserError('Konto nicht gefunden')
   return row
 }
@@ -58,9 +57,8 @@ export function getAccountIdentity(
   db: Database.Database,
   accountId: number
 ): { email: string; display_name: string | null } {
-  const row = db
-    .prepare('SELECT email, display_name FROM accounts WHERE id = ?')
-    .get(accountId) as { email: string; display_name: string | null } | undefined
+  const row = db.prepare('SELECT email, display_name FROM accounts WHERE id = ?').get(accountId) as
+    { email: string; display_name: string | null } | undefined
   if (!row) throw new UserError('Konto nicht gefunden')
   return row
 }
@@ -128,8 +126,7 @@ function assertAccountNameAvailable(
        WHERE lower(account_name) = lower(?) AND (? IS NULL OR id <> ?)`
     )
     .get(accountName.trim(), exceptAccountId ?? null, exceptAccountId ?? null) as
-    | { id: number }
-    | undefined
+    { id: number } | undefined
   if (conflict) {
     throw new UserError(`Der Kontoname „${accountName.trim()}“ ist bereits verwendet`)
   }
@@ -235,12 +232,9 @@ export async function addMicrosoftAccount(
   assertAccountNameAvailable(db, input.accountName)
   const { email } = await msInteractiveLogin()
   const existing = db
-    .prepare(
-      'SELECT id, account_name, credential_type FROM accounts WHERE lower(email) = lower(?)'
-    )
+    .prepare('SELECT id, account_name, credential_type FROM accounts WHERE lower(email) = lower(?)')
     .get(email) as
-    | { id: number; account_name: string; credential_type: AccountRow['credential_type'] }
-    | undefined
+    { id: number; account_name: string; credential_type: AccountRow['credential_type'] } | undefined
   if (existing) {
     if (existing.credential_type !== 'oauth-ms') {
       await msForgetAccount(email).catch(() => {})
@@ -279,12 +273,9 @@ export async function addGoogleAccount(
   assertAccountNameAvailable(db, input.accountName)
   const { email } = await googleInteractiveLogin()
   const existing = db
-    .prepare(
-      'SELECT id, account_name, credential_type FROM accounts WHERE lower(email) = lower(?)'
-    )
+    .prepare('SELECT id, account_name, credential_type FROM accounts WHERE lower(email) = lower(?)')
     .get(email) as
-    | { id: number; account_name: string; credential_type: AccountRow['credential_type'] }
-    | undefined
+    { id: number; account_name: string; credential_type: AccountRow['credential_type'] } | undefined
   if (existing) {
     if (existing.credential_type !== 'oauth-google') {
       forgetGoogleAccount(email)
@@ -333,7 +324,10 @@ export async function updateAccount(
     if (input.accountName !== undefined) {
       const cleanName = input.accountName.trim()
       assertAccountNameAvailable(db, cleanName, input.accountId)
-      db.prepare('UPDATE accounts SET account_name = ? WHERE id = ?').run(cleanName, input.accountId)
+      db.prepare('UPDATE accounts SET account_name = ? WHERE id = ?').run(
+        cleanName,
+        input.accountId
+      )
       name = cleanName
     }
     if (input.signature !== undefined) {
@@ -362,8 +356,7 @@ export async function updateAccount(
   if (syncWindowChanged) {
     await syncEngine.stopAccount(input.accountId)
     const row = db.prepare('SELECT * FROM accounts WHERE id = ?').get(input.accountId) as
-      | AccountRow
-      | undefined
+      AccountRow | undefined
     if (row) syncEngine.startAccount(row)
   }
   return { ok: true, accountName: savedAccountName }
@@ -418,8 +411,7 @@ export async function removeAccount(
   accountId: number
 ): Promise<{ ok: true }> {
   const row = db.prepare('SELECT * FROM accounts WHERE id = ?').get(accountId) as
-    | AccountRow
-    | undefined
+    AccountRow | undefined
   await syncEngine.stopAccount(accountId)
   db.prepare('DELETE FROM accounts WHERE id = ?').run(accountId)
   deleteSecret(accountSecretKey(accountId), db)

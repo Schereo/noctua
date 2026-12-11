@@ -17,12 +17,7 @@ import { appleHelperPath } from './apple-fm'
  */
 
 export type AppleSpeechErrorCode =
-  | 'unavailable'
-  | 'assets-missing'
-  | 'permission-denied'
-  | 'failed'
-  | 'timeout'
-  | 'helper-missing'
+  'unavailable' | 'assets-missing' | 'permission-denied' | 'failed' | 'timeout' | 'helper-missing'
 
 export class AppleSpeechError extends UserError {
   constructor(

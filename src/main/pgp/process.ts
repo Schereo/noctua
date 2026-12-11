@@ -136,7 +136,12 @@ export async function decryptPgpMime(
     innerType.type === 'multipart/signed' &&
     isPgpSignatureProtocol(innerType.params.protocol)
   ) {
-    sig = await verifyPgpMultipartSigned(innerEntity.body, innerType.params.boundary, keys, fromAddr)
+    sig = await verifyPgpMultipartSigned(
+      innerEntity.body,
+      innerType.params.boundary,
+      keys,
+      fromAddr
+    )
   }
   const built = buildDecryptedMessage(outer.headers, inner)
   const parsed = await parseMail(built.source)

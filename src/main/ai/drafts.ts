@@ -30,12 +30,7 @@ import { writingRequestOptions } from './local-thinking'
 import { outputLanguage } from './output-language'
 import { currentDateLine, localStamp } from './prompt-date'
 import { requireTaskWithBudget } from './providers/registry'
-import {
-  extractContactStyle,
-  getStyleProfile,
-  refreshStyleProfile,
-  stripQuoted
-} from './style'
+import { extractContactStyle, getStyleProfile, refreshStyleProfile, stripQuoted } from './style'
 import {
   UNTRUSTED_SYSTEM_NOTE,
   sanitizeUntrusted,
@@ -241,7 +236,8 @@ ${BASE_STYLE_RULES}${profileBlock}${contactBlock}${formality}${styleInstructions
     },
     (delta) => {
       const out = tailStream ? tailStream.feed(delta) : delta
-      if (out) push('ai:draftChunk', { draftId, chunk: out, done: false, error: null, subject: null })
+      if (out)
+        push('ai:draftChunk', { draftId, chunk: out, done: false, error: null, subject: null })
     },
     draftStreamOpts(push, draftId, writing)
   )
@@ -376,7 +372,8 @@ ${BASE_STYLE_RULES}${profileBlock}${formality}${styleInstructionsBlock(sent.acco
     },
     (delta) => {
       const out = tailStream ? tailStream.feed(delta) : delta
-      if (out) push('ai:draftChunk', { draftId, chunk: out, done: false, error: null, subject: null })
+      if (out)
+        push('ai:draftChunk', { draftId, chunk: out, done: false, error: null, subject: null })
     },
     draftStreamOpts(push, draftId, writing)
   )

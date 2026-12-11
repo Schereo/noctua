@@ -10,7 +10,11 @@ import { runMigrations } from '@main/db/migrate'
 import { configureCache, optimizeDb } from '@main/db/optimize'
 import { instrumentDb } from '@main/diagnostics/db-profiler'
 import { metrics, type MetricsSnapshot } from '@main/diagnostics/metrics'
-import { ProcessSampler, type AppProcessMetric, type ProcessSample } from '@main/diagnostics/sampler'
+import {
+  ProcessSampler,
+  type AppProcessMetric,
+  type ProcessSample
+} from '@main/diagnostics/sampler'
 import { setLocalOnly } from '@main/privacy'
 import { EmbeddingIndexer, setEmbedBackend, type EmbedBackend } from '@main/ai/embeddings'
 import { createProfile, deleteProfile, setTaskAssignment } from '@main/ai/providers/registry'

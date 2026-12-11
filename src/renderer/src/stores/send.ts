@@ -161,6 +161,7 @@ export const useSendState = create<SendState>((set, get) => ({
       // Reply: show the thread again, select it and put the draft back into
       // the reply composer — not into the empty compose view.
       unstageArchive(outboxId)
+      const paper = usePaper.getState()
       const composer = useComposer.getState()
       if (result.draft) {
         composer.resetComp()

@@ -172,15 +172,21 @@ export async function syncAccountContacts(
   if (!state || state.enabled !== 1 || !state.home_url) return
   const { db } = ctx
   let changed = false
-  let firstError: Error | null = null
   try {
     const books = await refreshAddressBooks(ctx, account, state.home_url)
     const enabledBooks = books.filter(({ row }) => row.enabled === 1)
+    // After an auth error the queued address books are skipped (no more
+    // requests with a rejected password)
+    let stopped = false
     const results = await mapConcurrent(enabledBooks, 3, async ({ row, info }) => {
+      if (stopped) return { changed: false, error: null as unknown }
       try {
         return { changed: await syncAddressBook(ctx, row, info, opts), error: null as unknown }
       } catch (error) {
-        if (error instanceof DavAuthError) return { changed: false, error, fatal: true as const }
+        if (error instanceof DavAuthError) {
+          stopped = true
+          return { changed: false, error, fatal: true as const }
+        }
         // One broken address book doesn't hold up the others
         return {
           changed: false,
@@ -194,7 +200,7 @@ export async function syncAccountContacts(
     const fatalError = results.find((r) => 'fatal' in r && r.fatal)?.error
     if (fatalError) throw fatalError
     changed = results.some((r) => r.changed)
-    firstError = (results.find((r) => r.error !== null)?.error as Error | undefined) ?? null
+    const firstError = results.find((r) => r.error !== null)?.error as Error | undefined
     if (firstError) throw firstError
     db.prepare('UPDATE contacts_accounts SET error = NULL, last_sync = ? WHERE account_id = ?').run(
       Date.now(),
