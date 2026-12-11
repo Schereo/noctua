@@ -6,6 +6,10 @@ and versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Noctua now records for each guest whether the mail server (or the calendar server, where it delivers invitations itself) accepted an invitation, update, cancellation or reply. Nothing shows it yet; it is the groundwork for delivery status in the event editor. This updates the database, so an older Noctua will refuse to open it afterwards.
+
 ### Fixed
 
 - Calendar invitations and events with long titles, notes or guest names no longer contain lines one byte over the length the iCalendar standard allows.
@@ -129,7 +133,7 @@ OpenPGP reading and sending were already part of the 0.99.0 build but missing fr
 - **Thinking models work now (e.g. `bonsai-2`, local Ollama)**: such a model answers in a separate reasoning field; its thinking consumed the whole token budget, so the answer arrived empty and every call reported "no JSON" — although the model was fine. With the same prompt, `bonsai-2:9b` now answers correct JSON after 221 ms and 10 tokens instead of 2.7–16 s and an empty answer. Noctua switches the reasoning off for local providers (`reasoning_effort: none`; servers that reject the field are retried without it) and, in the scanner, reads the answer with tolerant JSON extraction — code fences, surrounding text, nested objects and trailing commas included. A model that only thought is now reported as such instead of "invalid answer", and the prompt version bump re-queues the jobs that failed on the old parsing.
 - **An answer always arrives**: if a model spends its whole budget thinking and returns no text, Noctua repeats that one request with the reasoning off (local providers only, so no external request is billed twice) and reports the real token usage of both attempts. Writing tasks can therefore allow thinking without the risk of an empty draft.
 - **Model test says what is wrong**: the test in Settings → AI sends the same request as the scanner (JSON mode, temperature, token budget) and, on failure, shows the reason ("only thought instead of answering", "answer cut off by the token limit", "answered prose"), the verbatim answer and a hint on what to do. Before, a model that never got to answer was shown as "answer was not JSON: „“". `npm run test:local-llm` reproduces the check against your own Ollama (see `docs/DIAGNOSTICS.md`).
-- **Answers in code fences no longer fail triage**: event, rule, chat, style and follow-up extraction use the same tolerant JSON reader, so a leading sentence or ```` ```json ```` block no longer costs a retry (or the whole job).
+- **Answers in code fences no longer fail triage**: event, rule, chat, style and follow-up extraction use the same tolerant JSON reader, so a leading sentence or ` ```json ` block no longer costs a retry (or the whole job).
 - **Faster typo-tolerant sender search**: the sender list behind "mail from jens buetfisch" is now kept as a token index and only rebuilt when new mail arrives or after a minute, and each distinct name part is compared once (repeat searches with 3,000 senders: 73 ms → 17 ms).
 - **Faster startup**: the one-time repair that removes old tasks from FYI forwards ran on every launch and read the body of every task; it now runs once per database (and no longer removes a task you later create by hand from a forward). The search-index cleanup runs a few seconds after startup instead of before the window is usable.
 - **Smooth app while building the search index**: the local search model now runs in a background worker thread instead of the main process, so indexing no longer stalls sync, IPC and the UI. On battery the indexer pauses briefly between batches. Picking the next messages to index uses a dedicated index (migration 040) instead of scanning the mailbox every 48 messages, and the search-index cleanup runs at most every six hours. If the worker cannot start, indexing falls back to the previous in-process mode.

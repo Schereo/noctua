@@ -1,5 +1,7 @@
-import type { Partstat } from './itip'
+import type Database from 'better-sqlite3-multiple-ciphers'
 import { UserError } from '@shared/errors'
+import { recordQueuedMail } from './delivery'
+import type { Partstat } from './itip'
 
 /**
  * Sending iMIP messages (RFC 6047) via the outbox. The outbox is plugged in by the
@@ -9,6 +11,8 @@ import { UserError } from '@shared/errors'
  */
 
 export interface ItipMail {
+  /** UID of the event the message is about */
+  uid: string
   to: string[]
   subject: string
   text: string
@@ -16,7 +20,8 @@ export interface ItipMail {
   ics: string
 }
 
-export type ItipMailer = (mailAccountId: number, mail: ItipMail) => void
+/** Queues the mail for sending. Returns the outbox id, by which the send result is reported. */
+export type ItipMailer = (mailAccountId: number, mail: ItipMail) => number | void
 
 let mailer: ItipMailer | null = null
 
@@ -28,13 +33,15 @@ export function itipMailerReady(): boolean {
   return mailer !== null
 }
 
-export function sendItipMail(mailAccountId: number, mail: ItipMail): void {
+/** Hands the mail to the outbox and notes it as queued for each recipient. */
+export function sendItipMail(db: Database.Database, mailAccountId: number, mail: ItipMail): void {
   if (!mailer)
     throw new UserError(
       'iMIP-Versand ist nicht eingerichtet',
       'Sending invitations by email is not set up'
     )
-  mailer(mailAccountId, mail)
+  const outboxId = mailer(mailAccountId, mail)
+  recordQueuedMail(db, mail, outboxId ?? null)
 }
 
 // --- Texts ----------------------------------------------------------------------------------

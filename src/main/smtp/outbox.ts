@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import type { PushFn } from '@shared/ipc-contract'
 import { getSetting } from '../db'
-import { sendMail, type OutgoingMail } from './sender'
+import { rejectedRecipients, sendMail, type OutgoingMail, type RejectedRecipient } from './sender'
 import { syncEngine } from '../sync/engine'
 import { recordSentContacts } from '../db/repos/contacts'
 import type { ResolvedAttachment } from '@shared/outgoing-attachments'
@@ -74,6 +74,16 @@ export function undoSeconds(): number {
 }
 
 /**
+ * How a queued mail ended. `rejected` lists recipients the server refused:
+ * some of them when the mail was sent, all of them when it failed for that.
+ */
+export type SendOutcome =
+  | { state: 'sent'; rejected: RejectedRecipient[] }
+  | { state: 'error' | 'unknown'; message: string; rejected: RejectedRecipient[] }
+
+export type SendOutcomeListener = (outboxId: number, outcome: SendOutcome) => void
+
+/**
  * Undo Send: compose:send stores here, the worker sends once the
  * undo period expires. Cancel returns the draft to the composer.
  */
@@ -82,6 +92,23 @@ class OutboxWorker {
   private push: PushFn = () => {}
   private timer: NodeJS.Timeout | null = null
   private ticking = false
+  private outcomeListener: SendOutcomeListener | null = null
+
+  /** Told once per mail when it is sent or has finally failed (not on retries). */
+  setOutcomeListener(fn: SendOutcomeListener | null): void {
+    this.outcomeListener = fn
+  }
+
+  private reportOutcome(outboxId: number, outcome: SendOutcome): void {
+    try {
+      this.outcomeListener?.(outboxId, outcome)
+    } catch (error) {
+      // Bookkeeping of the result must never turn a sent mail into a failure
+      console.warn(
+        `[outbox] Versandergebnis #${outboxId} nicht verbucht: ${error instanceof Error ? error.message : String(error)}`
+      )
+    }
+  }
 
   init(db: Database.Database, push: PushFn): void {
     this.db = db
@@ -136,7 +163,15 @@ class OutboxWorker {
         }
       }
     })()
-    for (const item of notifications) this.push('outbox:changed', item)
+    for (const item of notifications) {
+      this.push('outbox:changed', item)
+      this.reportOutcome(
+        item.outboxId,
+        item.state === 'sent'
+          ? { state: 'sent', rejected: [] }
+          : { state: 'unknown', message: 'Versand unterbrochen — Ausgang ungewiss', rejected: [] }
+      )
+    }
   }
 
   private isInSentFolder(accountId: number, messageId: string): boolean {
@@ -246,8 +281,9 @@ class OutboxWorker {
           bcc: payload.bcc ?? [],
           ...(row.message_id ? { messageId: row.message_id } : {})
         }
-        const { sentCopy } = await sendMail(this.db!, mail)
+        const { sentCopy, rejected } = await sendMail(this.db!, mail)
         this.db!.prepare(`UPDATE outbox SET state = 'sent' WHERE id = ?`).run(row.id)
+        this.reportOutcome(row.id, { state: 'sent', rejected })
         try {
           recordSentContacts(this.db!, row.account_id, [
             ...mail.to,
@@ -296,6 +332,7 @@ class OutboxWorker {
           row.id
         )
         this.push('outbox:changed', { outboxId: row.id, state })
+        this.reportOutcome(row.id, { state, message, rejected: rejectedRecipients(error) })
         console.warn(`[outbox] Versand fehlgeschlagen (#${row.id}): ${message}`)
       }
     }

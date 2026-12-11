@@ -16,6 +16,7 @@ import {
   type FetchLike
 } from '../dav'
 import { getSecret } from '../auth/secrets'
+import { recordScheduleStatus } from './delivery'
 import { flushItipQueue } from './organizer'
 import { syncAccountContacts } from '../contacts/sync'
 import {
@@ -206,6 +207,7 @@ export async function syncCalendar(
         etag: obj.etag ?? listedEtag,
         ics: obj.ics
       })
+      recordScheduleStatus(db, obj.ics)
       changed = true
     }
     const toRemove: number[] = []
@@ -305,6 +307,7 @@ async function adoptServerVersion(
   try {
     const got = await ctx.client.get(objectUrl(cal, href))
     upsertObject(ctx.db, { calendarId: cal.id, href, etag: got.etag, ics: got.text })
+    recordScheduleStatus(ctx.db, got.text)
     return true
   } catch (error) {
     if (error instanceof DavHttpError && (error.status === 404 || error.status === 410))
@@ -392,6 +395,8 @@ async function pushOp(
       upsertObject(db, { calendarId: cal.id, href: op.href, etag, ics, pendingOp: null })
       db.prepare('DELETE FROM cal_pending_ops WHERE id = ?').run(op.id)
     })()
+    // Only the server's own version says how it delivered; ours may carry an old status
+    if (ics !== obj.ics) recordScheduleStatus(db, ics)
   } catch (error) {
     if (error instanceof DavHttpError && error.status === 412) {
       if (op.kind === 'create') {

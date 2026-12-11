@@ -564,7 +564,8 @@ export function respondToInvitation(
     comment,
     now: ctx.now
   })
-  sendItipMail(msg.account_id, {
+  sendItipMail(db, msg.account_id, {
+    uid: row.uid,
     to: [organizer],
     subject: itipSubject(l, partstat as Partstat, row.summary),
     text: replyBody(l, {

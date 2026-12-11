@@ -344,7 +344,8 @@ export function flushItipQueue(db: Database.Database, accountId: number): number
       continue
     }
     try {
-      sendItipMail(mailAccount.id, {
+      sendItipMail(db, mailAccount.id, {
+        uid: row.uid,
         to: JSON.parse(row.recipients_json) as string[],
         subject: row.subject,
         text: row.body,

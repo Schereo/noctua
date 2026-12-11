@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import { z } from 'zod'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { UserError } from '@shared/errors'
 import { getSecret } from '../auth/secrets'
@@ -179,6 +180,54 @@ export function serverKeepsSentCopy(account: Pick<AccountRow, 'provider'>): bool
   return account.provider !== 'imap'
 }
 
+/** A recipient the SMTP server refused at RCPT TO, while it took the mail for the others. */
+export interface RejectedRecipient {
+  address: string
+  /** SMTP reply code, e.g. 550 */
+  code: number | null
+  response: string
+}
+
+const smtpResultSchema = z.object({
+  rejected: z.array(z.union([z.string(), z.object({ address: z.string() })])).optional(),
+  rejectedErrors: z
+    .array(
+      z.object({
+        recipient: z.string().optional(),
+        responseCode: z.number().optional(),
+        response: z.string().optional()
+      })
+    )
+    .optional()
+})
+
+/**
+ * Recipients the server refused, from nodemailer's send result or from the
+ * error it throws when the server refused every recipient. A server accepts
+ * or refuses each RCPT TO on its own, and the mail goes out as soon as one is
+ * accepted, so a "sent" mail can still have missed some of its recipients.
+ */
+export function rejectedRecipients(result: unknown): RejectedRecipient[] {
+  const parsed = smtpResultSchema.safeParse(result)
+  if (!parsed.success) return []
+  const errors = parsed.data.rejectedErrors ?? []
+  return (parsed.data.rejected ?? []).map((entry) => {
+    const address = typeof entry === 'string' ? entry : entry.address
+    const error = errors.find((e) => e.recipient?.toLowerCase() === address.toLowerCase())
+    return {
+      address,
+      code: error?.responseCode ?? null,
+      response: (error?.response ?? '').slice(0, 300)
+    }
+  })
+}
+
+export interface SendResult {
+  /** Sent source for servers that do not file it in Sent themselves, see below */
+  sentCopy: Buffer | null
+  rejected: RejectedRecipient[]
+}
+
 /**
  * Sends via the account's SMTP server. Threading headers (In-Reply-To,
  * References) are derived from the replied-to message — so the reply
@@ -187,10 +236,7 @@ export function serverKeepsSentCopy(account: Pick<AccountRow, 'provider'>): bool
  * server the result carries the sent source (`sentCopy`) so the caller can
  * APPEND it to the Sent folder.
  */
-export async function sendMail(
-  db: Database.Database,
-  mail: OutgoingMail
-): Promise<{ sentCopy: Buffer | null }> {
+export async function sendMail(db: Database.Database, mail: OutgoingMail): Promise<SendResult> {
   const account = db.prepare('SELECT * FROM accounts WHERE id = ?').get(mail.accountId) as
     AccountRow | undefined
   if (!account) throw new UserError('Konto nicht gefunden', 'Account not found')
@@ -393,16 +439,13 @@ export async function sendMail(
         ? { headers: { Autocrypt: { prepared: true, value: security.autocrypt } } }
         : {})
     }
-    if (raw) {
-      await transport.sendMail({ envelope, raw })
-    } else {
-      await transport.sendMail(plain)
-    }
+    const info: unknown = await transport.sendMail(raw ? { envelope, raw } : plain)
+    const rejected = rejectedRecipients(info)
     if (!serverKeepsSentCopy(account)) {
       // Same Message-ID and date as the sent mail; Bcc stays out like on the wire
-      return { sentCopy: raw ?? (await new MailComposer(plain).compile().build()) }
+      return { sentCopy: raw ?? (await new MailComposer(plain).compile().build()), rejected }
     }
-    return { sentCopy: null }
+    return { sentCopy: null, rejected }
   } catch (error) {
     // Misdetected mode (e.g. Bridge reconfigured)? On the
     // next attempt detect again instead of sticking to the cache.
