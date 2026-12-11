@@ -116,7 +116,7 @@ export const securityHandlers: SecurityHandlers = {
 
   'pgp:exportPublic': async ({ fingerprint }) => {
     const info = getOwnKey(getDb(), fingerprint)
-    if (!info) throw new UserError('Schlüssel nicht gefunden')
+    if (!info) throw new UserError('Schlüssel nicht gefunden', 'Key not found')
     const { canceled, filePath } = await dialog.showSaveDialog({
       defaultPath: join(app.getPath('downloads'), `${fingerprint.slice(-16)}.asc`)
     })

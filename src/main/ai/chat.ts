@@ -9,6 +9,7 @@ import type Database from 'better-sqlite3-multiple-ciphers'
 import { z } from 'zod'
 import type { PushFn } from '@shared/ipc-contract'
 import { htmlToText } from '../mail/parser'
+import { errorText } from '../ui-language'
 import { requireTaskWithBudget } from './providers/registry'
 import type { ResolvedTask } from './providers/types'
 import { logUsage } from './budget'
@@ -54,13 +55,17 @@ export function startChat(
   input: ChatInput
 ): { chatId: string } {
   const chatId = randomUUID()
-  void runChat(db, push, chatId, input).catch((error) => {
-    push('ai:chatChunk', {
-      chatId,
-      chunk: '',
-      done: true,
-      error: error instanceof Error ? error.message : String(error),
-      sources: null
+  // Start on the next turn: an error pushed before the renderer knows the
+  // chatId would be dropped and leave the owl waiting.
+  setImmediate(() => {
+    void runChat(db, push, chatId, input).catch((error: unknown) => {
+      push('ai:chatChunk', {
+        chatId,
+        chunk: '',
+        done: true,
+        error: errorText(error),
+        sources: null
+      })
     })
   })
   return { chatId }

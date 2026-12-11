@@ -131,10 +131,15 @@ export async function msInteractiveLogin(): Promise<{ email: string }> {
     const response = await listener
     if (response.error) {
       throw new UserError(
-        `Microsoft hat die Anmeldung abgelehnt (${response.error_description || response.error})`
+        `Microsoft hat die Anmeldung abgelehnt (${response.error_description || response.error})`,
+        `Microsoft refused the sign-in (${response.error_description || response.error})`
       )
     }
-    if (!response.code) throw new UserError('Microsoft hat keinen Autorisierungscode geliefert')
+    if (!response.code)
+      throw new UserError(
+        'Microsoft hat keinen Autorisierungscode geliefert',
+        'Microsoft returned no authorization code'
+      )
     // Only code and state go into the authorization-code payload: that is all
     // msal needs there, and the returned state is what makes it compare against
     // the value from the authorization request (state_mismatch) before redeeming
@@ -156,7 +161,8 @@ export async function msInteractiveLogin(): Promise<{ email: string }> {
       },
       authCodePayload
     )
-    if (!result?.account?.username) throw new UserError('Microsoft hat kein Konto zurückgegeben')
+    if (!result?.account?.username)
+      throw new UserError('Microsoft hat kein Konto zurückgegeben', 'Microsoft returned no account')
     return { email: result.account.username.toLowerCase() }
   } finally {
     if (activeLoopback === loopback) activeLoopback = null
@@ -201,6 +207,7 @@ export async function msAccessToken(email: string): Promise<string> {
   } catch (error) {
     throw mapMsalError(error)
   }
-  if (!result?.accessToken) throw new UserError('Kein Access-Token erhalten')
+  if (!result?.accessToken)
+    throw new UserError('Kein Access-Token erhalten', 'No access token received')
   return result.accessToken
 }

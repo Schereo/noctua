@@ -101,6 +101,6 @@ describe('resolveOutgoingAttachments', () => {
     db = createTestDb()
     await expect(
       resolveOutgoingAttachments(db, [{ kind: 'forward', attachmentId: 999 }])
-    ).rejects.toThrow(/not found/)
+    ).rejects.toThrow(/nicht gefunden/)
   })
 })

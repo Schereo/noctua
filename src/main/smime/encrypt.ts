@@ -11,6 +11,7 @@ import * as pkijs from 'pkijs'
 import { ensureSmimeEngine } from './verify'
 import { x963Kdf } from './decrypt'
 import { OID_DATA, OID_RSA_ENCRYPTION, toArrayBuffer } from './asn1-util'
+import { UserError } from '@shared/errors'
 
 /**
  * S/MIME encryption (RFC 8551 EnvelopedData) with the algorithms every
@@ -57,7 +58,10 @@ function ecRecipient(der: Buffer, cert: pkijs.Certificate, cek: Buffer): pkijs.R
   const curve = publicKey.asymmetricKeyDetails?.namedCurve
   const jwk = publicKey.export({ format: 'jwk' })
   if (!curve || !CURVE_OIDS[curve] || !jwk.x || !jwk.y) {
-    throw new Error(`S/MIME: Kurve ${curve ?? '?'} wird nicht unterstützt`)
+    throw new UserError(
+      `S/MIME: Kurve ${curve ?? '?'} wird nicht unterstützt`,
+      `S/MIME: curve ${curve ?? '?'} is not supported`
+    )
   }
   const recipientPoint = Buffer.concat([
     Buffer.from([4]),
@@ -127,7 +131,10 @@ export function envelopeSmime(content: Buffer, certificates: Buffer[]): Buffer {
     const type = new X509Certificate(der).publicKey.asymmetricKeyType
     if (type === 'rsa') return rsaRecipient(der, cert, cek)
     if (type === 'ec') return ecRecipient(der, cert, cek)
-    throw new Error(`S/MIME: Schlüsseltyp ${type ?? '?'} wird nicht unterstützt`)
+    throw new UserError(
+      `S/MIME: Schlüsseltyp ${type ?? '?'} wird nicht unterstützt`,
+      `S/MIME: key type ${type ?? '?'} is not supported`
+    )
   })
   const env = new pkijs.EnvelopedData({
     // 2 as soon as key agreement (ECDH) is in (RFC 5652, 6.1)

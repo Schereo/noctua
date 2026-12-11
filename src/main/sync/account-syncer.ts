@@ -255,6 +255,21 @@ export class AccountSyncer {
   }
 
   /** Targeted resync of a folder (e.g. Sent right after sending). */
+  /**
+   * APPENDs a message to the folder with this special use (the Sent copy for
+   * servers that don't keep one themselves). False when there is no such
+   * folder or no connection.
+   */
+  appendToSpecialUse(specialUse: string, source: Buffer, flags: string[]): Promise<boolean> {
+    const folder = this.folders.find((f) => f.special_use === specialUse)
+    if (!folder) return Promise.resolve(false)
+    return this.enqueue(async () => {
+      if (!this.cmd) return false
+      await this.cmd.append(folder.path, source, flags)
+      return true
+    })
+  }
+
   resyncSpecialUse(specialUse: string): Promise<void> {
     const folder = this.folders.find((f) => f.special_use === specialUse)
     if (!folder || !this.cmd) return Promise.resolve()

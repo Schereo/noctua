@@ -146,7 +146,8 @@ export function setCalendarColor(
   db: Database.Database = getDb()
 ): void {
   const cal = requireCalendar(db, calendarId)
-  if (color !== null && !/^#[0-9a-fA-F]{6}$/.test(color)) throw new UserError('Ungültige Farbe')
+  if (color !== null && !/^#[0-9a-fA-F]{6}$/.test(color))
+    throw new UserError('Ungültige Farbe', 'Invalid color')
   db.prepare('UPDATE calendars SET color = ?, color_user_set = ? WHERE id = ?').run(
     color?.toLowerCase() ?? null,
     color === null ? 0 : 1,
@@ -157,7 +158,7 @@ export function setCalendarColor(
 
 function requireCalendar(db: Database.Database, id: number): CalendarRow {
   const cal = getCalendar(db, id)
-  if (!cal) throw new UserError('Kalender nicht gefunden')
+  if (!cal) throw new UserError('Kalender nicht gefunden', 'Calendar not found')
   return cal
 }
 
@@ -318,8 +319,9 @@ export function getEvent(
   db: Database.Database = getDb()
 ): CalendarEventDetail {
   const obj = getObject(db, objectId)
-  if (!obj || obj.pending_op === 'delete') throw new UserError('Termin nicht gefunden')
-  if (obj.component !== 'VEVENT') throw new UserError('Das ist kein Termin')
+  if (!obj || obj.pending_op === 'delete')
+    throw new UserError('Termin nicht gefunden', 'Event not found')
+  if (obj.component !== 'VEVENT') throw new UserError('Das ist kein Termin', 'This is not an event')
   const cal = requireCalendar(db, obj.calendar_id)
   const root = parseCalendar(obj.ics)
   const vtz = vtimezonesOf(root)
@@ -330,7 +332,8 @@ export function getEvent(
   if (recurrenceId !== null) {
     const center =
       recurrenceId.length === 10 ? dateStringToUtcMs(recurrenceId) : Date.parse(recurrenceId)
-    if (!Number.isFinite(center)) throw new UserError('Ungültige Vorkommens-ID')
+    if (!Number.isFinite(center))
+      throw new UserError('Ungültige Vorkommens-ID', 'Invalid occurrence ID')
     occ = expandResource(root, {
       windowStart: center - 86_400_000,
       windowEnd: center + 4 * 86_400_000
@@ -339,7 +342,8 @@ export function getEvent(
     occ ??= expandResource(root, { windowStart: 0, windowEnd: 0, all: true }).find(
       (o) => o.recurrenceId === recurrenceId
     )
-    if (!occ) throw new UserError('Termin der Serie nicht gefunden')
+    if (!occ)
+      throw new UserError('Termin der Serie nicht gefunden', 'Event of the series not found')
   } else {
     const all = expandResource(root, { windowStart: 0, windowEnd: 0, all: true, maxCount: 1 })
     occ = all[0]
@@ -351,7 +355,8 @@ export function getEvent(
       })[0]
       occ = first
     }
-    if (!occ) throw new UserError('Termin ohne passendes Vorkommen')
+    if (!occ)
+      throw new UserError('Termin ohne passendes Vorkommen', 'Event has no matching occurrence')
     if (recurring && !occ.isOverride) occ = { ...occ, recurrenceId: null }
   }
 
@@ -392,9 +397,13 @@ export function getEvent(
 
 function writableCalendar(db: Database.Database, id: number): CalendarRow {
   const cal = requireCalendar(db, id)
-  if (cal.read_only) throw new UserError('Dieser Kalender ist schreibgeschützt')
+  if (cal.read_only)
+    throw new UserError('Dieser Kalender ist schreibgeschützt', 'This calendar is read-only')
   if (!cal.components.split(',').includes('VEVENT'))
-    throw new UserError('Dieser Kalender unterstützt keine Termine')
+    throw new UserError(
+      'Dieser Kalender unterstützt keine Termine',
+      'This calendar does not support events'
+    )
   return cal
 }
 
@@ -443,7 +452,8 @@ export function updateEvent(
   scheduling: SchedulingOptions = {}
 ): { objectId: number; createdObjectId: number | null } {
   const obj = getObject(db, objectId)
-  if (!obj || obj.pending_op === 'delete') throw new Error('Termin nicht gefunden')
+  if (!obj || obj.pending_op === 'delete')
+    throw new UserError('Termin nicht gefunden', 'Event not found')
   const cal = writableCalendar(db, obj.calendar_id)
   const account = getCalAccount(db, cal.account_id)
   const result = updateIcs(
@@ -481,7 +491,8 @@ export function deleteEventInTx(
   scheduling: SchedulingOptions = {}
 ): CalendarRow {
   const obj = getObject(db, objectId)
-  if (!obj || obj.pending_op === 'delete') throw new Error('Termin nicht gefunden')
+  if (!obj || obj.pending_op === 'delete')
+    throw new UserError('Termin nicht gefunden', 'Event not found')
   const cal = writableCalendar(db, obj.calendar_id)
   const account = getCalAccount(db, cal.account_id)
   const result = deleteFromIcs(obj.ics, { scope, recurrenceId }, ctx)
@@ -544,7 +555,8 @@ export function applyIcsToObject(
   db: Database.Database = getDb()
 ): void {
   const obj = getObject(db, objectId)
-  if (!obj || obj.pending_op === 'delete') throw new Error('Termin nicht gefunden')
+  if (!obj || obj.pending_op === 'delete')
+    throw new UserError('Termin nicht gefunden', 'Event not found')
   const cal = writableCalendar(db, obj.calendar_id)
   db.transaction(() => enqueueUpdate(db, obj, cal, ics))()
   afterWrite(cal)

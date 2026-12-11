@@ -3,12 +3,13 @@ import type Database from 'better-sqlite3-multiple-ciphers'
 import { outboxWorker, classifySendError, MAX_SEND_ATTEMPTS } from '@main/smtp/outbox'
 import { sendMail } from '@main/smtp/sender'
 import { setSetting } from '@main/db'
+import { syncEngine } from '@main/sync/engine'
 import { createTestDb, closeTestDb, seedAccount } from '../helpers/db'
 
 // For the tick() test: real SMTP out, rest of the module untouched
 vi.mock('@main/smtp/sender', async (importOriginal) => {
   const original = await importOriginal<typeof import('@main/smtp/sender')>()
-  return { ...original, sendMail: vi.fn().mockResolvedValue(undefined) }
+  return { ...original, sendMail: vi.fn().mockResolvedValue({ sentCopy: null }) }
 })
 
 describe('outbox (Undo Send)', () => {
@@ -93,6 +94,18 @@ describe('outbox (Undo Send)', () => {
     expect(outboxWorker.sendNow(other).ok).toBe(false)
   })
 
+  it('puts the sent source into the Sent folder when the server does not', async () => {
+    const acc = setup()
+    const source = Buffer.from('Subject: Test\r\n\r\nHallo')
+    vi.mocked(sendMail).mockResolvedValueOnce({ sentCopy: source })
+    const append = vi.spyOn(syncEngine, 'appendSentCopy').mockResolvedValue(true)
+    const resync = vi.spyOn(syncEngine, 'resyncSent').mockImplementation(() => {})
+    const { outboxId } = outboxWorker.enqueue(acc, payload)
+    expect(outboxWorker.sendNow(outboxId).ok).toBe(true)
+    await vi.waitFor(() => expect(resync).toHaveBeenCalledWith(acc))
+    expect(append).toHaveBeenCalledWith(acc, source)
+  })
+
   it('cancel auf eine bereits abgebrochene Mail liefert ok=false', () => {
     const acc = setup()
     const { outboxId } = outboxWorker.enqueue(acc, payload)
@@ -109,7 +122,7 @@ describe('outbox (Zuverlässigkeit)', () => {
   afterEach(() => {
     outboxWorker.stop()
     vi.useRealTimers()
-    vi.mocked(sendMail).mockReset().mockResolvedValue(undefined)
+    vi.mocked(sendMail).mockReset().mockResolvedValue({ sentCopy: null })
     closeTestDb(db)
   })
 
@@ -223,7 +236,9 @@ describe('outbox (Zuverlässigkeit)', () => {
     const acc = setup()
     const { outboxId } = outboxWorker.enqueue(acc, payload)
     let release: () => void = () => {}
-    vi.mocked(sendMail).mockImplementation(() => new Promise<void>((r) => (release = r)))
+    vi.mocked(sendMail).mockImplementation(
+      () => new Promise<{ sentCopy: Buffer | null }>((r) => (release = () => r({ sentCopy: null })))
+    )
     vi.useFakeTimers()
     outboxWorker.start()
     await vi.advanceTimersByTimeAsync(5000)

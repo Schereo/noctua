@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'url'
 import { resolve } from 'path'
 import { ZodError } from 'zod'
-import { UserError } from '@shared/errors'
+import { UserError, type UiLang } from '@shared/errors'
 
 /**
  * Pure security helpers of the main process (no Electron import, so they are
@@ -139,12 +139,20 @@ export const APP_CSP = `${APP_CSP_BASE}; ${APP_CSP_EXTRA}`
  * (deliberately user-readable, e.g. "Postfachname bereits vergeben") pass through,
  * but are truncated.
  */
-export function sanitizeIpcError(error: unknown, phase: 'input' | 'output' | 'handler'): Error {
+export function sanitizeIpcError(
+  error: unknown,
+  phase: 'input' | 'output' | 'handler',
+  lang: UiLang = 'de'
+): Error {
+  const en = lang === 'en'
   if (error instanceof ZodError) {
-    return new Error(phase === 'output' ? 'Ungültige Antwort' : 'Ungültige Anfrage')
+    if (phase === 'output') return new Error(en ? 'Invalid response' : 'Ungültige Antwort')
+    return new Error(en ? 'Invalid request' : 'Ungültige Anfrage')
   }
   if (error instanceof UserError) {
-    return new Error(error.message.slice(0, 300) || 'Unbekannter Fehler')
+    return new Error(
+      error.textFor(lang).slice(0, 300) || (en ? 'Unknown error' : 'Unbekannter Fehler')
+    )
   }
-  return new Error('Interner Fehler')
+  return new Error(en ? 'Internal error' : 'Interner Fehler')
 }

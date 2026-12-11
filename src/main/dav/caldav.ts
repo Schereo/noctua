@@ -219,12 +219,10 @@ export async function discoverCalDav(
     followCrossOrigin: true
   })
 
-  return runDiscoveryLoop(
-    candidates,
-    client,
-    discoverFrom,
-    'Keinen CalDAV-Dienst gefunden — bitte die vollständige Server-Adresse angeben (bei Nextcloud z. B. https://cloud.example.com)'
-  )
+  return runDiscoveryLoop(candidates, client, discoverFrom, {
+    de: 'Keinen CalDAV-Dienst gefunden — bitte die vollständige Server-Adresse angeben (bei Nextcloud z. B. https://cloud.example.com)',
+    en: 'No CalDAV service found. Enter the full server address (for Nextcloud, for example https://cloud.example.com)'
+  })
 }
 
 async function discoverFrom(client: DavClient, startUrl: string): Promise<DiscoveryResult | null> {

@@ -518,32 +518,49 @@ async function runHybridTriage(
     confidence: decision.confidence
   }
   const model = written && generative ? `${cfg.model}+${generative.model}` : cfg.model
-  persistVerdict(db, row, messageId, verdict, model, {
-    inputTokens: result.usage.inputTokens + genUsage.inputTokens,
-    outputTokens: result.usage.outputTokens + genUsage.outputTokens,
-    costUsd: genUsage.costUsd
-  })
-  db.prepare(
-    `INSERT OR REPLACE INTO ai_decisions (message_id, model, category, category_confidence,
-       priority_score, needs_reply, addressed_to_me, has_request, proposes_meeting, phishing,
-       spam, phishing_signals_json, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    messageId,
-    cfg.model,
-    decision.category,
-    decision.confidence,
-    decision.priorityScore,
-    decision.needsReply,
-    decision.addressedToMe,
-    decision.hasRequest,
-    decision.proposesMeeting,
-    decision.phishing,
-    decision.spam,
-    JSON.stringify(signals.codes),
-    Date.now()
-  )
+  // Annotation, tasks and the decision row land together or not at all
+  db.transaction(() => {
+    persistVerdict(db, row, messageId, verdict, model, {
+      inputTokens: result.usage.inputTokens + genUsage.inputTokens,
+      outputTokens: result.usage.outputTokens + genUsage.outputTokens,
+      costUsd: genUsage.costUsd
+    })
+    db.prepare(
+      `INSERT OR REPLACE INTO ai_decisions (message_id, model, category, category_confidence,
+         priority_score, needs_reply, addressed_to_me, has_request, proposes_meeting, phishing,
+         spam, phishing_signals_json, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      messageId,
+      cfg.model,
+      decision.category,
+      decision.confidence,
+      decision.priorityScore,
+      decision.needsReply,
+      decision.addressedToMe,
+      decision.hasRequest,
+      decision.proposesMeeting,
+      decision.phishing,
+      decision.spam,
+      JSON.stringify(signals.codes),
+      Date.now()
+    )
+  })()
   return 'done'
+}
+
+/**
+ * Did a mail arrive before its account was set up (initial-sync backfill)?
+ * IMAP INTERNALDATE only has whole seconds, so a mail that arrives within
+ * the same second as the account was created would otherwise look older
+ * than the account and never become a task.
+ */
+export function isHistoricalMail(
+  arrivedAt: number | null,
+  accountCreatedAt: number | null
+): boolean {
+  if (arrivedAt === null || accountCreatedAt === null) return false
+  return arrivedAt < Math.floor(accountCreatedAt / 1000) * 1000
 }
 
 /** Deterministic post-processing + persistence — the same for both providers:
@@ -605,9 +622,7 @@ function persistVerdict(
   // Historical mails — arrived before the account was set up
   // (initial-sync backfill) — create no tasks. Triage, priorities and
   // display stay unaffected; only the task step is skipped.
-  const arrivedAt = row.internal_date ?? row.date
-  const historicalMail =
-    arrivedAt !== null && row.account_created_at !== null && arrivedAt < row.account_created_at
+  const historicalMail = isHistoricalMail(row.internal_date ?? row.date, row.account_created_at)
 
   if (options.createTasks !== false && !historicalMail) {
     createTasksFromTriage(db, {

@@ -400,6 +400,14 @@ export const MAIL_STRINGS = {
     en: '↳ switched to {name} — last used for {addr}',
     de: '↳ zu {name} gewechselt – zuletzt für {addr} verwendet'
   },
+  composeCheckAddress: {
+    en: 'Check the address to send',
+    de: 'Adresse prüfen, um zu senden'
+  },
+  composeInvalidAddr: {
+    en: '“{addr}” is not a valid email address. Check the address to send.',
+    de: '„{addr}“ ist keine gültige E-Mail-Adresse. Prüfe die Adresse, um zu senden.'
+  },
   composeDoubtfulAddr: {
     en: 'This address looks unusual — the domain has no dot. You can still send.',
     de: 'Die Adresse sieht ungewöhnlich aus – der Domain fehlt ein Punkt. Du kannst trotzdem senden.'

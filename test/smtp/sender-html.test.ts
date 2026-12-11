@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { safeBodyHtml } from '@main/smtp/sender'
+import { safeBodyHtml, serverKeepsSentCopy } from '@main/smtp/sender'
 
 describe('safeBodyHtml', () => {
   it('strips dangerous block tags including nested and unclosed tags', () => {
@@ -40,5 +40,14 @@ describe('safeBodyHtml keeps ordinary markup', () => {
   it('leaves words starting with "on" inside attribute values alone', () => {
     const html = '<p title="only once online" style="font-weight: bold"><b>Hi</b></p>'
     expect(safeBodyHtml(html)).toBe(html)
+  })
+})
+
+describe('serverKeepsSentCopy', () => {
+  it('only plain IMAP servers need the client to file the Sent copy', () => {
+    expect(serverKeepsSentCopy({ provider: 'imap' })).toBe(false)
+    for (const provider of ['gmail', 'microsoft', 'proton'] as const) {
+      expect(serverKeepsSentCopy({ provider })).toBe(true)
+    }
   })
 })

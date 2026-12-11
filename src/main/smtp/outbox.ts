@@ -246,7 +246,7 @@ class OutboxWorker {
           bcc: payload.bcc ?? [],
           ...(row.message_id ? { messageId: row.message_id } : {})
         }
-        await sendMail(this.db!, mail)
+        const { sentCopy } = await sendMail(this.db!, mail)
         this.db!.prepare(`UPDATE outbox SET state = 'sent' WHERE id = ?`).run(row.id)
         try {
           recordSentContacts(this.db!, row.account_id, [
@@ -260,7 +260,21 @@ class OutboxWorker {
           )
         }
         this.push('outbox:changed', { outboxId: row.id, state: 'sent' })
-        syncEngine.resyncSent(row.account_id)
+        if (sentCopy) {
+          // The mail is out; a missing Sent copy must not turn that into a failure
+          const accountId = row.account_id
+          void syncEngine
+            .appendSentCopy(accountId, sentCopy)
+            .then((stored) => {
+              if (!stored) console.warn(`[outbox] Kein Gesendet-Ordner für Konto ${accountId}`)
+              syncEngine.resyncSent(accountId)
+            })
+            .catch((error: unknown) => {
+              console.warn(`[outbox] Kopie in Gesendet fehlgeschlagen (Konto ${accountId}):`, error)
+            })
+        } else {
+          syncEngine.resyncSent(row.account_id)
+        }
       } catch (error) {
         const message = error instanceof Error ? error.message.slice(0, 400) : String(error)
         const kind = classifySendError(error)

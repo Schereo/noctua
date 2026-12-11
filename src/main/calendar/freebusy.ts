@@ -201,10 +201,13 @@ export async function queryFreeBusy(
 ): Promise<FreeBusyResult[]> {
   const { rangeStart, rangeEnd } = query
   if (!(rangeEnd > rangeStart) || rangeEnd - rangeStart > MAX_RANGE_MS) {
-    throw new UserError('Ungültiger Zeitraum (maximal 62 Tage)')
+    throw new UserError(
+      'Ungültiger Zeitraum (maximal 62 Tage)',
+      'Invalid time range (at most 62 days)'
+    )
   }
   const account = getCalAccount(db, query.accountId)
-  if (!account) throw new UserError('Kalender-Konto nicht gefunden')
+  if (!account) throw new UserError('Kalender-Konto nicht gefunden', 'Calendar account not found')
   const mine = myAddresses(db)
   const emails: string[] = []
   for (const raw of query.attendees) {

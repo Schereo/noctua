@@ -12,8 +12,8 @@ import { parseMultistatus, type Multistatus } from './multistatus'
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
 export class DavError extends UserError {
-  constructor(message: string) {
-    super(message)
+  constructor(message: string, en?: string) {
+    super(message, en)
     this.name = 'DavError'
   }
 }
@@ -21,8 +21,11 @@ export class DavError extends UserError {
 /** 401: credentials wrong/expired → needs-reauth. */
 export class DavAuthError extends DavError {
   readonly status = 401
-  constructor(message = 'Anmeldung fehlgeschlagen (401)') {
-    super(message)
+  constructor(
+    message = 'Anmeldung fehlgeschlagen (401): Benutzername und Passwort prüfen',
+    en = 'Sign-in failed (401): check the username and password'
+  ) {
+    super(message, en)
     this.name = 'DavAuthError'
   }
 }
@@ -48,22 +51,23 @@ export class DavHttpError extends DavError {
 export class DavCrossOriginAuthError extends DavAuthError {
   constructor(readonly targetUrl: string) {
     super(
-      `Der Server leitet zu ${new URL(targetUrl).host} weiter — bitte diese Adresse ausdrücklich als Server angeben (${targetUrl})`
+      `Der Server leitet zu ${new URL(targetUrl).host} weiter — bitte diese Adresse ausdrücklich als Server angeben (${targetUrl})`,
+      `The server redirects to ${new URL(targetUrl).host}. Enter this address as the server explicitly (${targetUrl})`
     )
     this.name = 'DavCrossOriginAuthError'
   }
 }
 
 export class DavTransportError extends DavError {
-  constructor(message: string) {
-    super(message)
+  constructor(message: string, en?: string) {
+    super(message, en)
     this.name = 'DavTransportError'
   }
 }
 
 export class DavResponseTooLargeError extends DavTransportError {
-  constructor(message = 'Antwort zu groß') {
-    super(message)
+  constructor(message = 'Antwort zu groß', en = 'Response too large') {
+    super(message, en)
     this.name = 'DavResponseTooLargeError'
   }
 }
@@ -145,25 +149,35 @@ export class DavClient {
           signal: AbortSignal.timeout(this.timeoutMs)
         })
       } catch (error) {
-        throw new DavTransportError(describeFetchError(error))
+        throw fetchError(error)
       }
 
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         const location = response.headers.get('location')
         await response.body?.cancel().catch(() => {})
-        if (!location) throw new DavTransportError('Umleitung ohne Ziel')
+        if (!location)
+          throw new DavTransportError('Umleitung ohne Ziel', 'Redirect without a target')
         const next = new URL(location, current)
         assertSecureUrl(next)
         if (!sameOrigin(next, origin)) {
           if (!this.config.followCrossOrigin) {
-            throw new DavTransportError(`Umleitung auf anderen Host (${next.host}) abgelehnt`)
+            throw new DavTransportError(
+              `Umleitung auf anderen Host (${next.host}) abgelehnt`,
+              `Refused a redirect to another host (${next.host})`
+            )
           }
           // Same server operator not guaranteed: https only, never from https to http
           if (next.protocol !== 'https:')
-            throw new DavTransportError('Umleitung auf http abgelehnt')
+            throw new DavTransportError(
+              'Umleitung auf http abgelehnt',
+              'Refused a redirect to http'
+            )
         }
         if (current.protocol === 'https:' && next.protocol !== 'https:') {
-          throw new DavTransportError('Umleitung von https auf http abgelehnt')
+          throw new DavTransportError(
+            'Umleitung von https auf http abgelehnt',
+            'Refused a redirect from https to http'
+          )
         }
         // WebDAV: method and body are kept on 301/302/307/308; 303 → GET
         if (response.status === 303) {
@@ -177,7 +191,7 @@ export class DavClient {
       const text = await readLimited(response, this.maxBytes)
       return { status: response.status, headers: response.headers, text, url: current.toString() }
     }
-    throw new DavTransportError('Zu viele Umleitungen')
+    throw new DavTransportError('Zu viele Umleitungen', 'Too many redirects')
   }
 
   /** Request with error mapping: 401 → DavAuthError, ≥ 400 → DavHttpError. */
@@ -291,7 +305,10 @@ function parseMultistatusResponse(res: DavResponseRaw, requestUrl: string): Mult
     root = parseXml(res.text)
   } catch (error) {
     if (error instanceof XmlParseError)
-      throw new DavTransportError(`Ungültiges XML: ${error.message}`)
+      throw new DavTransportError(
+        `Ungültiges XML: ${error.message}`,
+        `Invalid XML: ${error.message}`
+      )
     throw error
   }
   return parseMultistatus(root, res.url || requestUrl)
@@ -312,7 +329,7 @@ async function readLimited(response: Response, maxBytes: number): Promise<string
     try {
       step = await reader.read()
     } catch (error) {
-      throw new DavTransportError(describeFetchError(error))
+      throw fetchError(error)
     }
     if (step.done) break
     total += step.value.byteLength
@@ -325,12 +342,14 @@ async function readLimited(response: Response, maxBytes: number): Promise<string
   return Buffer.concat(chunks).toString('utf8')
 }
 
-function describeFetchError(error: unknown): string {
+function fetchError(error: unknown): DavTransportError {
   if (error instanceof Error) {
-    if (error.name === 'TimeoutError' || error.name === 'AbortError') return 'Zeitüberschreitung'
+    if (error.name === 'TimeoutError' || error.name === 'AbortError') {
+      return new DavTransportError('Zeitüberschreitung', 'Timed out')
+    }
     const cause = (error as { cause?: { code?: string; message?: string } }).cause
-    const detail = cause?.code ?? cause?.message
-    return detail ? `Netzwerkfehler (${detail})` : `Netzwerkfehler (${error.message})`
+    const detail = cause?.code ?? cause?.message ?? error.message
+    return new DavTransportError(`Netzwerkfehler (${detail})`, `Network error (${detail})`)
   }
-  return 'Netzwerkfehler'
+  return new DavTransportError('Netzwerkfehler', 'Network error')
 }

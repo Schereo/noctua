@@ -481,8 +481,8 @@ export const SETTINGS_STRINGS = {
   setSigSub: { en: 'builder \u00b7 one per address', de: 'Baukasten \u00b7 eine pro Adresse' },
   sigHead: { en: 'Signature builder.', de: 'Signatur-Baukasten.' },
   sigSub: {
-    en: 'ONE SIGNATURE PER ADDRESS \u00b7 THE OWL APPENDS IT ON SEND',
-    de: 'EINE SIGNATUR PRO ADRESSE \u00b7 DIE EULE H\u00c4NGT SIE BEIM SENDEN AN'
+    en: 'One signature per address \u00b7 the owl adds it when you send',
+    de: 'Eine Signatur pro Adresse \u00b7 die Eule h\u00e4ngt sie beim Senden an'
   },
   sigBlocks: { en: 'Blocks', de: 'Bausteine' },
   sigBlocksHint: { en: 'click to add or remove', de: 'zum Hinzufügen oder Entfernen anklicken' },
@@ -510,6 +510,11 @@ export const SETTINGS_STRINGS = {
   sigImgHint: { en: 'click or drop an image', de: 'Bild anklicken oder hineinziehen' },
   sigImgBorder: { en: 'Border', de: 'Rahmen' },
   sigImgPadding: { en: 'Padding', de: 'Abstand' },
+  sigImgPaddingLess: { en: 'Less padding', de: 'Weniger Abstand' },
+  sigImgPaddingMore: { en: 'More padding', de: 'Mehr Abstand' },
+  sigMoveUp: { en: 'Move {block} up', de: '{block} nach oben' },
+  sigMoveDown: { en: 'Move {block} down', de: '{block} nach unten' },
+  sigRemoveBlock: { en: 'Remove {block}', de: '{block} entfernen' },
   sigImgBackground: { en: 'Background', de: 'Hintergrund' },
   sigImgBackgroundTransparent: { en: 'Transparent', de: 'Transparent' },
   // Curated swatches instead of the OS color picker (Design 3f)

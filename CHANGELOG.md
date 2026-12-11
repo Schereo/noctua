@@ -12,6 +12,13 @@ and versioning follows [SemVer](https://semver.org/).
 
 ### Fixed
 
+- **Sent mail lands in Sent on any IMAP server**: Gmail, Microsoft and Proton file a sent mail themselves, other IMAP servers do not, so mail sent from those accounts never showed up in Sent (here or in other apps). Noctua now puts a copy there after sending.
+- **Bold, italic and links survive sending**: formatting on a single line was dropped and the mail went out as plain text.
+- **Error messages in English**: with the English interface, errors from setting up accounts and calendars, sending, attachments, keys and the AI now come in English instead of German (for example a wrong CalDAV password or a forward while the server is unreachable). Errors that were meant to explain a problem (an invalid server address, an unsupported certificate, a missing password) are no longer hidden behind "Internal error".
+- **"Let the owl write it" with Local only**: when Local only blocks an external writing provider, the composer now says so instead of showing "The owl is writing" forever. The same race could leave the Owl's answers waiting.
+- **Invalid recipient**: an address that isn't one ("not-an-address") now gets a note next to the field and next to Send, instead of a silently disabled Send button.
+- **Tasks from mail that arrives right after setup**: a mail arriving within the first second after adding an account was treated as old mail and never became a task.
+- **Accessibility**: the keyboard help (?) is announced as a dialog, the signature builder's blocks, shapes and arrows are real buttons you can reach with Tab, and its subtitle is no longer in capitals.
 - **Relearning your style with Ollama**: when "Relearn" in Settings → Style could not learn, it always blamed a missing OpenRouter key, even with Ollama (or another provider) set up for writing. It now names the real reason (no sent replies with text yet, no writing model chosen, "Local only" with an external writing provider, or a missing OpenRouter key when writing runs on OpenRouter). The Owl's question row and the AI line in the settings list likewise follow the provider chosen for writing instead of the OpenRouter key, so they no longer sleep or say "bring your own OpenRouter key" while Ollama works.
 
 ## [0.100.0] - 2026-12-10

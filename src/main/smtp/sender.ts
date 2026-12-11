@@ -17,6 +17,7 @@ import {
 import { renderSignatureImage } from './signature-image'
 import { randomUUID } from 'node:crypto'
 import type Mail from 'nodemailer/lib/mailer'
+import MailComposer from 'nodemailer/lib/mail-composer'
 import { buildOutgoingSecureMail, mustEncrypt, outgoingSecurity } from '../mail-security'
 import { signingCertFor } from '../smime/certstore'
 import { smimeSignEnabled } from '../smime/sign'
@@ -171,15 +172,28 @@ export function safeBodyHtml(html: string): string {
 }
 
 /**
+ * Gmail, Microsoft and Proton (Bridge) put a sent mail into the Sent folder
+ * themselves. Any other IMAP server only has it there if the client appends it.
+ */
+export function serverKeepsSentCopy(account: Pick<AccountRow, 'provider'>): boolean {
+  return account.provider !== 'imap'
+}
+
+/**
  * Sends via the account's SMTP server. Threading headers (In-Reply-To,
  * References) are derived from the replied-to message — so the reply
  * lands in the right thread for the recipient. Gmail/Outlook/Bridge store
- * the mail in the Sent folder server-side themselves (no APPEND needed).
+ * the mail in the Sent folder server-side themselves; for any other IMAP
+ * server the result carries the sent source (`sentCopy`) so the caller can
+ * APPEND it to the Sent folder.
  */
-export async function sendMail(db: Database.Database, mail: OutgoingMail): Promise<void> {
+export async function sendMail(
+  db: Database.Database,
+  mail: OutgoingMail
+): Promise<{ sentCopy: Buffer | null }> {
   const account = db.prepare('SELECT * FROM accounts WHERE id = ?').get(mail.accountId) as
     AccountRow | undefined
-  if (!account) throw new UserError('Konto nicht gefunden')
+  if (!account) throw new UserError('Konto nicht gefunden', 'Account not found')
 
   let auth: { user: string; pass: string } | { type: 'OAuth2'; user: string; accessToken: string }
   if (account.credential_type === 'oauth-ms') {
@@ -196,7 +210,11 @@ export async function sendMail(db: Database.Database, mail: OutgoingMail): Promi
     }
   } else {
     const password = getSecret(accountSecretKey(account.id))
-    if (!password) throw new Error('Kein Passwort im Tresor für dieses Konto')
+    if (!password)
+      throw new UserError(
+        'Kein Passwort im Tresor für dieses Konto',
+        'No password saved for this account'
+      )
     auth = { user: account.email, pass: password }
   }
 
@@ -369,16 +387,22 @@ export async function sendMail(db: Database.Database, mail: OutgoingMail): Promi
       to: [...mail.to, ...mail.cc, ...(mail.bcc ?? [])]
     }
     const raw = await buildOutgoingSecureMail(message, security)
+    const plain: Mail.Options = {
+      ...message,
+      ...(security.autocrypt
+        ? { headers: { Autocrypt: { prepared: true, value: security.autocrypt } } }
+        : {})
+    }
     if (raw) {
       await transport.sendMail({ envelope, raw })
     } else {
-      await transport.sendMail({
-        ...message,
-        ...(security.autocrypt
-          ? { headers: { Autocrypt: { prepared: true, value: security.autocrypt } } }
-          : {})
-      })
+      await transport.sendMail(plain)
     }
+    if (!serverKeepsSentCopy(account)) {
+      // Same Message-ID and date as the sent mail; Bcc stays out like on the wire
+      return { sentCopy: raw ?? (await new MailComposer(plain).compile().build()) }
+    }
+    return { sentCopy: null }
   } catch (error) {
     // Misdetected mode (e.g. Bridge reconfigured)? On the
     // next attempt detect again instead of sticking to the cache.

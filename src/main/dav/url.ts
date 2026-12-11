@@ -27,16 +27,19 @@ export function assertSecureUrl(url: URL): void {
 /** Parses a server address entered by the user (without scheme → https://). */
 export function parseServerInput(raw: string): URL {
   const trimmed = raw.trim()
-  if (!trimmed) throw new Error('Server-Adresse fehlt')
+  if (!trimmed) throw new UserError('Server-Adresse fehlt', 'The server address is missing')
   const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
   let url: URL
   try {
     url = new URL(withScheme)
   } catch {
-    throw new Error('Ungültige Server-Adresse')
+    throw new UserError('Ungültige Server-Adresse', 'Invalid server address')
   }
   if (url.username || url.password) {
-    throw new Error('Zugangsdaten gehören nicht in die URL')
+    throw new UserError(
+      'Zugangsdaten gehören nicht in die URL',
+      'Do not put the username or password in the address'
+    )
   }
   assertSecureUrl(url)
   url.hash = ''

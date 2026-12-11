@@ -1,6 +1,7 @@
 import { createServer, type Server } from 'node:http'
 import { AuthError } from '@azure/msal-node'
 import type { AuthorizeResponse } from '@azure/msal-node'
+import { UserError } from '@shared/errors'
 
 /**
  * Abortable loopback server for Microsoft OAuth (Design 3b).
@@ -148,7 +149,7 @@ export class CancelableLoopbackClient {
     if (this.canceled) {
       // No NodeAuthError "noLoopbackServerExists": the redirect URI polling
       // would keep waiting on it — a generic error aborts immediately.
-      throw new Error('Anmeldung abgebrochen')
+      throw new UserError('Anmeldung abgebrochen', 'Sign-in cancelled')
     }
     if (!this.server || !this.server.listening) {
       // Exactly msal's error type + code, so waitForRedirectUri keeps waiting
