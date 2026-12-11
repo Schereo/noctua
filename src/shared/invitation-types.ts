@@ -31,6 +31,16 @@ export const invitationStateSchema = z.enum([
   'ignored'
 ])
 
+export const invitationChangeFieldSchema = z.enum([
+  'time',
+  'repeat',
+  'summary',
+  'location',
+  'description',
+  'conference'
+])
+export type InvitationChangeField = z.infer<typeof invitationChangeFieldSchema>
+
 export const invitationViewSchema = z.object({
   id: z.number(),
   messageId: z.number(),
@@ -84,16 +94,105 @@ export const invitationViewSchema = z.object({
   /** REPLY: who replied and how */
   reply: z
     .object({ email: z.string(), name: z.string().nullable(), partstat: z.string() })
-    .nullable()
+    .nullable(),
+  /**
+   * Online meeting of the event. `provider` is the service's name when the
+   * address is on a known meeting service (only then is there a Join button);
+   * `fromText` tells that it was found in the place or notes, not in a field
+   * made for it.
+   */
+  conference: z
+    .object({ url: z.string(), provider: z.string().nullable(), fromText: z.boolean() })
+    .nullable(),
+  /** What this version changed against the one before it */
+  changes: z.array(invitationChangeFieldSchema),
+  /** The earlier values of what changed, for the struck-through old value */
+  previous: z
+    .object({
+      summary: z.string().nullable(),
+      location: z.string().nullable(),
+      startUtc: z.number().nullable(),
+      endUtc: z.number().nullable(),
+      allDay: z.boolean()
+    })
+    .nullable(),
+  /** The time or the repetition changed after the user answered: the answer is asked again */
+  needsNewAnswer: z.boolean(),
+  /** This update from the verified organizer is already in the calendar */
+  autoApplied: z.boolean(),
+  /** The user's hours around the event, for the day strip (timed events only) */
+  day: z
+    .object({
+      startUtc: z.number(),
+      endUtc: z.number(),
+      events: z.array(
+        z.object({
+          summary: z.string(),
+          startUtc: z.number(),
+          endUtc: z.number(),
+          clash: z.boolean()
+        })
+      )
+    })
+    .nullable(),
+  /** An answer inside its undo window: nothing is in the calendar or sent yet */
+  pending: z.object({ partstat: rsvpPartstatSchema, sendsAt: z.number() }).nullable(),
+  /** The held answer could not be carried out */
+  answerError: z.string().nullable(),
+  /** The reply mail did not reach the organizer */
+  replyError: z.object({ code: z.string().nullable(), reason: z.string().nullable() }).nullable(),
+  respondedAt: z.number().nullable(),
+  /** The last answer was given without telling the organizer */
+  respondedSilent: z.boolean(),
+  /** One meeting of a series whose series is not in the calendar */
+  seriesMissing: z.boolean(),
+  /** suggestedCalendarId is the calendar this account's last answer went into */
+  calendarRemembered: z.boolean(),
+  /** Entry in the Declined list, when the event is there */
+  declinedId: z.number().nullable(),
+  /** Mail with the newest version, when this one is out of date */
+  newer: z.object({ messageId: z.number(), receivedAt: z.number().nullable() }).nullable()
 })
 export type InvitationView = z.infer<typeof invitationViewSchema>
+
+/** A held answer (undo window). */
+export const invitationAnswerOutputSchema = z.object({ sendsAt: z.number() })
+
+/** An entry of the Declined list. */
+export const declinedEventSchema = z.object({
+  id: z.number(),
+  uid: z.string(),
+  recurrenceId: z.string().nullable(),
+  summary: z.string().nullable(),
+  organizer: z.object({ email: z.string(), name: z.string().nullable() }).nullable(),
+  startUtc: z.number().nullable(),
+  endUtc: z.number().nullable(),
+  allDay: z.boolean(),
+  startDay: dateString.nullable(),
+  endDay: dateString.nullable(),
+  repeats: z.boolean(),
+  declinedAt: z.number(),
+  /** When the entry is removed by itself; null for a series, which stays until deleted */
+  removedAt: z.number().nullable()
+})
+export type DeclinedEvent = z.infer<typeof declinedEventSchema>
+
+export const declinedRestoreInputSchema = z.object({
+  id: z.number().int(),
+  /** The answer the organizer gets; null puts the event back without telling anyone */
+  partstat: z.enum(['ACCEPTED', 'TENTATIVE']).nullable(),
+  calendarId: z.number().int().optional()
+})
+export type DeclinedRestoreInput = z.infer<typeof declinedRestoreInputSchema>
 
 export const invitationRespondInputSchema = z.object({
   invitationId: z.number().int(),
   partstat: rsvpPartstatSchema,
   comment: z.string().max(2000).optional(),
   /** Target calendar (only needed without an existing event) */
-  calendarId: z.number().int().optional()
+  calendarId: z.number().int().optional(),
+  /** Answer without telling the organizer (not possible when the calendar server replies) */
+  silent: z.boolean().optional()
 })
 export type InvitationRespondInput = z.infer<typeof invitationRespondInputSchema>
 

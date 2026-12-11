@@ -1,0 +1,229 @@
+import type Database from 'better-sqlite3-multiple-ciphers'
+import { UserError } from '@shared/errors'
+import type {
+  DeclinedRestoreInput,
+  InvitationRespondInput,
+  RsvpPartstat
+} from '@shared/invitation-types'
+import { getSetting } from '../db'
+import { deleteDeclined, getDeclined } from './declined'
+import { defaultEditContext, type EditContext } from './edit'
+import {
+  findObjectByUid,
+  isOutdated,
+  markAnswered,
+  myNameFor,
+  placeInCalendar,
+  requireInvitation,
+  respondToInvitation,
+  sendReply
+} from './invitations'
+import { parseItip } from './itip'
+
+/**
+ * Answers with an undo window, and Restore from the Declined list.
+ *
+ * An answer given on the card is held for ten seconds before anything
+ * happens: the calendar is not changed and the organizer is not told. Undo
+ * within that time therefore has nothing to take back, on the user's devices
+ * or anywhere else. When the time is up (or the app starts again after it) the
+ * answer is carried out as a whole.
+ */
+
+export const ANSWER_HOLD_MS = 10_000
+
+const timers = new Map<number, NodeJS.Timeout>()
+
+function clearTimer(invitationId: number): void {
+  const timer = timers.get(invitationId)
+  if (timer) clearTimeout(timer)
+  timers.delete(invitationId)
+}
+
+function schedule(db: Database.Database, invitationId: number, delay: number): void {
+  clearTimer(invitationId)
+  const timer = setTimeout(
+    () => {
+      timers.delete(invitationId)
+      commitAnswer(db, invitationId)
+    },
+    Math.max(0, delay)
+  )
+  // A held answer must not keep the app from quitting; it is sent at the next start
+  timer.unref()
+  timers.set(invitationId, timer)
+}
+
+interface HeldOptions {
+  comment?: string
+  calendarId?: number
+  silent?: boolean
+}
+
+/** Holds an answer for the undo window. Returns when it will be carried out. */
+export function answerInvitation(
+  db: Database.Database,
+  input: InvitationRespondInput,
+  now = Date.now()
+): { sendsAt: number } {
+  const row = requireInvitation(db, input.invitationId)
+  if (row.method !== 'REQUEST')
+    throw new UserError(
+      'Auf diese Nachricht kann nicht geantwortet werden',
+      'This message cannot be answered'
+    )
+  if (isOutdated(db, row, findObjectByUid(db, row.uid)))
+    throw new UserError('Diese Einladung ist nicht mehr aktuell', 'This invitation is out of date')
+  const sendsAt = now + ANSWER_HOLD_MS
+  const opts: HeldOptions = {
+    ...(input.comment?.trim() ? { comment: input.comment.trim() } : {}),
+    ...(input.calendarId !== undefined ? { calendarId: input.calendarId } : {}),
+    ...(input.silent ? { silent: true } : {})
+  }
+  db.prepare(
+    `INSERT INTO cal_invite_state (invitation_id, pending_partstat, pending_until, pending_opts)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(invitation_id) DO UPDATE SET
+       pending_partstat = excluded.pending_partstat, pending_until = excluded.pending_until,
+       pending_opts = excluded.pending_opts, error = NULL`
+  ).run(row.id, input.partstat, sendsAt, JSON.stringify(opts))
+  schedule(db, row.id, ANSWER_HOLD_MS)
+  return { sendsAt }
+}
+
+function clearHeld(db: Database.Database, invitationId: number): void {
+  db.prepare(
+    `UPDATE cal_invite_state
+        SET pending_partstat = NULL, pending_until = NULL, pending_opts = NULL
+      WHERE invitation_id = ?`
+  ).run(invitationId)
+}
+
+/** Takes a held answer back: nothing was changed or sent. */
+export function undoAnswer(db: Database.Database, invitationId: number): void {
+  clearTimer(invitationId)
+  clearHeld(db, invitationId)
+}
+
+function heldOptions(json: string | null): HeldOptions {
+  try {
+    const value = JSON.parse(json ?? '{}') as HeldOptions
+    return {
+      comment: typeof value.comment === 'string' ? value.comment : undefined,
+      calendarId: typeof value.calendarId === 'number' ? value.calendarId : undefined,
+      silent: value.silent === true
+    }
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * Carries out a held answer now (the window is over, or the user chose "Send
+ * my answer now"). A failure is kept for the card instead of being thrown: by
+ * now nobody is waiting for a result.
+ */
+export function commitAnswer(
+  db: Database.Database,
+  invitationId: number,
+  ctx: EditContext = defaultEditContext()
+): void {
+  clearTimer(invitationId)
+  const held = db
+    .prepare(
+      `SELECT pending_partstat, pending_opts FROM cal_invite_state
+        WHERE invitation_id = ? AND pending_partstat IS NOT NULL`
+    )
+    .get(invitationId) as { pending_partstat: RsvpPartstat; pending_opts: string | null } | undefined
+  if (!held) return
+  // Cleared first: an answer that fails is not tried again by itself
+  clearHeld(db, invitationId)
+  try {
+    respondToInvitation(
+      db,
+      { invitationId, partstat: held.pending_partstat, ...heldOptions(held.pending_opts) },
+      ctx
+    )
+  } catch (error) {
+    const lang = getSetting('ui.language') === 'en' ? 'en' : 'de'
+    const text =
+      error instanceof UserError
+        ? error.textFor(lang)
+        : lang === 'en'
+          ? 'The answer could not be saved'
+          : 'Die Antwort konnte nicht gespeichert werden'
+    if (!(error instanceof UserError)) console.warn('[invitations] held answer failed', error)
+    db.prepare('UPDATE cal_invite_state SET error = ? WHERE invitation_id = ?').run(
+      text,
+      invitationId
+    )
+  }
+}
+
+/** At start: carry out answers whose window passed while the app was closed. */
+export function resumeHeldAnswers(db: Database.Database, now = Date.now()): void {
+  const rows = db
+    .prepare(
+      'SELECT invitation_id, pending_until FROM cal_invite_state WHERE pending_until IS NOT NULL'
+    )
+    .all() as Array<{ invitation_id: number; pending_until: number }>
+  for (const row of rows) schedule(db, row.invitation_id, row.pending_until - now)
+}
+
+/**
+ * Puts a declined event back into the calendar. With an answer the organizer
+ * is told (Accept or Maybe); without one the event comes back as not answered
+ * and nobody hears of it.
+ */
+export function restoreDeclined(
+  db: Database.Database,
+  input: DeclinedRestoreInput,
+  ctx: EditContext = defaultEditContext()
+): { objectId: number } {
+  const declined = getDeclined(db, input.id)
+  if (!declined) throw new UserError('Termin nicht gefunden', 'Event not found')
+  const parsed = parseItip(declined.ics, 'REQUEST')
+  const myAddress = declined.my_address?.toLowerCase()
+  if (!parsed || !myAddress || declined.mail_account_id === null)
+    throw new UserError(
+      'Dieser Termin kann nicht wiederhergestellt werden',
+      'This event cannot be restored'
+    )
+  if (input.partstat && !declined.organizer)
+    throw new UserError(
+      'Die Einladung nennt keinen Organisator',
+      'The invitation names no organizer'
+    )
+  const mailAccountId = declined.mail_account_id
+  const recurrenceId = declined.recurrence_id === '' ? null : declined.recurrence_id
+  const objectId = placeInCalendar(
+    db,
+    { uid: declined.uid, ics: declined.ics, mailAccountId, myAddress },
+    input.partstat ?? 'NEEDS-ACTION',
+    input.calendarId
+  )
+  if (input.partstat && declined.organizer) {
+    sendReply(
+      db,
+      {
+        uid: declined.uid,
+        ics: declined.ics,
+        summary: declined.summary,
+        startUtc: declined.start_utc,
+        endUtc: declined.end_utc,
+        allDay: declined.all_day === 1,
+        tzid: parsed.tzid,
+        organizer: declined.organizer,
+        myAddress,
+        myName: myNameFor(db, parsed.attendees, myAddress, mailAccountId),
+        mailAccountId
+      },
+      input.partstat,
+      undefined,
+      ctx
+    )
+  }
+  markAnswered(db, declined.uid, recurrenceId, input.partstat, false)
+  deleteDeclined(db, declined.id)
+  return { objectId }
+}

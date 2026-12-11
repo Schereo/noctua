@@ -16,6 +16,9 @@ import {
   schedulingInfoInputSchema,
   schedulingInfoSchema,
   busyIntervalSchema,
+  declinedEventSchema,
+  declinedRestoreInputSchema,
+  invitationAnswerOutputSchema,
   invitationRespondInputSchema,
   invitationRespondOutputSchema,
   invitationViewSchema
@@ -186,6 +189,38 @@ export const calendarInvokeContract = {
   // Apply cancellation: remove the event from the calendar
   'calendar:invitations:removeCancelled': {
     input: z.object({ invitationId: z.number().int() }),
+    output: z.object({ ok: z.literal(true) })
+  },
+  // Answer with an undo window: held for ten seconds, then carried out
+  'calendar:invitations:answer': {
+    input: invitationRespondInputSchema,
+    output: invitationAnswerOutputSchema
+  },
+  // Take a held answer back (nothing was changed or sent)
+  'calendar:invitations:undo': {
+    input: z.object({ invitationId: z.number().int() }),
+    output: z.object({ ok: z.literal(true) })
+  },
+  // Carry a held answer out without waiting
+  'calendar:invitations:sendNow': {
+    input: z.object({ invitationId: z.number().int() }),
+    output: z.object({ ok: z.literal(true) })
+  },
+  // Declined events: kept locally until 30 days after they ended
+  'calendar:declined:list': {
+    input: z.object({}),
+    output: z.object({ events: z.array(declinedEventSchema) })
+  },
+  'calendar:declined:restore': {
+    input: declinedRestoreInputSchema,
+    output: z.object({ objectId: z.number().int() })
+  },
+  'calendar:declined:delete': {
+    input: z.object({ id: z.number().int() }),
+    output: z.object({ ok: z.literal(true) })
+  },
+  'calendar:declined:empty': {
+    input: z.object({}),
     output: z.object({ ok: z.literal(true) })
   },
   // Free/busy of other attendees (scheduling outbox), "me" from own calendars

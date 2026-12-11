@@ -1,3 +1,4 @@
+import { applyOrganizerUpdates } from '../calendar/invite-updates'
 import type { FetchMessageObject, ImapFlow } from 'imapflow'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { mapConcurrent } from '../util/async'
@@ -423,6 +424,8 @@ function storeFetchedBody(
     replyTo: parsed.replyTo,
     rawHeaders: rawHeaderBlock(source)
   })
+  // Needs the stored headers: only a verified organizer changes an event unasked
+  applyOrganizerUpdates(db, messageId)
 }
 
 function applyIngestRules(db: Database.Database, messageId: number): void {

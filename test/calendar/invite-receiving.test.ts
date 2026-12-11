@@ -1,0 +1,374 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type Database from 'better-sqlite3-multiple-ciphers'
+import { parseMail } from '@main/mail/parser'
+import { storeBody, upsertEnvelope } from '@main/mail/ingest'
+import { storeMessageHeaderDetails } from '@main/db/repos/message-headers'
+import {
+  findObjectByUid,
+  getInvitationsForMessage,
+  respondToInvitation
+} from '@main/calendar/invitations'
+import {
+  ANSWER_HOLD_MS,
+  answerInvitation,
+  commitAnswer,
+  restoreDeclined,
+  undoAnswer
+} from '@main/calendar/invite-answers'
+import { applyOrganizerUpdates } from '@main/calendar/invite-updates'
+import { DECLINED_KEEP_MS, listDeclined, purgeDeclined } from '@main/calendar/declined'
+import { myPartstatIn } from '@main/calendar/itip'
+import { myAddresses } from '@main/calendar/identity'
+import { createEvent, setCalendarChangedHandler } from '@main/calendar/service'
+import { setItipMailer, type ItipMail } from '@main/calendar/mailer'
+import { closeTestDb, createTestDb, makeEnvelope, seedAccount, seedFolder } from '../helpers/db'
+import { googleRequest, nextcloudRequest, rawInviteMail } from './invite-fixtures'
+
+const UID = '6f1c2a1e-nc-0001@cloud.example.org'
+const ALICE = 'alice@cloud.example.org'
+
+let db: Database.Database
+let mailAccount: number
+let folder: number
+let calId: number
+let otherCalId: number
+let sent: ItipMail[]
+let uidSeq = 500
+
+beforeEach(() => {
+  db = createTestDb()
+  mailAccount = seedAccount(db, { email: 'bob@mail.example.com' })
+  folder = seedFolder(db, mailAccount, '\\Inbox')
+  const calAccount = Number(
+    db
+      .prepare(
+        `INSERT INTO cal_accounts (name, server_url, home_url, username, mail_account_id, created_at)
+         VALUES ('T', 'https://x.test/', 'https://x.test/cal/', 'bob@mail.example.com', ?, 1)`
+      )
+      .run(mailAccount).lastInsertRowid
+  )
+  const addCalendar = (name: string): number =>
+    Number(
+      db
+        .prepare(
+          `INSERT INTO calendars (account_id, url, display_name, components)
+           VALUES (?, ?, ?, 'VEVENT')`
+        )
+        .run(calAccount, `https://x.test/cal/${name}/`, name).lastInsertRowid
+    )
+  calId = addCalendar('Privat')
+  otherCalId = addCalendar('Team')
+  sent = []
+  setItipMailer((_account, mail) => {
+    sent.push(mail)
+  })
+  setCalendarChangedHandler(() => {})
+})
+afterEach(() => {
+  setItipMailer(null)
+  closeTestDb(db)
+})
+
+/** Stores a mail with the invitation; `verified` adds the receiving server's DMARC pass. */
+async function ingest(ics: string, from: string, verified = false): Promise<number> {
+  uidSeq += 1
+  const raw = rawInviteMail(ics, 'REQUEST').replace(
+    'From: Dieter Chef <dieter.chef@corp.example.com>',
+    `From: <${from}>`
+  )
+  const env = upsertEnvelope(
+    db,
+    mailAccount,
+    folder,
+    makeEnvelope({ uid: uidSeq, messageId: `<r${uidSeq}@t>`, fromAddr: from })
+  )!
+  storeBody(db, env.messageId, await parseMail(Buffer.from(raw)))
+  const domain = from.split('@')[1]
+  storeMessageHeaderDetails(db, env.messageId, {
+    from: [{ name: null, address: from }],
+    sender: [],
+    to: [],
+    cc: [],
+    bcc: [],
+    replyTo: [],
+    rawHeaders: Buffer.from(
+      verified
+        ? `Authentication-Results: mx.mail.example.com; dmarc=pass header.from=${domain}\r\nFrom: <${from}>\r\n`
+        : `From: <${from}>\r\n`
+    )
+  })
+  applyOrganizerUpdates(db, env.messageId)
+  return env.messageId
+}
+
+const view = (messageId: number): ReturnType<typeof getInvitationsForMessage>[number] =>
+  getInvitationsForMessage(db, messageId)[0]
+
+const myPartstat = (): string | null =>
+  myPartstatIn(findObjectByUid(db, UID)!.ics, myAddresses(db), null).partstat
+
+/** A later version of the kick-off: details only, or moved by an hour. */
+function nextVersion(change: 'place' | 'time'): string {
+  const ics = nextcloudRequest.replace('DTSTAMP:20261001T080000Z', 'DTSTAMP:20261002T080000Z')
+  if (change === 'place') return ics.replace('Raum 4.12\\, Hauptstraße 1', 'Raum 2.01')
+  return ics
+    .replace('SEQUENCE:0', 'SEQUENCE:1')
+    .replace('20261020T100000', '20261020T110000')
+    .replace('20261020T110000\r\nORGANIZER', '20261020T120000\r\nORGANIZER')
+}
+
+describe('answer with an undo window', () => {
+  it('holds the answer: nothing in the calendar, nothing sent, until it is carried out', async () => {
+    const id = view(await ingest(nextcloudRequest, ALICE)).id
+    const { sendsAt } = answerInvitation(db, { invitationId: id, partstat: 'ACCEPTED' }, 1000)
+    expect(sendsAt).toBe(1000 + ANSWER_HOLD_MS)
+    expect(findObjectByUid(db, UID)).toBeUndefined()
+    expect(sent).toHaveLength(0)
+    const held = getInvitationsForMessage(db, 1)[0]
+    expect(held.pending).toEqual({ partstat: 'ACCEPTED', sendsAt })
+    expect(held.state).toBe('new')
+
+    commitAnswer(db, id)
+    expect(findObjectByUid(db, UID)).toBeDefined()
+    expect(myPartstat()).toBe('ACCEPTED')
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toMatchObject({ method: 'REPLY', to: [ALICE] })
+    const done = getInvitationsForMessage(db, 1)[0]
+    expect(done.pending).toBeNull()
+    expect(done).toMatchObject({ state: 'responded', respondedPartstat: 'ACCEPTED' })
+  })
+
+  it('undo leaves no trace', async () => {
+    const messageId = await ingest(nextcloudRequest, ALICE)
+    const id = view(messageId).id
+    answerInvitation(db, { invitationId: id, partstat: 'DECLINED' })
+    undoAnswer(db, id)
+    commitAnswer(db, id) // nothing is held any more
+    expect(findObjectByUid(db, UID)).toBeUndefined()
+    expect(sent).toHaveLength(0)
+    expect(listDeclined(db)).toHaveLength(0)
+    expect(view(messageId)).toMatchObject({ state: 'new', pending: null })
+  })
+
+  it('keeps the reason on the card when the held answer cannot be carried out', async () => {
+    const messageId = await ingest(nextcloudRequest, ALICE)
+    const id = view(messageId).id
+    answerInvitation(db, { invitationId: id, partstat: 'ACCEPTED' })
+    db.prepare('UPDATE calendars SET read_only = 1').run()
+    commitAnswer(db, id)
+    const v = view(messageId)
+    expect(v.pending).toBeNull()
+    expect(v.state).toBe('new')
+    expect(v.answerError).toBeTruthy()
+    expect(sent).toHaveLength(0)
+  })
+
+  it('answers without telling the organizer', async () => {
+    const messageId = await ingest(nextcloudRequest, ALICE)
+    const id = view(messageId).id
+    answerInvitation(db, { invitationId: id, partstat: 'TENTATIVE', silent: true })
+    commitAnswer(db, id)
+    expect(myPartstat()).toBe('TENTATIVE')
+    expect(sent).toHaveLength(0)
+    expect(view(messageId)).toMatchObject({ state: 'responded', respondedSilent: true })
+  })
+})
+
+describe('remembered calendar', () => {
+  it('suggests the calendar the account used for its last answer', async () => {
+    const first = await ingest(nextcloudRequest, ALICE)
+    expect(view(first)).toMatchObject({ suggestedCalendarId: calId, calendarRemembered: false })
+    respondToInvitation(db, {
+      invitationId: view(first).id,
+      partstat: 'ACCEPTED',
+      calendarId: otherCalId
+    })
+    const second = await ingest(googleRequest, 'gina@gmail.example.com')
+    expect(view(second)).toMatchObject({ suggestedCalendarId: otherCalId, calendarRemembered: true })
+  })
+})
+
+describe('decline and the Declined list', () => {
+  it('takes the event out of the calendar and keeps it in the list', async () => {
+    const messageId = await ingest(nextcloudRequest, ALICE)
+    const id = view(messageId).id
+    respondToInvitation(db, { invitationId: id, partstat: 'ACCEPTED' })
+    sent.length = 0
+    respondToInvitation(db, { invitationId: id, partstat: 'DECLINED' })
+    expect(findObjectByUid(db, UID)).toBeUndefined()
+    expect(sent).toHaveLength(1)
+    expect(sent[0].ics).toContain('PARTSTAT=DECLINED')
+    const list = listDeclined(db, Date.UTC(2026, 9, 1))
+    expect(list).toHaveLength(1)
+    expect(list[0]).toMatchObject({
+      uid: UID,
+      summary: 'Projekt-Kickoff',
+      organizer: { email: ALICE, name: 'Alice Organizer' },
+      repeats: false
+    })
+    expect(list[0].removedAt).toBe(list[0].endUtc! + DECLINED_KEEP_MS)
+    expect(view(messageId).declinedId).toBe(list[0].id)
+  })
+
+  it('lists an invitation that was declined without ever being in the calendar', async () => {
+    const id = view(await ingest(nextcloudRequest, ALICE)).id
+    respondToInvitation(db, { invitationId: id, partstat: 'DECLINED' })
+    expect(listDeclined(db, Date.UTC(2026, 9, 1))).toHaveLength(1)
+  })
+
+  it('restores with an answer: back in the calendar, the organizer is told', async () => {
+    const messageId = await ingest(nextcloudRequest, ALICE)
+    respondToInvitation(db, { invitationId: view(messageId).id, partstat: 'DECLINED' })
+    sent.length = 0
+    const [entry] = listDeclined(db, Date.UTC(2026, 9, 1))
+    restoreDeclined(db, { id: entry.id, partstat: 'TENTATIVE' })
+    expect(myPartstat()).toBe('TENTATIVE')
+    expect(sent).toHaveLength(1)
+    expect(sent[0].ics).toContain('PARTSTAT=TENTATIVE')
+    expect(listDeclined(db, Date.UTC(2026, 9, 1))).toHaveLength(0)
+    expect(view(messageId)).toMatchObject({ state: 'responded', respondedPartstat: 'TENTATIVE' })
+  })
+
+  it('restores without telling anyone: back as not answered', async () => {
+    const messageId = await ingest(nextcloudRequest, ALICE)
+    respondToInvitation(db, { invitationId: view(messageId).id, partstat: 'DECLINED' })
+    sent.length = 0
+    const [entry] = listDeclined(db, Date.UTC(2026, 9, 1))
+    restoreDeclined(db, { id: entry.id, partstat: null })
+    expect(myPartstat()).toBe('NEEDS-ACTION')
+    expect(sent).toHaveLength(0)
+    expect(view(messageId)).toMatchObject({ state: 'new', respondedPartstat: null })
+  })
+
+  it('removes an entry 30 days after the event ended, and keeps a series', async () => {
+    for (const [ics, from] of [
+      [nextcloudRequest, ALICE],
+      [googleRequest, 'gina@gmail.example.com']
+    ]) {
+      respondToInvitation(db, {
+        invitationId: view(await ingest(ics, from)).id,
+        partstat: 'DECLINED'
+      })
+    }
+    const end = Date.UTC(2026, 9, 20, 9, 0)
+    expect(purgeDeclined(db, end + DECLINED_KEEP_MS - 1)).toBe(0)
+    expect(purgeDeclined(db, end + DECLINED_KEEP_MS + 1)).toBe(1)
+    const left = listDeclined(db, end + 10 * DECLINED_KEEP_MS)
+    expect(left).toHaveLength(1)
+    expect(left[0]).toMatchObject({ repeats: true, removedAt: null })
+  })
+})
+
+describe('updates from the organizer', () => {
+  async function accepted(): Promise<number> {
+    const messageId = await ingest(nextcloudRequest, ALICE, true)
+    respondToInvitation(db, { invitationId: view(messageId).id, partstat: 'ACCEPTED' })
+    sent.length = 0
+    return messageId
+  }
+
+  it('applies a verified change of details and keeps the answer', async () => {
+    const first = await accepted()
+    const second = await ingest(nextVersion('place'), ALICE, true)
+    expect(findObjectByUid(db, UID)!.ics).toContain('LOCATION:Raum 2.01')
+    expect(myPartstat()).toBe('ACCEPTED')
+    expect(view(second)).toMatchObject({
+      autoApplied: true,
+      state: 'responded',
+      respondedPartstat: 'ACCEPTED',
+      changes: ['location'],
+      needsNewAnswer: false,
+      previous: { location: 'Raum 4.12, Hauptstraße 1' }
+    })
+    expect(view(first).outdated).toBe(true)
+    expect(view(first).newer).toMatchObject({ messageId: second })
+    expect(sent).toHaveLength(0)
+  })
+
+  it('applies a verified new time and asks for the answer again', async () => {
+    await accepted()
+    const second = await ingest(nextVersion('time'), ALICE, true)
+    expect(findObjectByUid(db, UID)!.ics).toContain('DTSTART;TZID=Europe/Berlin:20261020T110000')
+    expect(myPartstat()).toBe('NEEDS-ACTION')
+    expect(view(second)).toMatchObject({
+      autoApplied: true,
+      state: 'new',
+      changes: ['time'],
+      needsNewAnswer: true
+    })
+  })
+
+  it('leaves the event alone when the sender is not verified, or is not the organizer', async () => {
+    await accepted()
+    const unverified = await ingest(nextVersion('place'), ALICE, false)
+    expect(findObjectByUid(db, UID)!.ics).toContain('Raum 4.12')
+    expect(view(unverified)).toMatchObject({ autoApplied: false, state: 'new' })
+    const stranger = await ingest(
+      nextVersion('place').replace('20261002T080000Z', '20261003T080000Z'),
+      'mallory@evil.example.net',
+      true
+    )
+    expect(findObjectByUid(db, UID)!.ics).toContain('Raum 4.12')
+    expect(view(stranger)).toMatchObject({ autoApplied: false, senderMismatch: true })
+  })
+
+  it('never puts an event into the calendar that is not there', async () => {
+    const messageId = await ingest(nextcloudRequest, ALICE, true)
+    expect(findObjectByUid(db, UID)).toBeUndefined()
+    expect(view(messageId).autoApplied).toBe(false)
+  })
+})
+
+describe('what the card shows', () => {
+  it('finds the meeting link and tells where it came from', async () => {
+    const v = view(await ingest(googleRequest, 'gina@gmail.example.com'))
+    expect(v.conference).toEqual({
+      url: 'https://meet.google.com/abc-defg-hij',
+      provider: 'Google Meet',
+      fromText: true
+    })
+    expect(view(await ingest(nextcloudRequest, ALICE)).conference).toBeNull()
+  })
+
+  it('shows the hours around the event and marks what clashes', async () => {
+    const at = (h: number, m = 0): number => Date.UTC(2026, 9, 20, h, m)
+    const add = (summary: string, startUtc: number, endUtc: number): void => {
+      const wall = (ms: number): string => new Date(ms).toISOString().slice(0, 19)
+      createEvent(
+        {
+          calendarId: calId,
+          summary,
+          location: null,
+          description: null,
+          time: { allDay: false, start: wall(startUtc), end: wall(endUtc), tzid: 'UTC' },
+          rrule: null,
+          status: null,
+          transparency: null,
+          alarms: [],
+          attendees: [],
+          organizer: null
+        },
+        db
+      )
+    }
+    // The kick-off is 08:00–09:00 UTC
+    add('Standup', at(6, 30), at(7))
+    add('Planning', at(8, 30), at(10))
+    add('Next day', at(30), at(31))
+    const v = view(await ingest(nextcloudRequest, ALICE))
+    expect(v.day).toEqual({
+      startUtc: at(6),
+      endUtc: at(13),
+      events: [
+        { summary: 'Standup', startUtc: at(6, 30), endUtc: at(7), clash: false },
+        { summary: 'Planning', startUtc: at(8, 30), endUtc: at(10), clash: true }
+      ]
+    })
+  })
+
+  it('leaves the event itself out of its own day', async () => {
+    const messageId = await ingest(nextcloudRequest, ALICE)
+    respondToInvitation(db, { invitationId: view(messageId).id, partstat: 'ACCEPTED' })
+    expect(view(messageId).day?.events).toEqual([])
+  })
+})

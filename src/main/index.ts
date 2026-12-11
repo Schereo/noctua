@@ -19,6 +19,7 @@ import { outboxWorker } from './smtp/outbox'
 import { initNotifications, notifyCalendarReminder, updateBadge } from './notifications'
 import { initCalendar, stopCalendar } from './calendar'
 import { setItipMailer } from './calendar/mailer'
+import { resumeHeldAnswers } from './calendar/invite-answers'
 import { recordMailOutcome } from './calendar/delivery'
 import { calendarSync } from './calendar/sync'
 import { setRuleActionExecutor } from './ai/rules'
@@ -419,6 +420,8 @@ app
           { immediate: true }
         ).outboxId
     )
+    // Answers whose undo window passed while the app was closed
+    resumeHeldAnswers(db)
     setRuleActionExecutor((ids, action) => syncEngine.applyAction(ids, action))
     setJunkExecutor((ids) => syncEngine.applyAction(ids, 'spam'))
 

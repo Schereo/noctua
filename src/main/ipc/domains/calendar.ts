@@ -15,7 +15,14 @@ import {
   listEventSuggestions,
   markEventSuggestionEditing
 } from '../../calendar/event-suggestions'
+import { deleteDeclined, emptyDeclined, listDeclined } from '../../calendar/declined'
 import { queryFreeBusy, selfBusy } from '../../calendar/freebusy'
+import {
+  answerInvitation,
+  commitAnswer,
+  restoreDeclined,
+  undoAnswer
+} from '../../calendar/invite-answers'
 import {
   getInvitationsForMessage,
   removeCancelledEvent,
@@ -138,6 +145,32 @@ export const calendarHandlers: CalendarHandlers = {
 
   'calendar:invitations:removeCancelled': ({ invitationId }) => {
     removeCancelledEvent(getDb(), invitationId, defaultEditContext())
+    return { ok: true }
+  },
+
+  'calendar:invitations:answer': (input) => answerInvitation(getDb(), input),
+
+  'calendar:invitations:undo': ({ invitationId }) => {
+    undoAnswer(getDb(), invitationId)
+    return { ok: true }
+  },
+
+  'calendar:invitations:sendNow': ({ invitationId }) => {
+    commitAnswer(getDb(), invitationId)
+    return { ok: true }
+  },
+
+  'calendar:declined:list': () => ({ events: listDeclined(getDb()) }),
+
+  'calendar:declined:restore': (input) => restoreDeclined(getDb(), input),
+
+  'calendar:declined:delete': ({ id }) => {
+    deleteDeclined(getDb(), id)
+    return { ok: true }
+  },
+
+  'calendar:declined:empty': () => {
+    emptyDeclined(getDb())
     return { ok: true }
   },
 

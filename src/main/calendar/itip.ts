@@ -10,6 +10,7 @@ import {
   readAttendees,
   readTime,
   recurrenceIdOf,
+  removeExdate,
   serializeCalendar,
   splitComponents,
   utcTime,
@@ -281,8 +282,11 @@ export function buildReplyIcs(sourceIcs: string, opts: ReplyOptions): string {
 
 export interface StoredCopyOptions {
   myAddresses: ReadonlySet<string>
-  /** If set: the user's PARTSTAT (otherwise unchanged) */
-  partstat?: Partstat
+  /**
+   * If set: the user's PARTSTAT (otherwise unchanged). NEEDS-ACTION marks an
+   * event whose time the organizer changed: the earlier answer no longer holds.
+   */
+  partstat?: Partstat | 'NEEDS-ACTION'
   /**
    * SCHEDULE-AGENT=CLIENT on the ORGANIZER (RFC 6638 §7.1): the client sends the
    * reply itself, the server must not send it as well (double sending).
@@ -298,7 +302,7 @@ function organizerParamsClient(comp: ICAL.Component): void {
 function setMyPartstat(
   comp: ICAL.Component,
   addresses: ReadonlySet<string>,
-  partstat: Partstat
+  partstat: Partstat | 'NEEDS-ACTION'
 ): boolean {
   let changed = false
   for (const prop of comp.getAllProperties('attendee')) {
@@ -308,7 +312,7 @@ function setMyPartstat(
     if (cur !== partstat) changed = true
     prop.setParameter('partstat', partstat)
     // Reply has been given: no further RSVP request
-    prop.removeParameter('rsvp')
+    if (partstat !== 'NEEDS-ACTION') prop.removeParameter('rsvp')
     if (prop.getParameter('schedule-status')) prop.removeParameter('schedule-status')
   }
   return changed
@@ -362,6 +366,9 @@ export function mergeInvitation(existingIcs: string | null, incomingIcs: string)
       if (ridKey(old, vtimezonesOf(target)) === key) target.removeSubcomponent(old)
     }
     target.addSubcomponent(cloneComp(ov))
+    // The occurrence takes place (again): it may have been removed by a decline
+    const targetMaster = splitComponents(target, 'vevent').master
+    if (targetMaster && key) removeExdate(targetMaster, vtimezonesOf(target), key)
   }
   return serializeCalendar(target)
 }
@@ -808,4 +815,26 @@ export function buildFreeBusyRequest(opts: {
   }
   root.addSubcomponent(fb)
   return serializeCalendar(root)
+}
+
+/** The user's PARTSTAT in a stored event (for the occurrence, otherwise the master). */
+export function myPartstatIn(
+  ics: string,
+  mine: ReadonlySet<string>,
+  recurrenceId: string | null
+): { partstat: string | null; hasMe: boolean } {
+  try {
+    const root = parseCalendar(ics)
+    const vtz = vtimezonesOf(root)
+    const { master, overrides } = splitComponents(root, 'vevent')
+    const comp =
+      (recurrenceId && overrides.find((o) => ridKey(o, vtz) === recurrenceId)) ||
+      master ||
+      overrides[0]
+    if (!comp) return { partstat: null, hasMe: false }
+    const me = findMyAttendee(readAttendees(comp), mine)
+    return { partstat: me?.partstat ?? null, hasMe: me !== undefined }
+  } catch {
+    return { partstat: null, hasMe: false }
+  }
 }
