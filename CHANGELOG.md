@@ -6,6 +6,16 @@ and versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.101.0] - 2026-12-11
+
+Noctua now updates itself, sent mail shows up in Sent on every IMAP server, and a round of fixes makes writing, errors and accessibility more dependable. Encrypted email is kept away from cloud AI in a few places that had been missed.
+
+**Before you update**
+
+- **Install this version from the DMG once.** 0.100.0 cannot update itself yet; from 0.101.0 on, new versions arrive on their own.
+- **No way back to 0.100.0.** This version updates the database (calendar reminders get their own index). An older Noctua then refuses to open it rather than risk damaging it.
+- **Sent copies on plain IMAP accounts.** For accounts added as plain IMAP, Noctua now puts a copy of every sent mail into Sent. If your server already files sent mail itself (for example Gmail or Microsoft added as plain IMAP instead of with their sign-in), it may appear twice.
+
 ### Added
 
 - **Noctua updates itself**: a new version is downloaded in the background and installed when you quit, or right away with "Restart to update". The update must carry the same Apple Developer ID signature as the installed app, and its download is checked against the release's SHA-512 before it is installed. The check asks GitHub (github.com) about a minute after launch and every 6 hours; GitHub sees your IP address, nothing about your accounts or email. Settings → Privacy & security → Updates explains this and can turn automatic checks off ("Local only" keeps them off as before); "Check for Updates…" in the app menu and "Check for updates" in the settings always work. Releases now also publish a zip of the app and `latest-mac.yml`. Coming from 0.100.0 or earlier, install this version from the DMG once; later versions arrive on their own.
@@ -20,6 +30,14 @@ and versioning follows [SemVer](https://semver.org/).
 - **Tasks from mail that arrives right after setup**: a mail arriving within the first second after adding an account was treated as old mail and never became a task.
 - **Accessibility**: the keyboard help (?) is announced as a dialog, the signature builder's blocks, shapes and arrows are real buttons you can reach with Tab, and its subtitle is no longer in capitals.
 - **Relearning your style with Ollama**: when "Relearn" in Settings → Style could not learn, it always blamed a missing OpenRouter key, even with Ollama (or another provider) set up for writing. It now names the real reason (no sent replies with text yet, no writing model chosen, "Local only" with an external writing provider, or a missing OpenRouter key when writing runs on OpenRouter). The Owl's question row and the AI line in the settings list likewise follow the provider chosen for writing instead of the OpenRouter key, so they no longer sleep or say "bring your own OpenRouter key" while Ollama works.
+- **Onboarding fits the window**: a tall setup step (AI setup with a provider configured) scrolls, and its continue button stays visible at the bottom instead of being cut off below the window edge.
+- **Text size setting works**: Settings → Appearance → Text size (and ⌘+ / ⌘−) changed nothing in 0.100.0; text now scales as intended.
+- **Calendar setup from a mail account**: "reuse mail account" filled the email address in as the server, so discovery tried the wrong host. It now suggests a known provider's CalDAV address or the account's mail server, and leaves the field empty for Gmail, Microsoft and Proton Bridge.
+
+### Security
+
+- **Encrypted email stays away from cloud AI in more places**: learning your writing style, the earlier mails a reply draft uses as examples, and follow-up nudges now follow Settings → Encryption → AI for encrypted mail too. Before, they could include decrypted mail in a request to a cloud provider although the setting said local AI only or no AI.
+- **Mail headers in AI requests are marked as untrusted**: sender, subject and Reply-To are wrapped like the mail body, so text in them is harder to pass off as instructions to the model. When the daily or monthly AI budget is used up, triage, calendar suggestions and rules with AI conditions now wait as well instead of spending past it.
 
 ## [0.100.0] - 2026-12-10
 
