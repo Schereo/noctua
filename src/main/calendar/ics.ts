@@ -18,6 +18,13 @@ export function parseCalendar(text: string): ICAL.Component {
   return root
 }
 
+/**
+ * RFC 5545 §3.1 limits a content line to 75 octets, and the space that starts a
+ * continuation line is part of it. ical.js (2.2) counts only the text after
+ * that space, so its default of 75 produces 76-octet continuation lines.
+ */
+ICAL.foldLength = 74
+
 /** ICS text with trailing CRLF (RFC 5545). */
 export function serializeCalendar(root: ICAL.Component): string {
   return `${root.toString()}\r\n`

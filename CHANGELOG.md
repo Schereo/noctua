@@ -6,6 +6,10 @@ and versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Calendar invitations and events with long titles, notes or guest names no longer contain lines one byte over the length the iCalendar standard allows.
+
 ## [0.101.0] - 2026-12-11
 
 Noctua now updates itself, sent mail shows up in Sent on every IMAP server, and a round of fixes makes writing, errors and accessibility more dependable. Encrypted email is kept away from cloud AI in a few places that had been missed.
