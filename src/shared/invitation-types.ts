@@ -50,6 +50,12 @@ export const invitationViewSchema = z.object({
   startDay: dateString.nullable(),
   endDay: dateString.nullable(),
   tzid: z.string().nullable(),
+  /**
+   * false: the invitation gives a time without a usable zone (no TZID and not
+   * UTC, or a TZID that is neither known nor defined in the invitation), so
+   * startUtc/endUtc assume this computer's zone
+   */
+  timeZoneKnown: z.boolean(),
   rrule: z.string().nullable(),
   recurrenceId: z.string().nullable(),
   attendeeCount: z.number(),

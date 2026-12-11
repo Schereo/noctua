@@ -10,6 +10,7 @@ import type {
 import { getSetting } from '../db'
 import type { ParsedCalendarPart } from '../mail/parser'
 import { defaultEditContext, type EditContext } from './edit'
+import { findZone } from './tz'
 import { calendarAccountAddresses, myAddresses, ownAddressOf } from './identity'
 import { readAttendees, parseCalendar, splitComponents, vtimezonesOf } from './ics'
 import {
@@ -343,6 +344,18 @@ function isOutdated(
   )
 }
 
+/** Whether the invitation's time is tied to a zone, or only assumed to be in the system zone. */
+function timeZoneKnown(row: InvitationRow): boolean {
+  if (row.all_day === 1 || row.start_utc === null) return true
+  if (row.tzid === null) return false // floating time
+  if (findZone(row.tzid)) return true
+  try {
+    return findZone(row.tzid, vtimezonesOf(parseCalendar(row.ics))) !== null
+  } catch {
+    return false
+  }
+}
+
 export function toInvitationView(
   db: Database.Database,
   row: InvitationRow,
@@ -381,6 +394,7 @@ export function toInvitationView(
     startDay: row.start_day,
     endDay: row.end_day,
     tzid: row.tzid,
+    timeZoneKnown: timeZoneKnown(row),
     rrule: row.rrule,
     recurrenceId: row.recurrence_id,
     attendeeCount: attendees.length,
