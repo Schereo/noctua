@@ -60,7 +60,7 @@ export const INVITATION_STRINGS = {
   },
   ivPrevAsk: {
     en: 'You choose on save whether to tell {who}.',
-    de: 'Beim Speichern entscheidest du, ob {who} informiert werden.'
+    de: 'Beim Speichern entscheidest du, ob du {who} informierst.'
   },
   ivPrevAdded: {
     en: 'Sends an invitation to {who} (added).',

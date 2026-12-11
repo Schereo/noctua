@@ -78,7 +78,7 @@
   gap: 8px;
 }
 
-@container (max-width: 359px) {
+@container (max-width: 299px) {
   .iv-details-row {
     grid-template-columns: 1fr;
   }
