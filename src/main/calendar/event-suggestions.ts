@@ -200,10 +200,11 @@ export function acceptEventSuggestion(
 ): { objectId: number } {
   const row = db.prepare('SELECT * FROM event_suggestions WHERE id = ?').get(id) as
     SuggestionRow | undefined
-  if (!row) throw new UserError('Terminvorschlag nicht gefunden')
+  if (!row) throw new UserError('Terminvorschlag nicht gefunden', 'Event suggestion not found')
   if (row.state === 'accepted' && row.cal_object_id) return { objectId: row.cal_object_id }
   const calendarId = suggestCalendarId(db, row.account_id, null)
-  if (calendarId === null) throw new UserError('Kein Kalender mit Schreibzugriff')
+  if (calendarId === null)
+    throw new UserError('Kein Kalender mit Schreibzugriff', 'No calendar you can write to')
   const msg = db.prepare('SELECT subject FROM messages WHERE id = ?').get(row.message_id) as
     { subject: string | null } | undefined
   const input = eventInputFromSuggestion(row, calendarId, msg?.subject ?? null)

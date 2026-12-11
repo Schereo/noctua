@@ -1,4 +1,5 @@
 import type { Partstat } from './itip'
+import { UserError } from '@shared/errors'
 
 /**
  * Sending iMIP messages (RFC 6047) via the outbox. The outbox is plugged in by the
@@ -28,7 +29,11 @@ export function itipMailerReady(): boolean {
 }
 
 export function sendItipMail(mailAccountId: number, mail: ItipMail): void {
-  if (!mailer) throw new Error('iMIP-Versand ist nicht eingerichtet')
+  if (!mailer)
+    throw new UserError(
+      'iMIP-Versand ist nicht eingerichtet',
+      'Sending invitations by email is not set up'
+    )
   mailer(mailAccountId, mail)
 }
 

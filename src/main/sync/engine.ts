@@ -145,6 +145,16 @@ class SyncEngine {
     for (const syncer of this.syncers.values()) syncer.refreshNow()
   }
 
+  /**
+   * Puts a copy of a sent mail into the account's Sent folder (IMAP APPEND).
+   * Only for servers that don't do that themselves; see serverKeepsSentCopy.
+   */
+  async appendSentCopy(accountId: number, source: Buffer): Promise<boolean> {
+    const syncer = this.syncers.get(accountId)
+    if (!syncer) return false
+    return syncer.appendToSpecialUse('\\Sent', source, ['\\Seen'])
+  }
+
   /** Catch up the Sent folder promptly after a send. */
   resyncSent(accountId: number): void {
     void this.syncers

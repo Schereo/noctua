@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { invoke } from '@renderer/lib/ipc'
 import { useT } from '@renderer/lib/i18n'
@@ -33,6 +33,10 @@ export function RecipientInput({
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
+  // Text that was confirmed (Enter or leaving the field) but is no address:
+  // it never becomes a chip, so say why instead of silently keeping Send off.
+  const [rejected, setRejected] = useState<string | null>(null)
+  const hintId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
 
   // Short debounce so not every keystroke triggers an IPC query.
@@ -67,6 +71,7 @@ export function RecipientInput({
 
   const setTextBoth = (value: string): void => {
     setText(value)
+    setRejected(null)
     onTextChange(value)
   }
 
@@ -87,6 +92,7 @@ export function RecipientInput({
 
   const commitText = (): void => {
     if (isChippableAddress(text)) addChip(text)
+    else if (text.trim()) setRejected(text.trim())
   }
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
@@ -106,6 +112,7 @@ export function RecipientInput({
         addChip(text)
       } else if (event.key === 'Enter') {
         event.preventDefault()
+        if (text.trim()) setRejected(text.trim())
       }
     } else if (event.key === ',' || event.key === ';') {
       event.preventDefault()
@@ -166,7 +173,18 @@ export function RecipientInput({
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
+          aria-invalid={rejected !== null || undefined}
+          aria-describedby={rejected !== null ? hintId : undefined}
         />
+        {rejected !== null && (
+          <span
+            id={hintId}
+            role="alert"
+            className="basis-full text-[length:var(--fs-sm)] text-accent"
+          >
+            {t('composeInvalidAddr', { addr: rejected })}
+          </span>
+        )}
       </div>
 
       {open && (

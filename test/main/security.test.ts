@@ -161,6 +161,18 @@ describe('IPC-Fehler bereinigen (SEC-8)', () => {
     ).toBe('Interner Fehler')
     expect(sanitizeIpcError('boom', 'handler').message).toBe('Interner Fehler')
   })
+  it('spricht die Sprache der Oberfläche', () => {
+    const err = new UserError('Konto nicht gefunden', 'Account not found')
+    expect(sanitizeIpcError(err, 'handler', 'en').message).toBe('Account not found')
+    expect(sanitizeIpcError(err, 'handler', 'de').message).toBe('Konto nicht gefunden')
+    // Without an English text the German one still beats a generic error
+    expect(sanitizeIpcError(new UserError('Nur deutsch'), 'handler', 'en').message).toBe(
+      'Nur deutsch'
+    )
+    expect(sanitizeIpcError(new Error('SQLITE_BUSY'), 'handler', 'en').message).toBe(
+      'Internal error'
+    )
+  })
 })
 
 describe('Handler-seitige Schlüssel-Prüfung (SEC-2)', () => {

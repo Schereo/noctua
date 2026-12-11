@@ -16,6 +16,7 @@ import {
   vtimezonesOf,
   wallToDateString
 } from './ics'
+import { UserError } from '@shared/errors'
 
 export type ParsedIcs = string | ICAL.Component
 
@@ -244,7 +245,7 @@ export function buildReplyIcs(sourceIcs: string, opts: ReplyOptions): string {
   const src = parseCalendar(sourceIcs)
   const vtz = vtimezonesOf(src)
   const comp = pickComponent(src)
-  if (!comp) throw new Error('Kein VEVENT in der Einladung')
+  if (!comp) throw new UserError('Kein VEVENT in der Einladung', 'The invitation contains no event')
   const root = newCalendar('REPLY')
   const ev = new ICAL.Component('vevent')
   ev.addPropertyWithValue('uid', String(comp.getFirstPropertyValue('uid')))

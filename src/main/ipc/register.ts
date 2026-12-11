@@ -9,6 +9,7 @@ import {
 import { isTrustedIpcSender, sanitizeIpcError, type TrustedAppPages } from '../security'
 import { metrics } from '../diagnostics/metrics'
 import { appLock, allowedWhileLocked } from '../app-lock'
+import { uiLanguage } from '../ui-language'
 
 /**
  * Binds the IPC contract to concrete handlers. Input and output of every call
@@ -62,7 +63,7 @@ export function registerIpcHandlers(
       } catch (error) {
         console.error(`[ipc] ${channel} (${phase}) fehlgeschlagen:`, error)
         metrics.count(`ipc.errors.${channel}`)
-        throw sanitizeIpcError(error, phase)
+        throw sanitizeIpcError(error, phase, uiLanguage())
       }
     })
   }

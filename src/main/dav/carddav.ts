@@ -98,12 +98,10 @@ export async function discoverCardDav(
     followCrossOrigin: true
   })
 
-  return runDiscoveryLoop(
-    candidates,
-    client,
-    discoverFrom,
-    'Keinen CardDAV-Dienst gefunden — der Server bietet für dieses Konto keine Kontakte an'
-  )
+  return runDiscoveryLoop(candidates, client, discoverFrom, {
+    de: 'Keinen CardDAV-Dienst gefunden — der Server bietet für dieses Konto keine Kontakte an',
+    en: 'No CardDAV service found: the server offers no contacts for this account'
+  })
 }
 
 async function discoverFrom(client: DavClient, startUrl: string): Promise<CardDavDiscovery | null> {

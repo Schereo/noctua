@@ -18,10 +18,15 @@ export async function transcribeAudio(
 ): Promise<string> {
   // Apple speech recognition (pseudo profile 'apple'): on-device, no cost/key, counts as local
   if (getTaskProfileId('stt', db) === 'apple') {
-    if (format !== 'wav') throw new UserError('Apple-Diktat braucht WAV-Audio')
+    if (format !== 'wav')
+      throw new UserError('Apple-Diktat braucht WAV-Audio', 'Apple dictation needs WAV audio')
     const locale = appleSpeechLocale(getSetting('ui.language', db))
     const state = await isAppleSpeechAvailable(locale)
-    if (!state.available) throw new UserError(`Apple-Diktat nicht verfügbar: ${state.reason}`)
+    if (!state.available)
+      throw new UserError(
+        `Apple-Diktat nicht verfügbar: ${state.reason}`,
+        `Apple dictation is not available: ${state.reason}`
+      )
     return withLocalResource({
       resource: 'apple-fm',
       policy: APPLE_FM_POLICY,
@@ -32,7 +37,10 @@ export async function transcribeAudio(
   }
   const { client, model, profile } = requireTaskWithBudget(db, 'stt')
   if (!client.transcribe) {
-    throw new UserError(`Anbieter „${profile.name}“ unterstützt keine Transkription`)
+    throw new UserError(
+      `Anbieter „${profile.name}“ unterstützt keine Transkription`,
+      `Provider “${profile.name}” does not support transcription`
+    )
   }
   const result = await client.transcribe(audioBase64, format, model)
   const { inputTokens, outputTokens, costUsd } = result.usage

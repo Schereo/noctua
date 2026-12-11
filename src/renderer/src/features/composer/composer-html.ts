@@ -17,6 +17,16 @@ export function sanitizeComposerHtml(html: string): string {
  */
 export function composerHtmlForSend(html: string, text: string): string {
   const trimmed = html.trim()
-  const hasLineStructure = /<(div|p|br)\b/i.test(trimmed)
-  return sanitizeComposerHtml(hasLineStructure ? html : textToComposerHtml(text))
+  if (/<(div|p|br)\b/i.test(trimmed)) return sanitizeComposerHtml(html)
+  // A single line typed into the editor has no block tags, but may still carry
+  // formatting (bold, italic, a link). Keep it and give each line its own block.
+  if (/<(b|strong|i|em|u|a|span|font)\b/i.test(trimmed)) {
+    return sanitizeComposerHtml(
+      trimmed
+        .split('\n')
+        .map((line) => (line ? `<div>${line}</div>` : '<div><br></div>'))
+        .join('')
+    )
+  }
+  return sanitizeComposerHtml(textToComposerHtml(text))
 }

@@ -82,17 +82,20 @@ export function normalizeBaseUrl(raw: string): string {
   try {
     url = new URL(raw.trim())
   } catch {
-    throw new UserError('Ungültige Basis-URL')
+    throw new UserError('Ungültige Basis-URL', 'Invalid base URL')
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new UserError('Basis-URL muss mit http:// oder https:// beginnen')
+    throw new UserError(
+      'Basis-URL muss mit http:// oder https:// beginnen',
+      'The base URL must start with http:// or https://'
+    )
   }
   return url.toString().replace(/\/+$/, '')
 }
 
 function cleanName(raw: string): string {
   const name = raw.trim().slice(0, 60)
-  if (!name) throw new UserError('Name fehlt')
+  if (!name) throw new UserError('Name fehlt', 'Name is missing')
   return name
 }
 
@@ -130,7 +133,7 @@ export function updateProfile(
   db: Database.Database = getDb()
 ): AiProfile {
   const current = getProfile(id, db)
-  if (!current) throw new UserError('Anbieter nicht gefunden')
+  if (!current) throw new UserError('Anbieter nicht gefunden', 'Provider not found')
   const builtin = current.preset === 'openrouter'
   if (current.managed) return current
   const next = {
@@ -162,10 +165,14 @@ export function deleteProfile(id: string, db: Database.Database = getDb()): void
   const current = getProfile(id, db)
   if (!current) return
   if (current.preset === 'openrouter')
-    throw new UserError('Der OpenRouter-Anbieter kann nicht gelöscht werden')
+    throw new UserError(
+      'Der OpenRouter-Anbieter kann nicht gelöscht werden',
+      'The OpenRouter provider cannot be deleted'
+    )
   if (current.managed)
     throw new UserError(
-      'Ein von der Organisation bereitgestellter Anbieter kann nicht gelöscht werden'
+      'Ein von der Organisation bereitgestellter Anbieter kann nicht gelöscht werden',
+      'A provider set up by your organization cannot be deleted'
     )
   db.transaction(() => {
     for (const task of TASKS) {
@@ -191,14 +198,14 @@ export function deleteProfile(id: string, db: Database.Database = getDb()): void
 
 export function setProfileKey(id: string, key: string): void {
   const profile = getProfile(id)
-  if (!profile) throw new UserError('Anbieter nicht gefunden')
+  if (!profile) throw new UserError('Anbieter nicht gefunden', 'Provider not found')
   setSecret(profileSecretKey(profile), key)
   clientCache.delete(id)
 }
 
 export function clearProfileKey(id: string): void {
   const profile = getProfile(id)
-  if (!profile) throw new UserError('Anbieter nicht gefunden')
+  if (!profile) throw new UserError('Anbieter nicht gefunden', 'Provider not found')
   deleteSecret(profileSecretKey(profile))
   clientCache.delete(id)
 }
@@ -247,10 +254,11 @@ export function setTaskAssignment(task: AiTask, profileId: string, model: string
       return
     }
     const target = getProfile(profileId)
-    if (!target) throw new UserError('Anbieter nicht gefunden')
+    if (!target) throw new UserError('Anbieter nicht gefunden', 'Provider not found')
     if (target.preset === 'openrouter') {
       throw new UserError(
-        'Entscheidungsmodelle laufen nur auf lokalen Ollama-Servern, nicht über OpenRouter'
+        'Entscheidungsmodelle laufen nur auf lokalen Ollama-Servern, nicht über OpenRouter',
+        'Decision models only run on local Ollama servers, not through OpenRouter'
       )
     }
     setSetting(profileKey(task), profileId)
@@ -258,9 +266,12 @@ export function setTaskAssignment(task: AiTask, profileId: string, model: string
     return
   }
   if (profileId !== 'apple' && !getProfile(profileId))
-    throw new UserError('Anbieter nicht gefunden')
+    throw new UserError('Anbieter nicht gefunden', 'Provider not found')
   if (profileId === 'apple' && task === 'draft') {
-    throw new UserError('Apple On-Device ist nur für Vorsortierung und Diktat verfügbar')
+    throw new UserError(
+      'Apple On-Device ist nur für Vorsortierung und Diktat verfügbar',
+      'Apple on-device is only available for sorting and dictation'
+    )
   }
   if (task === 'triage') {
     setSetting('ai.triageProvider', profileId === 'apple' ? 'apple' : 'openrouter')
@@ -353,11 +364,11 @@ export function resolveTask(task: AiTask): ResolvedTask | null {
   return { client: getClient(profile), model: getTaskModel(task, profile)!, profile }
 }
 
-const TASK_LABEL: Record<AiTask, string> = {
-  triage: 'Vorsortierung',
-  draft: 'Entwürfe',
-  stt: 'Diktat',
-  decision: 'Entscheidungen'
+const TASK_LABEL: Record<AiTask, { de: string; en: string }> = {
+  triage: { de: 'Vorsortierung', en: 'Sorting' },
+  draft: { de: 'Entwürfe', en: 'Drafts' },
+  stt: { de: 'Diktat', en: 'Dictation' },
+  decision: { de: 'Entscheidungen', en: 'Decisions' }
 }
 
 /**
@@ -383,25 +394,44 @@ export function resolveDecision(): ResolvedDecision | null {
 }
 
 /** Understandable error message for a blocked task (main throws it to the renderer). */
-export function blockMessage(task: AiTask, reason: BlockReason): string {
+/** Why a task is blocked, in German (`de`) and English (`en`). */
+export function blockMessage(task: AiTask, reason: BlockReason): { de: string; en: string } {
+  const label = TASK_LABEL[task]
   switch (reason) {
     case 'local-only':
-      return `„Nur lokal“ ist aktiv – „${TASK_LABEL[task]}“ nutzt einen externen Anbieter (⌘, Einstellungen → KI)`
+      return {
+        de: `„Nur lokal“ ist aktiv – „${label.de}“ nutzt einen externen Anbieter (⌘, Einstellungen → KI)`,
+        en: `Local only is on, and “${label.en}” uses an external provider (⌘, Settings → AI)`
+      }
     case 'no-key':
-      return 'Kein OpenRouter-Schlüssel hinterlegt (⌘, Einstellungen)'
+      return {
+        de: 'Kein OpenRouter-Schlüssel hinterlegt (⌘, Einstellungen)',
+        en: 'No OpenRouter key saved (⌘, Settings)'
+      }
     case 'no-model':
-      return `Für „${TASK_LABEL[task]}“ ist kein Modell gewählt (⌘, Einstellungen → KI)`
+      return {
+        de: `Für „${label.de}“ ist kein Modell gewählt (⌘, Einstellungen → KI)`,
+        en: `No model is chosen for “${label.en}” (⌘, Settings → AI)`
+      }
     case 'no-profile':
-      return `Für „${TASK_LABEL[task]}“ ist kein gültiger Anbieter gewählt (⌘, Einstellungen → KI)`
+      return {
+        de: `Für „${label.de}“ ist kein gültiger Anbieter gewählt (⌘, Einstellungen → KI)`,
+        en: `No valid provider is chosen for “${label.en}” (⌘, Settings → AI)`
+      }
   }
 }
 
 /** Like resolveTask, but throws with a clear message (for callers that answer the user). */
 export function requireTask(task: AiTask): ResolvedTask {
   const reason = taskBlockReason(task)
-  if (reason) throw new UserError(blockMessage(task, reason))
+  if (reason) {
+    const message = blockMessage(task, reason)
+    throw new UserError(message.de, message.en)
+  }
   return resolveTask(task)!
 }
+
+export const BUDGET_USED_UP = { de: 'KI-Budget aufgebraucht', en: 'AI budget used up' }
 
 /** Budget gate applies only to external, priced profiles (OpenRouter preset). */
 export function budgetBlocks(db: Database.Database, resolved: ResolvedTask): boolean {
@@ -414,10 +444,10 @@ export function budgetBlocks(db: Database.Database, resolved: ResolvedTask): boo
 export function requireTaskWithBudget(
   db: Database.Database,
   task: AiTask,
-  budgetMessage = 'KI-Budget aufgebraucht'
+  budgetMessage: { de: string; en: string } = BUDGET_USED_UP
 ): ResolvedTask {
   const resolved = requireTask(task)
-  if (budgetBlocks(db, resolved)) throw new UserError(budgetMessage)
+  if (budgetBlocks(db, resolved)) throw new UserError(budgetMessage.de, budgetMessage.en)
   return resolved
 }
 

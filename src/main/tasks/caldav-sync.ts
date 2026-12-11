@@ -104,10 +104,14 @@ export function listTaskLists(db: Database.Database): TaskListChoice[] {
 export function setTasksSyncCalendar(db: Database.Database, calendarId: number | null): void {
   if (calendarId !== null) {
     const cal = getCalendar(db, calendarId)
-    if (!cal) throw new UserError('Kalender nicht gefunden')
-    if (cal.read_only === 1) throw new UserError('Dieser Kalender ist schreibgeschützt')
+    if (!cal) throw new UserError('Kalender nicht gefunden', 'Calendar not found')
+    if (cal.read_only === 1)
+      throw new UserError('Dieser Kalender ist schreibgeschützt', 'This calendar is read-only')
     if (!cal.components.split(',').includes('VTODO'))
-      throw new UserError('Dieser Kalender unterstützt keine Aufgaben')
+      throw new UserError(
+        'Dieser Kalender unterstützt keine Aufgaben',
+        'This calendar does not support tasks'
+      )
   }
   const previous = readSetting(db, TASKS_CALENDAR_KEY)
   db.transaction(() => {

@@ -215,7 +215,7 @@ export async function runDiscoveryLoop<T>(
   candidates: string[],
   client: DavClient,
   probe: (client: DavClient, candidate: string) => Promise<T | null>,
-  notFoundMessage: string
+  notFoundMessage: { de: string; en: string }
 ): Promise<T> {
   let lastError: unknown = null
   for (const candidate of candidates) {
@@ -228,7 +228,7 @@ export async function runDiscoveryLoop<T>(
     }
   }
   if (lastError instanceof DavTransportError) throw lastError
-  throw new DavError(notFoundMessage)
+  throw new DavError(notFoundMessage.de, notFoundMessage.en)
 }
 
 export function extractEtagEntries(responses: DavResponse[], baseUrl: string): EtagEntry[] {

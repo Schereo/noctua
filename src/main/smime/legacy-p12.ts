@@ -8,6 +8,7 @@ import {
   OID_SHROUDED_KEY_BAG,
   toArrayBuffer
 } from './asn1-util'
+import { UserError } from '@shared/errors'
 
 /**
  * Older PKCS#12 files (RFC 7292 PBES1): what Windows ("TripleDES-SHA1"),
@@ -48,7 +49,10 @@ export function pkcs12Kdf(
   length: number
 ): Buffer {
   if (!Number.isInteger(iterations) || iterations < 1 || iterations > MAX_LEGACY_P12_ITERATIONS) {
-    throw new Error(`PKCS#12: ungültige Iterationszahl (${iterations})`)
+    throw new UserError(
+      `PKCS#12: ungültige Iterationszahl (${iterations})`,
+      `PKCS#12: invalid iteration count (${iterations})`
+    )
   }
   const u = 20
   const v = 64
@@ -171,7 +175,11 @@ function pbes1Decrypt(
   data: Buffer
 ): Buffer {
   const spec = PBES1[algorithm.algorithmId]
-  if (!spec) throw new Error(`PKCS#12: Verfahren ${algorithm.algorithmId} wird nicht unterstützt`)
+  if (!spec)
+    throw new UserError(
+      `PKCS#12: Verfahren ${algorithm.algorithmId} wird nicht unterstützt`,
+      `PKCS#12: method ${algorithm.algorithmId} is not supported`
+    )
   const params = algorithm.algorithmParams as asn1js.Sequence
   const salt = octets(params.valueBlock.value[0] as asn1js.OctetString)
   const iterations = (params.valueBlock.value[1] as asn1js.Integer).valueBlock.valueDec
@@ -209,7 +217,8 @@ export function isLegacyP12(data: Buffer): boolean {
 }
 
 function authenticatedSafe(pfx: pkijs.PFX): pkijs.AuthenticatedSafe {
-  if (pfx.authSafe.contentType !== OID_DATA) throw new Error('PKCS#12: Format')
+  if (pfx.authSafe.contentType !== OID_DATA)
+    throw new UserError('PKCS#12: unbekanntes Format', 'PKCS#12: unknown format')
   const asn = asn1js.fromBER(toArrayBuffer(octets(pfx.authSafe.content as asn1js.OctetString)))
   return new pkijs.AuthenticatedSafe({ schema: asn.result })
 }

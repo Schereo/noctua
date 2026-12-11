@@ -29,6 +29,7 @@ import {
 import { writingRequestOptions } from './local-thinking'
 import { outputLanguage } from './output-language'
 import { currentDateLine, localStamp } from './prompt-date'
+import { errorText } from '../ui-language'
 import { requireTaskWithBudget } from './providers/registry'
 import { extractContactStyle, getStyleProfile, refreshStyleProfile, stripQuoted } from './style'
 import {
@@ -76,6 +77,37 @@ function draftStreamOpts(
   return request.reasoningEffort === null ? { onReasoning: thinkingProgress(push, draftId) } : {}
 }
 
+const DRAFT_BUDGET_USED_UP = {
+  de: 'KI-Budget aufgebraucht – Entwurf nicht gestartet',
+  en: 'AI budget used up: the draft was not started'
+}
+
+/**
+ * Starts a draft stream and answers with its id. A blocked writing provider
+ * (Local only, no key, budget) is refused right here, so the invoke fails with
+ * the reason. The stream itself starts on the next turn of the event loop: a
+ * chunk (or error) pushed before the renderer has the draftId would be dropped
+ * and leave the composer waiting forever.
+ */
+function startDraftStream(
+  push: PushFn,
+  run: (draftId: string) => Promise<void>
+): { draftId: string } {
+  const draftId = randomUUID()
+  setImmediate(() => {
+    void run(draftId).catch((error: unknown) => {
+      push('ai:draftChunk', {
+        draftId,
+        chunk: '',
+        done: true,
+        error: errorText(error),
+        subject: null
+      })
+    })
+  })
+  return { draftId }
+}
+
 /**
  * Streams a reply draft (Opus) into the composer. Chunks go out as
  * ai:draftChunk events; the draft is always editable, sending is
@@ -86,17 +118,8 @@ export function startDraftReply(
   push: PushFn,
   input: { threadKey: string; instruction?: string; idea?: string; reviseText?: string }
 ): { draftId: string } {
-  const draftId = randomUUID()
-  void runDraft(db, push, draftId, input).catch((error) => {
-    push('ai:draftChunk', {
-      draftId,
-      chunk: '',
-      done: true,
-      error: error instanceof Error ? error.message : String(error),
-      subject: null
-    })
-  })
-  return { draftId }
+  requireTaskWithBudget(db, 'draft', DRAFT_BUDGET_USED_UP)
+  return startDraftStream(push, (draftId) => runDraft(db, push, draftId, input))
 }
 
 async function runDraft(
@@ -109,9 +132,9 @@ async function runDraft(
     client,
     model,
     profile: aiProfile
-  } = requireTaskWithBudget(db, 'draft', 'KI-Budget aufgebraucht – Entwurf nicht gestartet')
+  } = requireTaskWithBudget(db, 'draft', DRAFT_BUDGET_USED_UP)
   if (threadHasEncryptedMessage(db, input.threadKey) && !encryptedMailAiAllowed(['draft'])) {
-    throw new UserError(ENCRYPTED_AI_BLOCKED)
+    throw new UserError(ENCRYPTED_AI_BLOCKED.de, ENCRYPTED_AI_BLOCKED.en)
   }
 
   const messages = db
@@ -123,7 +146,8 @@ async function runDraft(
        ORDER BY coalesce(m.date, m.internal_date, 0) DESC LIMIT 10`
     )
     .all(input.threadKey) as ThreadMessageRow[]
-  if (messages.length === 0) throw new UserError('Unterhaltung nicht gefunden')
+  if (messages.length === 0)
+    throw new UserError('Unterhaltung nicht gefunden', 'Conversation not found')
 
   const accountId = messages[0].account_id
   const account = db
@@ -269,17 +293,8 @@ export function startDraftNudge(
   push: PushFn,
   input: { messageId: number; idea?: string }
 ): { draftId: string } {
-  const draftId = randomUUID()
-  void runDraftNudge(db, push, draftId, input).catch((error) => {
-    push('ai:draftChunk', {
-      draftId,
-      chunk: '',
-      done: true,
-      error: error instanceof Error ? error.message : String(error),
-      subject: null
-    })
-  })
-  return { draftId }
+  requireTaskWithBudget(db, 'draft')
+  return startDraftStream(push, (draftId) => runDraftNudge(db, push, draftId, input))
 }
 
 async function runDraftNudge(
@@ -305,9 +320,9 @@ async function runDraftNudge(
         text_plain: string | null
       }
     | undefined
-  if (!sent) throw new UserError('Gesendete E-Mail nicht gefunden')
+  if (!sent) throw new UserError('Gesendete E-Mail nicht gefunden', 'Sent email not found')
   if (isEncryptedMessage(db, input.messageId) && !encryptedMailAiAllowed(['draft'])) {
-    throw new UserError(ENCRYPTED_AI_BLOCKED)
+    throw new UserError(ENCRYPTED_AI_BLOCKED.de, ENCRYPTED_AI_BLOCKED.en)
   }
 
   const account = db
@@ -319,7 +334,8 @@ async function runDraftNudge(
         signature: string | null
       }
     | undefined
-  if (!account) throw new UserError('Konto zur E-Mail nicht gefunden')
+  if (!account)
+    throw new UserError('Konto zur E-Mail nicht gefunden', 'Account for this email not found')
   // Signature behavior exactly as for the reply draft: if a signature is
   // set up, the model writes no closing/signature — sending
   // appends it exactly once (sendMail/appendSignatureText).
@@ -405,17 +421,8 @@ export function startDraftNew(
   push: PushFn,
   input: DraftNewInput
 ): { draftId: string } {
-  const draftId = randomUUID()
-  void runDraftNew(db, push, draftId, input).catch((error) => {
-    push('ai:draftChunk', {
-      draftId,
-      chunk: '',
-      done: true,
-      error: error instanceof Error ? error.message : String(error),
-      subject: null
-    })
-  })
-  return { draftId }
+  requireTaskWithBudget(db, 'draft', DRAFT_BUDGET_USED_UP)
+  return startDraftStream(push, (draftId) => runDraftNew(db, push, draftId, input))
 }
 
 async function runDraftNew(
@@ -428,13 +435,13 @@ async function runDraftNew(
     client,
     model,
     profile: aiProfile
-  } = requireTaskWithBudget(db, 'draft', 'KI-Budget aufgebraucht – Entwurf nicht gestartet')
+  } = requireTaskWithBudget(db, 'draft', DRAFT_BUDGET_USED_UP)
 
   const account = db
     .prepare('SELECT email, display_name, signature FROM accounts WHERE id = ?')
     .get(input.accountId) as
     { email: string; display_name: string | null; signature: string | null } | undefined
-  if (!account) throw new UserError('Konto nicht gefunden')
+  if (!account) throw new UserError('Konto nicht gefunden', 'Account not found')
 
   const newMailSignature = signatureState(input.accountId, account.signature)
   const signatureConfigured = newMailSignature.configured
@@ -583,7 +590,7 @@ export async function stylePreview(db: Database.Database, accountId: number): Pr
   const account = db
     .prepare('SELECT email, display_name FROM accounts WHERE id = ?')
     .get(accountId) as { email: string; display_name: string | null } | undefined
-  if (!account) throw new UserError('Konto nicht gefunden')
+  if (!account) throw new UserError('Konto nicht gefunden', 'Account not found')
 
   const profile = getStyleProfile(accountId)
   const examples = styleExamples(db, accountId, null)
@@ -619,6 +626,6 @@ ${BASE_STYLE_RULES}${profileBlock}${styleInstructionsBlock(accountId)}${
   const { inputTokens, outputTokens, costUsd } = completion.usage
   logUsage(db, model, inputTokens, outputTokens, costUsd)
   const text = completion.text.trim()
-  if (!text) throw new UserError('Das Beispiel kam leer zurück')
+  if (!text) throw new UserError('Das Beispiel kam leer zurück', 'The example came back empty')
   return text
 }

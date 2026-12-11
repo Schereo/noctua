@@ -59,7 +59,7 @@ export function createMailHandlers(getPush: () => PushFn): MailHandlers {
     'messages:details': async ({ messageId }) => {
       const db = getDb()
       let details = getMessageHeaderDetails(db, messageId)
-      if (!details) throw new UserError('Nachricht nicht gefunden')
+      if (!details) throw new UserError('Nachricht nicht gefunden', 'Message not found')
       if (!details.technicalAvailable) {
         try {
           const fetched = await syncEngine.fetchMessageHeaders(messageId)

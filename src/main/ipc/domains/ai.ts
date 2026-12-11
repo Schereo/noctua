@@ -47,7 +47,7 @@ export function createAiHandlers(getPush: () => PushFn): AiHandlers {
 
     'ai:profileModels': async ({ profileId, manual, kind }) => {
       const profile = getProfile(profileId)
-      if (!profile) throw new UserError('Anbieter nicht gefunden')
+      if (!profile) throw new UserError('Anbieter nicht gefunden', 'Provider not found')
       // Local only: never fetch external catalogs automatically
       if (isLocalOnly() && !profile.isLocal && !manual) return { models: [], skipped: true }
       return { models: await listProfileModels(profile, kind), skipped: false }

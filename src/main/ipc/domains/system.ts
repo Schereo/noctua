@@ -83,7 +83,7 @@ export const systemHandlers: SystemHandlers = {
     assertSettingWritable(key)
     // Fixed by the organization (org config `encryption.enforce`)
     if (managedSettingKeys().includes(key))
-      throw new UserError('Von deiner Organisation festgelegt')
+      throw new UserError('Von deiner Organisation festgelegt', 'Set by your organization')
     assertSettingValue(key, value)
     setSetting(key, value)
     // The native menu speaks the UI language

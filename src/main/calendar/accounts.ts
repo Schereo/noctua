@@ -42,18 +42,23 @@ function resolvePassword(db: Database.Database, req: DiscoverRequest): string {
   if (req.reuseMailPassword && req.mailAccountId !== undefined) {
     const mail = db.prepare('SELECT * FROM accounts WHERE id = ?').get(req.mailAccountId) as
       AccountRow | undefined
-    if (!mail) throw new UserError('Konto nicht gefunden')
+    if (!mail) throw new UserError('Konto nicht gefunden', 'Account not found')
     if (mail.credential_type !== 'password' && mail.credential_type !== 'bridge') {
       throw new UserError(
-        'Dieses Konto meldet sich über den Browser an – bitte gib für den Kalender ein App-Passwort ein'
+        'Dieses Konto meldet sich über den Browser an – bitte gib für den Kalender ein App-Passwort ein',
+        'This account signs in through the browser. Please enter an app password for the calendar'
       )
     }
     const secret = getSecret(accountSecretKey(mail.id))
-    if (!secret) throw new UserError('Kein Passwort im Tresor für dieses Konto')
+    if (!secret)
+      throw new UserError(
+        'Kein Passwort im Tresor für dieses Konto',
+        'No password saved for this account'
+      )
     return secret
   }
   const pw = cleanPassword(req.password ?? '')
-  if (!pw) throw new UserError('Passwort fehlt')
+  if (!pw) throw new UserError('Passwort fehlt', 'Password is missing')
   return pw
 }
 
@@ -86,7 +91,7 @@ export function suggestFromMailAccount(
 ): { username: string; serverInput: string; canReusePassword: boolean } {
   const mail = db.prepare('SELECT * FROM accounts WHERE id = ?').get(mailAccountId) as
     AccountRow | undefined
-  if (!mail) throw new UserError('Konto nicht gefunden')
+  if (!mail) throw new UserError('Konto nicht gefunden', 'Account not found')
   return {
     username: mail.email,
     serverInput: suggestCalDavServer(mail),
@@ -163,7 +168,8 @@ export async function addAccount(
 }
 
 export function updateAccountName(db: Database.Database, accountId: number, name: string): void {
-  if (!getCalAccount(db, accountId)) throw new UserError('Kalender-Konto nicht gefunden')
+  if (!getCalAccount(db, accountId))
+    throw new UserError('Kalender-Konto nicht gefunden', 'Calendar account not found')
   db.prepare('UPDATE cal_accounts SET name = ? WHERE id = ?').run(name.trim(), accountId)
 }
 
@@ -174,9 +180,10 @@ export async function testAccount(
   deps: AccountDeps = {}
 ): Promise<{ calendarCount: number; autoSchedule: boolean }> {
   const account = getCalAccount(db, accountId)
-  if (!account) throw new UserError('Kalender-Konto nicht gefunden')
+  if (!account) throw new UserError('Kalender-Konto nicht gefunden', 'Calendar account not found')
   const password = getSecret(calSecretKey(accountId))
-  if (!password) throw new UserError('Kein Passwort im Tresor')
+  if (!password)
+    throw new UserError('Kein Passwort im Tresor', 'No password saved for this account')
   const client = new DavClient({ username: account.username, password, fetch: deps.fetch })
   const calendars = await listCalendars(client, account.home_url)
   return { calendarCount: calendars.length, autoSchedule: account.auto_schedule === 1 }
@@ -190,9 +197,9 @@ export async function updateAccountPassword(
   deps: AccountDeps = {}
 ): Promise<void> {
   const account = getCalAccount(db, accountId)
-  if (!account) throw new UserError('Kalender-Konto nicht gefunden')
+  if (!account) throw new UserError('Kalender-Konto nicht gefunden', 'Calendar account not found')
   const password = cleanPassword(rawPassword)
-  if (!password) throw new UserError('Passwort fehlt')
+  if (!password) throw new UserError('Passwort fehlt', 'Password is missing')
   const client = new DavClient({ username: account.username, password, fetch: deps.fetch })
   await listCalendars(client, account.home_url)
   setSecret(calSecretKey(accountId), password)

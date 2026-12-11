@@ -186,7 +186,12 @@ function requestOnce(
               // ignore already-exited child
             }
           }
-          reject(new UserError('Zeitüberschreitung (60 s) — On-Device-Modell antwortet nicht'))
+          reject(
+            new UserError(
+              'Zeitüberschreitung (60 s) — On-Device-Modell antwortet nicht',
+              'Timed out (60 s): the on-device model does not answer'
+            )
+          )
         }, 60_000)
         waiters.set(id, { resolve, reject, timer })
         child.stdin.write(JSON.stringify({ id, mode, instructions, prompt }) + '\n', (error) => {
@@ -207,7 +212,11 @@ function requestOnce(
  */
 export async function appleTriage(instructions: string, prompt: string): Promise<unknown> {
   const binary = appleHelperPath()
-  if (!binary) throw new UserError('noctua-fm fehlt — pnpm run build:fm')
+  if (!binary)
+    throw new UserError(
+      'noctua-fm fehlt — pnpm run build:fm',
+      'noctua-fm is missing: run pnpm run build:fm'
+    )
 
   try {
     return await requestOnce(binary, 'triage', instructions, prompt)
@@ -229,7 +238,11 @@ export async function appleTriage(instructions: string, prompt: string): Promise
  */
 export async function appleGate(instructions: string, prompt: string): Promise<boolean> {
   const binary = appleHelperPath()
-  if (!binary) throw new UserError('noctua-fm fehlt — pnpm run build:fm')
+  if (!binary)
+    throw new UserError(
+      'noctua-fm fehlt — pnpm run build:fm',
+      'noctua-fm is missing: run pnpm run build:fm'
+    )
 
   try {
     const result = (await requestOnce(binary, 'gate', instructions, prompt)) as {

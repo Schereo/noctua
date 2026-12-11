@@ -736,7 +736,13 @@ export function ComposeSheet(): React.JSX.Element {
         resultKind={compositionResult?.resultKind}
         error={surfaceError}
         canSend={canSend}
-        sendNote={subject.trim() ? null : t('composeNoSubject')}
+        sendNote={
+          toList.length === 0 && toText.trim()
+            ? t('composeCheckAddress')
+            : subject.trim()
+              ? null
+              : t('composeNoSubject')
+        }
         securityControl={
           <EncryptionToggle
             accountId={account?.id ?? null}

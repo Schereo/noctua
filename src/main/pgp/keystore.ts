@@ -154,7 +154,10 @@ async function readUserKey<T>(read: () => Promise<T>): Promise<T> {
     return await read()
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
-    throw new UserError(`Kein gültiger OpenPGP-Schlüssel: ${reason.slice(0, 160)}`)
+    throw new UserError(
+      `Kein gültiger OpenPGP-Schlüssel: ${reason.slice(0, 160)}`,
+      `Not a valid OpenPGP key: ${reason.slice(0, 160)}`
+    )
   }
 }
 
@@ -170,14 +173,22 @@ export async function importOwnKey(
 ): Promise<OwnKeyInfo> {
   let key = await readUserKey(() => openpgp.readPrivateKey({ armoredKey: input.armored }))
   if (!key.isDecrypted()) {
-    if (!input.passphrase) throw new UserError('Dieser Schlüssel ist mit einem Passwort geschützt')
+    if (!input.passphrase)
+      throw new UserError(
+        'Dieser Schlüssel ist mit einem Passwort geschützt',
+        'This key is protected with a password'
+      )
     try {
       key = await openpgp.decryptKey({ privateKey: key, passphrase: input.passphrase })
     } catch {
-      throw new UserError('Das Passwort passt nicht zu diesem Schlüssel')
+      throw new UserError(
+        'Das Passwort passt nicht zu diesem Schlüssel',
+        'The password does not match this key'
+      )
     }
   }
-  if (await key.isRevoked()) throw new UserError('Dieser Schlüssel wurde widerrufen')
+  if (await key.isRevoked())
+    throw new UserError('Dieser Schlüssel wurde widerrufen', 'This key has been revoked')
   const passphrase = randomBytes(32).toString('base64url')
   const locked = await openpgp.encryptKey({ privateKey: key, passphrase })
   return storeOwnKey(db, input.accountId, locked.armor(), passphrase, 'imported')
@@ -197,35 +208,38 @@ async function storeOwnKey(
   const armoredPublic = key.toPublic().armor()
   const expiresAt = await keyExpiry(key)
   const now = Date.now()
-  setSecret(passphraseKey(fingerprint), passphrase)
-  db.prepare(
-    `INSERT INTO pgp_own_keys
-       (fingerprint, account_id, user_ids_json, armored_private, armored_public, created_at,
-        expires_at, origin)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(fingerprint) DO UPDATE SET
-       account_id = excluded.account_id,
-       user_ids_json = excluded.user_ids_json,
-       armored_private = excluded.armored_private,
-       armored_public = excluded.armored_public,
-       expires_at = excluded.expires_at,
-       origin = CASE WHEN ? IS NULL THEN pgp_own_keys.origin ELSE excluded.origin END`
-  ).run(
-    fingerprint,
-    accountId,
-    JSON.stringify(userIds),
-    armoredPrivate,
-    armoredPublic,
-    now,
-    expiresAt,
-    origin ?? 'unknown',
-    origin ?? null
-  )
-  // Mails that could not be opened so far may be readable with this key
-  db.prepare(
-    `UPDATE messages SET body_state = 'none', body_attempts = 0
-     WHERE id IN (SELECT message_id FROM message_security WHERE decryption = 'failed')`
-  ).run()
+  // Passphrase and key row together: a failed insert must not leave an orphaned secret
+  db.transaction(() => {
+    setSecret(passphraseKey(fingerprint), passphrase, db)
+    db.prepare(
+      `INSERT INTO pgp_own_keys
+         (fingerprint, account_id, user_ids_json, armored_private, armored_public, created_at,
+          expires_at, origin)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(fingerprint) DO UPDATE SET
+         account_id = excluded.account_id,
+         user_ids_json = excluded.user_ids_json,
+         armored_private = excluded.armored_private,
+         armored_public = excluded.armored_public,
+         expires_at = excluded.expires_at,
+         origin = CASE WHEN ? IS NULL THEN pgp_own_keys.origin ELSE excluded.origin END`
+    ).run(
+      fingerprint,
+      accountId,
+      JSON.stringify(userIds),
+      armoredPrivate,
+      armoredPublic,
+      now,
+      expiresAt,
+      origin ?? 'unknown',
+      origin ?? null
+    )
+    // Mails that could not be opened so far may be readable with this key
+    db.prepare(
+      `UPDATE messages SET body_state = 'none', body_attempts = 0
+       WHERE id IN (SELECT message_id FROM message_security WHERE decryption = 'failed')`
+    ).run()
+  })()
   return getOwnKey(db, fingerprint)!
 }
 
@@ -297,8 +311,10 @@ export async function refreshOwnKeyExpiry(db: Database.Database): Promise<void> 
 }
 
 export function deleteOwnKey(db: Database.Database, fingerprint: string): void {
-  db.prepare('DELETE FROM pgp_own_keys WHERE fingerprint = ?').run(fingerprint)
-  deleteSecret(passphraseKey(fingerprint))
+  db.transaction(() => {
+    db.prepare('DELETE FROM pgp_own_keys WHERE fingerprint = ?').run(fingerprint)
+    deleteSecret(passphraseKey(fingerprint), db)
+  })()
 }
 
 /** Unlocks a single own private key by fingerprint — avoids decrypting unrelated keys. */
@@ -310,7 +326,7 @@ export async function unlockOwnKey(
     .prepare('SELECT fingerprint, armored_private FROM pgp_own_keys WHERE fingerprint = ?')
     .get(fingerprint) as { fingerprint: string; armored_private: string } | undefined
   if (!row) return null
-  const passphrase = getSecret(passphraseKey(row.fingerprint))
+  const passphrase = getSecret(passphraseKey(row.fingerprint), db)
   if (!passphrase) return null
   try {
     const locked = await openpgp.readPrivateKey({ armoredKey: row.armored_private })
@@ -332,7 +348,7 @@ export async function unlockedOwnKeys(db: Database.Database): Promise<openpgp.Pr
   }>
   const keys: openpgp.PrivateKey[] = []
   for (const row of rows) {
-    const passphrase = getSecret(passphraseKey(row.fingerprint))
+    const passphrase = getSecret(passphraseKey(row.fingerprint), db)
     if (!passphrase) continue
     try {
       const locked = await openpgp.readPrivateKey({ armoredKey: row.armored_private })
@@ -357,7 +373,7 @@ export async function extendOwnKey(
   fingerprint: string
 ): Promise<OwnKeyInfo> {
   const key = await unlockOwnKey(db, fingerprint)
-  if (!key) throw new UserError('Schlüssel nicht gefunden')
+  if (!key) throw new UserError('Schlüssel nicht gefunden', 'Key not found')
   const row = db
     .prepare('SELECT account_id FROM pgp_own_keys WHERE fingerprint = ?')
     .get(fingerprint) as { account_id: number | null }
@@ -390,7 +406,7 @@ export async function addPostQuantumSubkey(
   fingerprint: string
 ): Promise<OwnKeyInfo> {
   const key = await unlockOwnKey(db, fingerprint)
-  if (!key) throw new UserError('Schlüssel nicht gefunden')
+  if (!key) throw new UserError('Schlüssel nicht gefunden', 'Key not found')
   if (await hasPostQuantumSubkey(key)) return getOwnKey(db, fingerprint)!
   const row = db
     .prepare('SELECT account_id FROM pgp_own_keys WHERE fingerprint = ?')
@@ -410,7 +426,7 @@ export async function exportOwnKeyBackup(
   fingerprint: string
 ): Promise<{ armored: string; recoveryCode: string }> {
   const key = await unlockOwnKey(db, fingerprint)
-  if (!key) throw new UserError('Schlüssel nicht gefunden')
+  if (!key) throw new UserError('Schlüssel nicht gefunden', 'Key not found')
   const digits = Array.from({ length: 36 }, () => String(randomInt(0, 10))).join('')
   const recoveryCode = digits.match(/.{4}/g)!.join('-')
   const locked = await openpgp.encryptKey({ privateKey: key, passphrase: recoveryCode })
@@ -550,13 +566,20 @@ export function listPeerKeys(db: Database.Database): PeerKeyInfo[] {
 export async function importPeerKey(db: Database.Database, armored: string): Promise<string[]> {
   const key = await readUserKey(() => openpgp.readKey({ armoredKey: armored }))
   if (key.isPrivate())
-    throw new UserError('Das ist ein privater Schlüssel – bitte nur den öffentlichen')
+    throw new UserError(
+      'Das ist ein privater Schlüssel – bitte nur den öffentlichen',
+      'This is a private key. Please use only the public key'
+    )
   const stored: string[] = []
   for (const address of keyAddresses(key)) {
     const fingerprint = await upsertPeerKey(db, { address, key, source: 'manual' })
     if (fingerprint) stored.push(address)
   }
-  if (stored.length === 0) throw new UserError('Der Schlüssel enthält keine gültige E-Mail-Adresse')
+  if (stored.length === 0)
+    throw new UserError(
+      'Der Schlüssel enthält keine gültige E-Mail-Adresse',
+      'The key contains no valid email address'
+    )
   return stored
 }
 

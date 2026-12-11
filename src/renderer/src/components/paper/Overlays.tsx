@@ -519,6 +519,9 @@ function HelpOverlayOpen(): React.JSX.Element {
     <div className="scrim" onClick={() => setHelpOpen(false)}>
       <div
         className="overlay-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="help-overlay-title"
         style={{
           width: 660,
           maxHeight: 'calc(100vh - 96px)',
@@ -529,7 +532,9 @@ function HelpOverlayOpen(): React.JSX.Element {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-baseline gap-2.5">
-          <span style={{ font: '500 var(--fs-xl) var(--serif)' }}>{t('helpTitle')}</span>
+          <span id="help-overlay-title" style={{ font: '500 var(--fs-xl) var(--serif)' }}>
+            {t('helpTitle')}
+          </span>
           <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
             {t('helpSub')}
           </span>

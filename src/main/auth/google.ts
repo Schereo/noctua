@@ -157,9 +157,16 @@ async function tokenRequest(params: Record<string, string>): Promise<TokenRespon
   // we pass it through; callers evaluate error/error_description.
   // Without a usable body (proxy error page, 5xx) there is a clear error.
   if (!response.ok && !body?.error) {
-    throw new UserError(`Die Anmeldung bei Google ist fehlgeschlagen (HTTP ${response.status})`)
+    throw new UserError(
+      `Die Anmeldung bei Google ist fehlgeschlagen (HTTP ${response.status})`,
+      `Signing in with Google failed (HTTP ${response.status})`
+    )
   }
-  if (!body) throw new UserError('Google hat keine gültige Antwort geliefert')
+  if (!body)
+    throw new UserError(
+      'Google hat keine gültige Antwort geliefert',
+      'Google did not send a valid answer'
+    )
   return body
 }
 
@@ -211,13 +218,22 @@ export async function googleInteractiveLogin(): Promise<{ email: string }> {
     await shell.openExternal(url)
     const response = await listener
     if (response.state !== state) {
-      throw new UserError('Google-Anmeldung: state stimmt nicht überein')
+      throw new UserError(
+        'Google-Anmeldung: state stimmt nicht überein',
+        'Google sign-in: the state does not match'
+      )
     }
     if (response.error) {
-      throw new UserError(`Google-Anmeldung abgebrochen (${response.error})`)
+      throw new UserError(
+        `Google-Anmeldung abgebrochen (${response.error})`,
+        `Google sign-in cancelled (${response.error})`
+      )
     }
     if (!response.code) {
-      throw new UserError('Google-Anmeldung lieferte keinen Code')
+      throw new UserError(
+        'Google-Anmeldung lieferte keinen Code',
+        'Google sign-in returned no code'
+      )
     }
     let tokens: TokenResponse
     try {
@@ -230,16 +246,22 @@ export async function googleInteractiveLogin(): Promise<{ email: string }> {
         redirect_uri: redirectUri
       })
     } catch (error: unknown) {
-      throw error instanceof Error ? error : new UserError('Token-Tausch fehlgeschlagen')
+      throw error instanceof Error
+        ? error
+        : new UserError('Token-Tausch fehlgeschlagen', 'Token exchange failed')
     }
     if (!tokens.access_token || !tokens.refresh_token || !tokens.id_token) {
       throw new UserError(
-        `Google-Anmeldung fehlgeschlagen: ${tokens.error_description ?? tokens.error ?? 'keine Tokens erhalten'}`
+        `Google-Anmeldung fehlgeschlagen: ${tokens.error_description ?? tokens.error ?? 'keine Tokens erhalten'}`,
+        `Google sign-in failed: ${tokens.error_description ?? tokens.error ?? 'no tokens received'}`
       )
     }
     const email = emailFromIdToken(tokens.id_token)
     if (!email) {
-      throw new UserError('Google-Anmeldung lieferte keine E-Mail-Adresse')
+      throw new UserError(
+        'Google-Anmeldung lieferte keine E-Mail-Adresse',
+        'Google sign-in returned no email address'
+      )
     }
     setSecret(refreshSecretKey(email), tokens.refresh_token)
     accessTokens.set(email, {
@@ -283,7 +305,8 @@ export async function googleAccessToken(email: string): Promise<string> {
           throw new ReauthRequiredError('Google-Zugriff widerrufen — bitte erneut anmelden')
         }
         throw new UserError(
-          `Google-Token-Refresh fehlgeschlagen: ${tokens.error_description ?? tokens.error ?? 'unbekannt'}`
+          `Google-Token-Refresh fehlgeschlagen: ${tokens.error_description ?? tokens.error ?? 'unbekannt'}`,
+          `Refreshing the Google sign-in failed: ${tokens.error_description ?? tokens.error ?? 'unknown'}`
         )
       }
       if ((accountGeneration.get(key) ?? 0) === generation) {

@@ -261,9 +261,15 @@ export function SigSheet(): React.JSX.Element {
 
       <div className="flex flex-wrap gap-1.5" style={{ marginTop: 14 }}>
         {accs.map((a) => (
-          <span key={a.id} onClick={() => setAddrId(a.id)} style={chip(a.id === account.id)}>
+          <button
+            type="button"
+            key={a.id}
+            onClick={() => setAddrId(a.id)}
+            aria-pressed={a.id === account.id}
+            style={chip(a.id === account.id)}
+          >
             {labels.get(a.id)}
-          </span>
+          </button>
         ))}
       </div>
 
@@ -283,9 +289,15 @@ export function SigSheet(): React.JSX.Element {
           {[...BLOCK_KEYS, 'img'].map((k) => {
             const active = k === 'img' ? cfg.img : cfg.blocks.includes(k)
             return (
-              <span key={k} onClick={() => toggle(k)} style={chip(active)}>
+              <button
+                type="button"
+                key={k}
+                onClick={() => toggle(k)}
+                aria-pressed={active}
+                style={chip(active)}
+              >
                 {active ? '✓' : '+'} {blockLabel(k)}
-              </span>
+              </button>
             )
           })}
         </div>
@@ -301,13 +313,15 @@ export function SigSheet(): React.JSX.Element {
                 ['rect', t('sigShapeRect')]
               ] as Array<[SigConfig['imgShape'], string]>
             ).map(([k, label]) => (
-              <span
+              <button
+                type="button"
                 key={k}
                 onClick={() => persist({ ...cfg, imgShape: k })}
+                aria-pressed={cfg.imgShape === k}
                 style={chip(cfg.imgShape === k)}
               >
                 {label}
-              </span>
+              </button>
             ))}
           </div>
         )}
@@ -354,32 +368,40 @@ export function SigSheet(): React.JSX.Element {
                     ['bottom', `↓ ${t('sigPosBottom')}`]
                   ] as Array<[SigConfig['imgPos'], string]>
                 ).map(([k, label]) => (
-                  <span
+                  <button
+                    type="button"
                     key={k}
                     onClick={() => persist({ ...cfg, imgPos: k })}
+                    aria-pressed={cfg.imgPos === k}
                     style={chip(cfg.imgPos === k)}
                   >
                     {label}
-                  </span>
+                  </button>
                 ))}
-                <span
+                <button
+                  type="button"
                   onClick={() => persist({ ...cfg, imgBorder: !imageBorder })}
+                  aria-pressed={imageBorder}
                   style={chip(imageBorder)}
                 >
                   {imageBorder ? '✓' : '+'} {t('sigImgBorder')}
-                </span>
-                <span
+                </button>
+                <button
+                  type="button"
                   onClick={() => persist({ ...cfg, imgPadding: Math.max(0, imagePadding - 4) })}
+                  disabled={imagePadding === 0}
+                  aria-label={t('sigImgPaddingLess')}
                   className="cursor-pointer"
                   style={{
                     font: '600 var(--fs-xs) var(--mono)',
+                    background: 'transparent',
                     border: '1px solid var(--hairline)',
                     padding: '4px 7px',
                     color: imagePadding === 0 ? 'var(--hairline)' : 'var(--ink)'
                   }}
                 >
                   −
-                </span>
+                </button>
                 <span
                   style={{
                     font: '500 var(--fs-xs) var(--mono)',
@@ -390,30 +412,37 @@ export function SigSheet(): React.JSX.Element {
                 >
                   {t('sigImgPadding')} {imagePadding}px
                 </span>
-                <span
+                <button
+                  type="button"
                   onClick={() => persist({ ...cfg, imgPadding: Math.min(16, imagePadding + 4) })}
+                  disabled={imagePadding === 16}
+                  aria-label={t('sigImgPaddingMore')}
                   className="cursor-pointer"
                   style={{
                     font: '600 var(--fs-xs) var(--mono)',
+                    background: 'transparent',
                     border: '1px solid var(--hairline)',
                     padding: '4px 7px',
                     color: imagePadding === 16 ? 'var(--hairline)' : 'var(--ink)'
                   }}
                 >
                   +
-                </span>
-                <span
+                </button>
+                <button
+                  type="button"
                   onClick={() => toggle('img')}
+                  aria-label={t('sigRemoveBlock', { block: blockLabel('img') })}
                   className="ml-auto cursor-pointer"
                   style={{
                     font: '500 var(--fs-xs) var(--mono)',
                     color: 'var(--faint)',
+                    background: 'transparent',
                     border: '1px solid var(--hairline)',
                     padding: '2px 7px'
                   }}
                 >
                   ×
-                </span>
+                </button>
                 <div
                   className="flex basis-full flex-wrap items-center gap-2"
                   style={{
@@ -509,42 +538,53 @@ export function SigSheet(): React.JSX.Element {
                     }}
                   />
                 )}
-                <span
+                <button
+                  type="button"
                   onClick={() => move(k, -1)}
+                  disabled={i === 0}
+                  aria-label={t('sigMoveUp', { block: blockLabel(k) })}
                   className="cursor-pointer"
                   style={{
                     font: '500 var(--fs-xs) var(--mono)',
+                    background: 'transparent',
                     border: '1px solid var(--hairline)',
                     padding: '2px 7px',
                     color: i === 0 ? 'var(--hairline)' : 'var(--ink)'
                   }}
                 >
                   ↑
-                </span>
-                <span
+                </button>
+                <button
+                  type="button"
                   onClick={() => move(k, 1)}
+                  disabled={i === cfg.blocks.length - 1}
+                  aria-label={t('sigMoveDown', { block: blockLabel(k) })}
                   className="cursor-pointer"
                   style={{
                     font: '500 var(--fs-xs) var(--mono)',
+                    background: 'transparent',
                     border: '1px solid var(--hairline)',
                     padding: '2px 7px',
                     color: i === cfg.blocks.length - 1 ? 'var(--hairline)' : 'var(--ink)'
                   }}
                 >
                   ↓
-                </span>
-                <span
+                </button>
+                <button
+                  type="button"
                   onClick={() => toggle(k)}
+                  aria-label={t('sigRemoveBlock', { block: blockLabel(k) })}
                   className="cursor-pointer"
                   style={{
                     font: '500 var(--fs-xs) var(--mono)',
                     color: 'var(--faint)',
+                    background: 'transparent',
                     border: '1px solid var(--hairline)',
                     padding: '2px 7px'
                   }}
                 >
                   ×
-                </span>
+                </button>
               </div>
             ))}
           </div>

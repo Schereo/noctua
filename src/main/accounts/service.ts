@@ -12,13 +12,11 @@ import {
   type AccountRow
 } from '../auth/providers'
 import { deleteSecret, setSecret } from '../auth/secrets'
-import { getSetting } from '../db'
 import { defaultAiEnabledForNewAccounts } from '../org-defaults'
 import { isAuthFailure } from '../sync/envelope-mapper'
 import { syncEngine } from '../sync/engine'
 
 async function testImapLogin(
-  db: Database.Database,
   email: string,
   password: string,
   host: string,
@@ -35,19 +33,17 @@ async function testImapLogin(
     await client.logout()
   } catch (error) {
     if (isAuthFailure(error)) {
-      const en = getSetting('ui.language', db) === 'en'
       throw new UserError(
-        en
-          ? 'Sign-in failed — please check your password'
-          : 'Anmeldung fehlgeschlagen – bitte Passwort prüfen'
+        'Anmeldung fehlgeschlagen – bitte Passwort prüfen',
+        'Sign-in failed — please check your password'
       )
     }
     // Server unreachable, TLS trouble …: plain errors are hidden at the IPC
     // boundary, so pass the reason on explicitly
-    const reason = error instanceof Error ? error.message : String(error)
-    const en = getSetting('ui.language', db) === 'en'
+    const reason = (error instanceof Error ? error.message : String(error)).slice(0, 160)
     throw new UserError(
-      `${en ? 'Could not connect to the mail server' : 'Verbindung zum Mailserver fehlgeschlagen'}: ${reason.slice(0, 160)}`
+      `Verbindung zum Mailserver fehlgeschlagen: ${reason}`,
+      `Could not connect to the mail server: ${reason}`
     )
   }
 }
@@ -55,7 +51,7 @@ async function testImapLogin(
 export function getAccountRow(db: Database.Database, accountId: number): AccountRow {
   const row = db.prepare('SELECT * FROM accounts WHERE id = ?').get(accountId) as
     AccountRow | undefined
-  if (!row) throw new UserError('Konto nicht gefunden')
+  if (!row) throw new UserError('Konto nicht gefunden', 'Account not found')
   return row
 }
 
@@ -65,7 +61,7 @@ export function getAccountIdentity(
 ): { email: string; display_name: string | null } {
   const row = db.prepare('SELECT email, display_name FROM accounts WHERE id = ?').get(accountId) as
     { email: string; display_name: string | null } | undefined
-  if (!row) throw new UserError('Konto nicht gefunden')
+  if (!row) throw new UserError('Konto nicht gefunden', 'Account not found')
   return row
 }
 
@@ -134,7 +130,10 @@ function assertAccountNameAvailable(
     .get(accountName.trim(), exceptAccountId ?? null, exceptAccountId ?? null) as
     { id: number } | undefined
   if (conflict) {
-    throw new UserError(`Der Kontoname „${accountName.trim()}“ ist bereits verwendet`)
+    throw new UserError(
+      `Der Kontoname „${accountName.trim()}“ ist bereits verwendet`,
+      `The account name “${accountName.trim()}” is already in use`
+    )
   }
 }
 
@@ -196,10 +195,11 @@ export async function addPasswordAccount(
   const imapPort = input.imapPort ?? gmail?.imapPort ?? 993
   const smtpHost = input.smtpHost ?? gmail?.smtpHost
   const smtpPort = input.smtpPort ?? gmail?.smtpPort ?? 465
-  if (!imapHost || !smtpHost) throw new UserError('IMAP- oder SMTP-Host fehlt')
+  if (!imapHost || !smtpHost)
+    throw new UserError('IMAP- oder SMTP-Host fehlt', 'IMAP or SMTP host is missing')
 
   const password = input.password.replace(/\s+/g, '')
-  await testImapLogin(db, input.email, password, imapHost, imapPort)
+  await testImapLogin(input.email, password, imapHost, imapPort)
 
   const accountId = db.transaction(() => {
     const result = db
@@ -245,7 +245,10 @@ export async function addMicrosoftAccount(
     if (existing.credential_type !== 'oauth-ms') {
       await msForgetAccount(email).catch(() => {})
     }
-    throw new UserError(`${email} ist bereits als „${existing.account_name}“ verbunden`)
+    throw new UserError(
+      `${email} ist bereits als „${existing.account_name}“ verbunden`,
+      `${email} is already connected as “${existing.account_name}”`
+    )
   }
 
   const ms = PROVIDER_DEFAULTS.microsoft
@@ -287,7 +290,8 @@ export async function addGoogleAccount(
       forgetGoogleAccount(email)
     }
     throw new UserError(
-      `${email} ist bereits als „${existing.account_name}“ verbunden – trenne das Konto zuerst, um auf die Google-Anmeldung umzustellen`
+      `${email} ist bereits als „${existing.account_name}“ verbunden – trenne das Konto zuerst, um auf die Google-Anmeldung umzustellen`,
+      `${email} is already connected as “${existing.account_name}”. Disconnect it first to switch to Google sign-in`
     )
   }
 
@@ -376,11 +380,12 @@ export async function updateAccountPassword(
   const row = getAccountRow(db, accountId)
   if (row.credential_type !== 'password' && row.credential_type !== 'bridge') {
     throw new UserError(
-      'Dieses Konto meldet sich über den Browser an – bitte „Erneut anmelden“ verwenden'
+      'Dieses Konto meldet sich über den Browser an – bitte „Erneut anmelden“ verwenden',
+      'This account signs in through the browser. Please use “Sign in again”'
     )
   }
   const password = rawPassword.replace(/\s+/g, '')
-  await testImapLogin(db, row.email, password, row.imap_host, row.imap_port)
+  await testImapLogin(row.email, password, row.imap_host, row.imap_port)
   clearTlsPins(accountId)
   const key = accountSecretKey(accountId)
   setSecret(key, password, db)
@@ -394,7 +399,10 @@ export async function reauthorizeAccount(
 ): Promise<{ ok: true; email: string }> {
   const row = getAccountRow(db, accountId)
   if (row.credential_type !== 'oauth-google' && row.credential_type !== 'oauth-ms') {
-    throw new UserError('Dieses Konto nutzt ein Passwort – bitte „Passwort neu eingeben“ verwenden')
+    throw new UserError(
+      'Dieses Konto nutzt ein Passwort – bitte „Passwort neu eingeben“ verwenden',
+      'This account uses a password. Please use “Enter password again”'
+    )
   }
   const google = row.credential_type === 'oauth-google'
   const { email } = google ? await googleInteractiveLogin() : await msInteractiveLogin()
@@ -405,7 +413,8 @@ export async function reauthorizeAccount(
       else await msForgetAccount(email).catch(() => {})
     }
     throw new UserError(
-      `Angemeldet als ${email}, erwartet war ${row.email} — bitte mit dem richtigen Konto anmelden`
+      `Angemeldet als ${email}, erwartet war ${row.email} — bitte mit dem richtigen Konto anmelden`,
+      `Signed in as ${email}, but ${row.email} was expected. Please sign in with the right account`
     )
   }
   await restartSyncer(row, accountSecretKey(accountId))
