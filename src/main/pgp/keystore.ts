@@ -145,6 +145,20 @@ export async function generateOwnKey(
 }
 
 /**
+ * Parses a key the user pasted or picked. openpgp's parse errors are plain
+ * Errors, which the IPC layer now hides; wrap them so the reason
+ * ("Misformed armored text") still reaches the user.
+ */
+async function readUserKey<T>(read: () => Promise<T>): Promise<T> {
+  try {
+    return await read()
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    throw new UserError(`Kein gültiger OpenPGP-Schlüssel: ${reason.slice(0, 160)}`)
+  }
+}
+
+/**
  * Imports an existing private key (armored). An encrypted key needs its
  * passphrase once; it is then re-locked with a fresh vault passphrase.
  * Expired keys are accepted on purpose: they still decrypt old mail, and the
@@ -154,7 +168,7 @@ export async function importOwnKey(
   db: Database.Database,
   input: { accountId: number | null; armored: string; passphrase?: string }
 ): Promise<OwnKeyInfo> {
-  let key = await openpgp.readPrivateKey({ armoredKey: input.armored })
+  let key = await readUserKey(() => openpgp.readPrivateKey({ armoredKey: input.armored }))
   if (!key.isDecrypted()) {
     if (!input.passphrase) throw new UserError('Dieser Schlüssel ist mit einem Passwort geschützt')
     try {
@@ -534,7 +548,7 @@ export function listPeerKeys(db: Database.Database): PeerKeyInfo[] {
 
 /** Manual import of someone's public key (armored); one row per user-ID address. */
 export async function importPeerKey(db: Database.Database, armored: string): Promise<string[]> {
-  const key = await openpgp.readKey({ armoredKey: armored })
+  const key = await readUserKey(() => openpgp.readKey({ armoredKey: armored }))
   if (key.isPrivate())
     throw new UserError('Das ist ein privater Schlüssel – bitte nur den öffentlichen')
   const stored: string[] = []

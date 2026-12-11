@@ -42,7 +42,13 @@ async function testImapLogin(
           : 'Anmeldung fehlgeschlagen – bitte Passwort prüfen'
       )
     }
-    throw error
+    // Server unreachable, TLS trouble …: plain errors are hidden at the IPC
+    // boundary, so pass the reason on explicitly
+    const reason = error instanceof Error ? error.message : String(error)
+    const en = getSetting('ui.language', db) === 'en'
+    throw new UserError(
+      `${en ? 'Could not connect to the mail server' : 'Verbindung zum Mailserver fehlgeschlagen'}: ${reason.slice(0, 160)}`
+    )
   }
 }
 
