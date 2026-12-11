@@ -10,6 +10,8 @@ import {
 } from '@main/calendar/service'
 import { flushItipQueue } from '@main/calendar/organizer'
 import { setItipMailer, type ItipMail } from '@main/calendar/mailer'
+import { setSetting } from '@main/db'
+import { validateItip } from '../helpers/ics-validate'
 import { closeTestDb, createTestDb, seedAccount } from '../helpers/db'
 
 let db: Database.Database
@@ -217,5 +219,210 @@ describe('Organisator-Einladungen ohne Server-Scheduling', () => {
     expect(db.prepare('SELECT count(*) c FROM cal_itip_queue').get()).toEqual({ c: 1 })
     setItipMailer((account, m) => sent.push({ account, mail: m }))
     expect(flushItipQueue(db, calAccount)).toBe(1)
+  })
+})
+
+describe('updates for changes guests can see', () => {
+  const created = (over: Partial<CalendarEventInput> = {}): number => {
+    const { objectId } = createEvent(input(over))
+    clearOps()
+    flushItipQueue(db, calAccount)
+    sent.length = 0
+    return objectId
+  }
+  const flush = (): void => {
+    clearOps()
+    flushItipQueue(db, calAccount)
+  }
+  const accept = (objectId: number, email: string): void => {
+    const row = db.prepare('SELECT ics FROM cal_objects WHERE id = ?').get(objectId) as {
+      ics: string
+    }
+    const root = new ICAL.Component(ICAL.parse(row.ics))
+    for (const p of root.getFirstSubcomponent('vevent')!.getAllProperties('attendee')) {
+      if (String(p.getFirstValue()).endsWith(email)) p.setParameter('partstat', 'ACCEPTED')
+    }
+    db.prepare('UPDATE cal_objects SET ics = ? WHERE id = ?').run(root.toString(), objectId)
+  }
+  const partstats = (ics: string): string[] =>
+    ev(ics)
+      .getAllProperties('attendee')
+      .map((p) => String(p.getParameter('partstat')))
+
+  it('asks by default: a new title or note is saved without a mail unless the editor says send', () => {
+    const id = created()
+    updateEvent(id, 'all', null, { summary: 'Planung Q3' })
+    flush()
+    expect(sent).toHaveLength(0)
+    updateEvent(id, 'all', null, { description: 'Agenda folgt' }, db, undefined, {
+      notifyAttendees: true
+    })
+    flush()
+    expect(sent).toHaveLength(1)
+  })
+
+  it('sends title, notes and place to every guest and keeps their answers', () => {
+    const id = created()
+    accept(id, 'bob@partner.example.net')
+    updateEvent(
+      id,
+      'all',
+      null,
+      { summary: 'Planung Q3', description: 'Agenda folgt' },
+      db,
+      undefined,
+      { notifyAttendees: true }
+    )
+    flush()
+    expect(sent).toHaveLength(1)
+    const { mail } = sent[0]
+    expect(mail.method).toBe('REQUEST')
+    expect(mail.to.sort()).toEqual(['bob@partner.example.net', 'carla@partner.example.net'])
+    expect(mail.subject).toBe('Aktualisierte Einladung: Planung Q3')
+    expect(mail.text).toContain('Planung') // the previous title
+    expect(mail.html).toContain('Planung Q3')
+    // Same SEQUENCE, newer DTSTAMP: an update that does not reschedule (RFC 5546 §2.1.4)
+    expect(ev(mail.ics).getFirstPropertyValue('sequence')).toBe(0)
+    expect(partstats(mail.ics)).toContain('ACCEPTED')
+    expect(validateItip(mail.ics, { method: 'REQUEST', from: 'me@mail.example.com' })).toEqual([])
+  })
+
+  it('sends automatically when the setting says so, and never with notifyAttendees=false', () => {
+    setSetting('calendar.guestUpdates', 'auto')
+    const id = created()
+    updateEvent(id, 'all', null, { location: 'Café' })
+    flush()
+    expect(sent).toHaveLength(1)
+    expect(sent[0].mail.text).toContain('Büro')
+    sent.length = 0
+    updateEvent(id, 'all', null, { summary: 'Still' }, db, undefined, { notifyAttendees: false })
+    flush()
+    expect(sent).toHaveLength(0)
+  })
+
+  it('always sends a new time, resets the answers and asks again', () => {
+    const id = created()
+    accept(id, 'bob@partner.example.net')
+    updateEvent(id, 'all', null, {
+      time: {
+        allDay: false,
+        start: '2099-03-24T09:00:00',
+        end: '2099-03-24T10:00:00',
+        tzid: 'Europe/Berlin'
+      }
+    })
+    flush()
+    expect(sent).toHaveLength(1)
+    expect(ev(sent[0].mail.ics).getFirstPropertyValue('sequence')).toBe(1)
+    expect(partstats(sent[0].mail.ics)).toEqual(['NEEDS-ACTION', 'NEEDS-ACTION'])
+    expect(sent[0].mail.text).toMatch(/23\. März 2099/) // the previous date
+  })
+
+  it('invites an added guest only, when nothing else is sent', () => {
+    const id = created()
+    updateEvent(id, 'all', null, {
+      summary: 'Planung Q3',
+      attendees: [
+        attendee('bob@partner.example.net'),
+        attendee('carla@partner.example.net'),
+        attendee('dora@partner.example.net')
+      ]
+    })
+    flush()
+    expect(sent).toHaveLength(1)
+    expect(sent[0].mail.to).toEqual(['dora@partner.example.net'])
+    expect(sent[0].mail.subject).toBe('Einladung: Planung Q3')
+  })
+
+  it('a moved event with a new guest: invitation to the new one, update to the others', () => {
+    const id = created()
+    updateEvent(id, 'all', null, {
+      time: {
+        allDay: false,
+        start: '2099-03-24T09:00:00',
+        end: '2099-03-24T10:00:00',
+        tzid: 'Europe/Berlin'
+      },
+      attendees: [
+        attendee('bob@partner.example.net'),
+        attendee('carla@partner.example.net'),
+        attendee('dora@partner.example.net')
+      ]
+    })
+    flush()
+    expect(sent).toHaveLength(2)
+    const invite = sent.find((s) => s.mail.subject.startsWith('Einladung'))!
+    const update = sent.find((s) => s.mail.subject.startsWith('Aktualisierte Einladung'))!
+    expect(invite.mail.to).toEqual(['dora@partner.example.net'])
+    expect(update.mail.to.sort()).toEqual(['bob@partner.example.net', 'carla@partner.example.net'])
+    expect(invite.mail.ics).toBe(update.mail.ics)
+  })
+
+  it('carries the personal message in the mail and as COMMENT, not in the stored event', () => {
+    createEvent(input(), db, undefined, { message: '  Bitte pünktlich.  ' })
+    flush()
+    expect(sent[0].mail.text).toContain('Bitte pünktlich.')
+    expect(sent[0].mail.html).toContain('Bitte pünktlich.')
+    expect(ev(sent[0].mail.ics).getFirstPropertyValue('comment')).toBe('Bitte pünktlich.')
+    const stored = db.prepare('SELECT ics FROM cal_objects').get() as { ics: string }
+    expect(stored.ics).not.toContain('pünktlich')
+  })
+
+  it('carries the message of a cancellation', () => {
+    const id = created()
+    deleteEvent(id, 'all', null, db, undefined, { message: 'Leider krank.' })
+    db.prepare('DELETE FROM cal_pending_ops').run()
+    flushItipQueue(db, calAccount)
+    expect(sent).toHaveLength(1)
+    expect(sent[0].mail.subject).toBe('Termin abgesagt: Planung')
+    expect(sent[0].mail.text).toContain('Leider krank.')
+    expect(ev(sent[0].mail.ics).getFirstPropertyValue('comment')).toBe('Leider krank.')
+    expect(
+      validateItip(sent[0].mail.ics, { method: 'CANCEL', from: 'me@mail.example.com' })
+    ).toEqual([])
+  })
+
+  it('a moved single occurrence asks its guests again', () => {
+    const id = created({ rrule: 'FREQ=WEEKLY;COUNT=4' })
+    accept(id, 'bob@partner.example.net')
+    updateEvent(id, 'this', '2099-03-30T07:00:00Z', {
+      time: {
+        allDay: false,
+        start: '2099-03-30T11:00:00',
+        end: '2099-03-30T12:00:00',
+        tzid: 'Europe/Berlin'
+      }
+    })
+    flush()
+    expect(sent).toHaveLength(1)
+    const root = new ICAL.Component(ICAL.parse(sent[0].mail.ics))
+    const moved = root.getAllSubcomponents('vevent').find((e) => e.hasProperty('recurrence-id'))!
+    const answers = moved.getAllProperties('attendee').map((p) => p.getParameter('partstat'))
+    expect(answers.filter((p) => p === 'NEEDS-ACTION')).toHaveLength(2)
+  })
+})
+
+describe('who sends invitations', () => {
+  it('Noctua sends although the server could, and tells the server not to', () => {
+    db.prepare(`UPDATE cal_accounts SET auto_schedule = 1, itip_sender = 'noctua'`).run()
+    createEvent(input())
+    const stored = db.prepare('SELECT ics FROM cal_objects').get() as { ics: string }
+    const agents = ev(stored.ics)
+      .getAllProperties('attendee')
+      .map((p) => p.getParameter('schedule-agent'))
+    expect(agents.filter((a) => a === 'CLIENT')).toHaveLength(2)
+    clearOps()
+    expect(flushItipQueue(db, calAccount)).toBe(1)
+    // An instruction to our server, not something guests should receive
+    expect(sent[0].mail.ics).not.toMatch(/SCHEDULE-AGENT/i)
+  })
+
+  it('the server sends when it can and nothing else was chosen', () => {
+    db.prepare(`UPDATE cal_accounts SET auto_schedule = 1, itip_sender = 'server'`).run()
+    createEvent(input())
+    const stored = db.prepare('SELECT ics FROM cal_objects').get() as { ics: string }
+    expect(stored.ics).not.toMatch(/SCHEDULE-AGENT/i)
+    clearOps()
+    expect(flushItipQueue(db, calAccount)).toBe(0)
   })
 })

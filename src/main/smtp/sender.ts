@@ -32,6 +32,12 @@ export interface OutgoingMail {
   subject: string
   textBody: string
   htmlBody?: string
+  /**
+   * Complete HTML document that is sent as it is: not wrapped and without the
+   * account signature, in text or HTML. For mails Noctua writes itself
+   * (invitations), whose text names the sender already.
+   */
+  htmlDocument?: string
   replyToMessageId?: number
   /** iMIP: calendar part (multipart/alternative with text/calendar; method=…, RFC 6047) */
   icalEvent?: { method: string; content: string }
@@ -344,66 +350,69 @@ export async function sendMail(db: Database.Database, mail: OutgoingMail): Promi
       content: Buffer.from(a.contentBase64, 'base64')
     }))
     let plainText = mail.textBody
-    try {
-      const raw = getSetting(`sig.${mail.accountId}`, db)
-      const sig = raw ? (JSON.parse(raw) as StoredSignature) : null
-      const plainSignature = sig ? signatureText(sig) : (account.signature?.trim() ?? '')
-      plainText = appendSignatureText(mail.textBody, plainSignature)
-      const bodyText =
-        plainSignature && plainText.trimEnd().endsWith(plainSignature)
-          ? plainText.trimEnd().slice(0, -plainSignature.length).trimEnd()
-          : plainText
-      const bodyHtml = mail.htmlBody?.trim()
-        ? safeBodyHtml(mail.htmlBody)
-        : `<div style="white-space:pre-wrap">${escapeHtml(bodyText)}</div>`
+    if (mail.htmlDocument) html = mail.htmlDocument
+    else
+      try {
+        const raw = getSetting(`sig.${mail.accountId}`, db)
+        const sig = raw ? (JSON.parse(raw) as StoredSignature) : null
+        const plainSignature = sig ? signatureText(sig) : (account.signature?.trim() ?? '')
+        plainText = appendSignatureText(mail.textBody, plainSignature)
+        const bodyText =
+          plainSignature && plainText.trimEnd().endsWith(plainSignature)
+            ? plainText.trimEnd().slice(0, -plainSignature.length).trimEnd()
+            : plainText
+        const bodyHtml = mail.htmlBody?.trim()
+          ? safeBodyHtml(mail.htmlBody)
+          : `<div style="white-space:pre-wrap">${escapeHtml(bodyText)}</div>`
 
-      let imageHtml = ''
-      let layout: ReturnType<typeof fitSignatureImage> | null = null
-      if (sig?.img && sig.imgData?.startsWith('data:image/')) {
-        const [, b64] = sig.imgData.split(',')
-        const radius = sig.imgShape === 'circle' ? '50%' : sig.imgShape === 'rounded' ? '10px' : '0'
-        layout = fitSignatureImage(sig.imgWidth, sig.imgHeight, sig.imgShape, sig.imgPadding)
-        const source = Buffer.from(b64, 'base64')
-        const background = signatureImageBackground(sig.imgBackground)
-        attachments = [
-          {
-            cid: 'noctua-sig',
-            filename: 'signatur.png',
-            content: await renderSignatureImage(source, layout, sig.imgShape, background)
-          }
-        ]
-        const border = sig.imgBorder === false ? 'none' : '1px solid #17150f'
-        imageHtml = `<img src="cid:noctua-sig" width="${layout.width}" height="${layout.height}" style="display:block!important;box-sizing:border-box!important;width:${layout.width}px!important;height:${layout.height}px!important;max-width:${layout.width}px!important;max-height:${layout.height}px!important;padding:0!important;border:${border};border-radius:${radius};object-fit:contain;background:transparent!important" alt="">`
-      }
-
-      const blocks = sig
-        ? signatureBlocksHtml(sig)
-        : plainSignature
-          ? `<div style="white-space:pre-wrap">${escapeHtml(plainSignature)}</div>`
-          : ''
-      let signatureHtml = ''
-      if (blocks || imageHtml) {
-        if (!imageHtml) signatureHtml = `<div style="margin-top:14px">${blocks}</div>`
-        else if (sig?.imgPos === 'top') {
-          signatureHtml = `<div style="margin-top:14px">${imageHtml}<div style="margin-top:10px">${blocks}</div></div>`
-        } else if (sig?.imgPos === 'bottom') {
-          signatureHtml = `<div style="margin-top:14px">${blocks}<div style="margin-top:10px">${imageHtml}</div></div>`
-        } else {
-          signatureHtml = `<table role="presentation" cellspacing="0" cellpadding="0" style="margin-top:14px;border-collapse:collapse"><tr><td width="${layout?.width ?? 180}" valign="top" style="width:${layout?.width ?? 180}px;max-width:${layout?.width ?? 180}px;padding-right:14px">${imageHtml}</td><td valign="top">${blocks}</td></tr></table>`
+        let imageHtml = ''
+        let layout: ReturnType<typeof fitSignatureImage> | null = null
+        if (sig?.img && sig.imgData?.startsWith('data:image/')) {
+          const [, b64] = sig.imgData.split(',')
+          const radius =
+            sig.imgShape === 'circle' ? '50%' : sig.imgShape === 'rounded' ? '10px' : '0'
+          layout = fitSignatureImage(sig.imgWidth, sig.imgHeight, sig.imgShape, sig.imgPadding)
+          const source = Buffer.from(b64, 'base64')
+          const background = signatureImageBackground(sig.imgBackground)
+          attachments = [
+            {
+              cid: 'noctua-sig',
+              filename: 'signatur.png',
+              content: await renderSignatureImage(source, layout, sig.imgShape, background)
+            }
+          ]
+          const border = sig.imgBorder === false ? 'none' : '1px solid #17150f'
+          imageHtml = `<img src="cid:noctua-sig" width="${layout.width}" height="${layout.height}" style="display:block!important;box-sizing:border-box!important;width:${layout.width}px!important;height:${layout.height}px!important;max-width:${layout.width}px!important;max-height:${layout.height}px!important;padding:0!important;border:${border};border-radius:${radius};object-fit:contain;background:transparent!important" alt="">`
         }
+
+        const blocks = sig
+          ? signatureBlocksHtml(sig)
+          : plainSignature
+            ? `<div style="white-space:pre-wrap">${escapeHtml(plainSignature)}</div>`
+            : ''
+        let signatureHtml = ''
+        if (blocks || imageHtml) {
+          if (!imageHtml) signatureHtml = `<div style="margin-top:14px">${blocks}</div>`
+          else if (sig?.imgPos === 'top') {
+            signatureHtml = `<div style="margin-top:14px">${imageHtml}<div style="margin-top:10px">${blocks}</div></div>`
+          } else if (sig?.imgPos === 'bottom') {
+            signatureHtml = `<div style="margin-top:14px">${blocks}<div style="margin-top:10px">${imageHtml}</div></div>`
+          } else {
+            signatureHtml = `<table role="presentation" cellspacing="0" cellpadding="0" style="margin-top:14px;border-collapse:collapse"><tr><td width="${layout?.width ?? 180}" valign="top" style="width:${layout?.width ?? 180}px;max-width:${layout?.width ?? 180}px;padding-right:14px">${imageHtml}</td><td valign="top">${blocks}</td></tr></table>`
+          }
+        }
+        if (mail.htmlBody?.trim() || signatureHtml || imageHtml) {
+          html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#17150f">${bodyHtml}${signatureHtml}</div>`
+        }
+      } catch (error) {
+        console.warn(
+          '[smtp] HTML-Signatur/Body konnte nicht gebaut werden, Fallback auf Reintext:',
+          error instanceof Error ? error.message : error
+        )
+        html = undefined
+        attachments = undefined
+        plainText = appendSignatureText(mail.textBody, account.signature?.trim() ?? '')
       }
-      if (mail.htmlBody?.trim() || signatureHtml || imageHtml) {
-        html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#17150f">${bodyHtml}${signatureHtml}</div>`
-      }
-    } catch (error) {
-      console.warn(
-        '[smtp] HTML-Signatur/Body konnte nicht gebaut werden, Fallback auf Reintext:',
-        error instanceof Error ? error.message : error
-      )
-      html = undefined
-      attachments = undefined
-      plainText = appendSignatureText(mail.textBody, account.signature?.trim() ?? '')
-    }
 
     const domain = account.email.split('@')[1] || 'noctua.local'
     const message: Mail.Options & { messageId: string; date: Date } = {

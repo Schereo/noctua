@@ -39,7 +39,7 @@ import {
 import {
   dropQueuedItip,
   planUpdate,
-  queueForCreate,
+  planCreate,
   queueForDelete,
   withDefaultOrganizer,
   withDefaultOrganizerPatch,
@@ -428,9 +428,9 @@ export function createEvent(
   const { ics, uid } = createEventIcs(fields, ctx)
   let objectId = 0
   db.transaction(() => {
-    objectId = enqueueCreate(db, cal, uid, ics)
-    // Without server scheduling: the invitation goes out by mail after a successful PUT
-    if (account) queueForCreate(db, account, uid, ics, scheduling, ctx?.now)
+    // When Noctua sends: the invitation goes out by mail after a successful PUT
+    const stored = account ? planCreate(db, account, uid, ics, scheduling, ctx?.now) : ics
+    objectId = enqueueCreate(db, cal, uid, stored)
   })()
   afterWrite(cal)
   return { objectId }
@@ -473,8 +473,10 @@ export function updateEvent(
       : { ics: result.ics }
     enqueueUpdate(db, obj, cal, plan.ics)
     if (result.created) {
-      createdObjectId = enqueueCreate(db, cal, result.created.uid, result.created.ics)
-      if (account) queueForCreate(db, account, result.created.uid, result.created.ics, scheduling)
+      const stored = account
+        ? planCreate(db, account, result.created.uid, result.created.ics, scheduling, ctx?.now)
+        : result.created.ics
+      createdObjectId = enqueueCreate(db, cal, result.created.uid, stored)
     }
   })()
   afterWrite(cal)

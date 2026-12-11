@@ -411,6 +411,7 @@ app
             cc: [],
             subject: mail.subject,
             textBody: mail.text,
+            ...(mail.html ? { htmlDocument: mail.html } : {}),
             icalEvent: { method: mail.method, content: mail.ics }
           },
           { immediate: true }

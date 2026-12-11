@@ -14,6 +14,8 @@ export interface OutboxPayload {
   subject: string
   textBody: string
   htmlBody?: string
+  /** Complete HTML document sent as it is: not wrapped, no signature (invitation mails) */
+  htmlDocument?: string
   replyToMessageId?: number
   /** Calendar invitation/response (iMIP, RFC 6047): sent as a text/calendar alternative. */
   icalEvent?: { method: string; content: string }

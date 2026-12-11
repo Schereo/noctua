@@ -26,7 +26,9 @@ import {
   type ItipMessage,
   type Partstat
 } from './itip'
-import { itipSubject, replyBody, sendItipMail, type MailLang } from './mailer'
+import { renderInviteMail, type MailLang } from './invite-mail'
+import { mailWhen } from './invite-mail-model'
+import { sendItipMail } from './mailer'
 import {
   getCalAccount,
   getCalendar,
@@ -578,16 +580,33 @@ export function respondToInvitation(
     comment,
     now: ctx.now
   })
+  const rendered = renderInviteMail(
+    {
+      kind: 'reply',
+      event: {
+        title: row.summary,
+        when: mailWhen(l, {
+          startUtc: row.start_utc,
+          endUtc: row.end_utc,
+          allDay: row.all_day === 1,
+          tzid: row.tzid
+        }),
+        location: null,
+        link: null,
+        repeats: null
+      },
+      attendee: { name, email: myAddress },
+      partstat: partstat as Partstat,
+      comment: comment?.trim() || null
+    },
+    l
+  )
   sendItipMail(db, msg.account_id, {
     uid: row.uid,
     to: [organizer],
-    subject: itipSubject(l, partstat as Partstat, row.summary),
-    text: replyBody(l, {
-      who: name ?? myAddress,
-      partstat: partstat as Partstat,
-      summary: row.summary,
-      comment
-    }),
+    subject: rendered.subject,
+    text: rendered.text,
+    html: rendered.html,
     method: 'REPLY',
     ics
   })

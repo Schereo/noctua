@@ -154,6 +154,7 @@ async function wire(): Promise<{ root: Part; headers: Record<string, string>; ma
     cc: [],
     subject: mail.subject,
     textBody: mail.text,
+    ...(mail.html ? { htmlDocument: mail.html } : {}),
     icalEvent: { method: mail.method, content: mail.ics }
   })
   const options = transportSendMail.mock.calls[0][0] as Mail.Options
@@ -168,7 +169,7 @@ describe('invitation mail on the wire', () => {
     const { root } = await wire()
     expect(shape(root)).toEqual([
       'multipart/mixed',
-      [['multipart/alternative', ['text/plain', 'text/calendar']], 'application/ics']
+      [['multipart/alternative', ['text/plain', 'text/html', 'text/calendar']], 'application/ics']
     ])
     const attachment = root.children[1]
     expect(attachment.headers['content-disposition']).toMatch(
@@ -178,7 +179,7 @@ describe('invitation mail on the wire', () => {
 
   it('declares the method and UTF-8, and transports the iCalendar text unchanged', async () => {
     const { root, mail } = await wire()
-    const calendar = root.children[0].children[1]
+    const calendar = root.children[0].children[2]
     expect(calendar.params.method).toBe('REQUEST')
     expect(calendar.params.charset?.toLowerCase()).toBe('utf-8')
     const decoded = calendar.body.toString('utf8')
@@ -196,7 +197,16 @@ describe('invitation mail on the wire', () => {
     expect(transportSendMail).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps the calendar part an alternative when the account has a signature', async () => {
+  it('sends the designed HTML as a complete document, with nothing loaded from outside', async () => {
+    const { root, mail } = await wire()
+    const html = root.children[0].children[1].body.toString('utf8')
+    expect(html).toMatch(/^<!DOCTYPE html>/i)
+    expect(html).toContain('Größenplanung „Q3“')
+    expect(html).not.toMatch(/<script|<img|<link|src=|url\(/i)
+    expect(mail.text).toContain('Größenplanung „Q3“')
+  })
+
+  it('keeps the mail as designed when the account has a signature', async () => {
     setSetting(
       `sig.${mailAccount}`,
       JSON.stringify({ blocks: ['name'], values: { name: 'Lena' }, img: false })
@@ -206,5 +216,9 @@ describe('invitation mail on the wire', () => {
       'multipart/mixed',
       [['multipart/alternative', ['text/plain', 'text/html', 'text/calendar']], 'application/ics']
     ])
+    // The invitation names the organizer itself; the signature is for letters
+    const [text, html] = root.children[0].children
+    expect(text.body.toString('utf8')).not.toContain('Lena')
+    expect(html.body.toString('utf8')).not.toContain('Lena')
   })
 })
