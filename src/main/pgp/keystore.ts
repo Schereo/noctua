@@ -1,5 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import type Database from 'better-sqlite3-multiple-ciphers'
+import { UserError } from '@shared/errors'
 import * as openpgp from 'openpgp'
 import { deleteSecret, getSecret, setSecret } from '../auth/secrets'
 import { getSetting } from '../db'
@@ -144,6 +145,20 @@ export async function generateOwnKey(
 }
 
 /**
+ * Parses a key the user pasted or picked. openpgp's parse errors are plain
+ * Errors, which the IPC layer now hides; wrap them so the reason
+ * ("Misformed armored text") still reaches the user.
+ */
+async function readUserKey<T>(read: () => Promise<T>): Promise<T> {
+  try {
+    return await read()
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    throw new UserError(`Kein gültiger OpenPGP-Schlüssel: ${reason.slice(0, 160)}`)
+  }
+}
+
+/**
  * Imports an existing private key (armored). An encrypted key needs its
  * passphrase once; it is then re-locked with a fresh vault passphrase.
  * Expired keys are accepted on purpose: they still decrypt old mail, and the
@@ -153,16 +168,16 @@ export async function importOwnKey(
   db: Database.Database,
   input: { accountId: number | null; armored: string; passphrase?: string }
 ): Promise<OwnKeyInfo> {
-  let key = await openpgp.readPrivateKey({ armoredKey: input.armored })
+  let key = await readUserKey(() => openpgp.readPrivateKey({ armoredKey: input.armored }))
   if (!key.isDecrypted()) {
-    if (!input.passphrase) throw new Error('Dieser Schlüssel ist mit einem Passwort geschützt')
+    if (!input.passphrase) throw new UserError('Dieser Schlüssel ist mit einem Passwort geschützt')
     try {
       key = await openpgp.decryptKey({ privateKey: key, passphrase: input.passphrase })
     } catch {
-      throw new Error('Das Passwort passt nicht zu diesem Schlüssel')
+      throw new UserError('Das Passwort passt nicht zu diesem Schlüssel')
     }
   }
-  if (await key.isRevoked()) throw new Error('Dieser Schlüssel wurde widerrufen')
+  if (await key.isRevoked()) throw new UserError('Dieser Schlüssel wurde widerrufen')
   const passphrase = randomBytes(32).toString('base64url')
   const locked = await openpgp.encryptKey({ privateKey: key, passphrase })
   return storeOwnKey(db, input.accountId, locked.armor(), passphrase, 'imported')
@@ -342,7 +357,7 @@ export async function extendOwnKey(
   fingerprint: string
 ): Promise<OwnKeyInfo> {
   const key = await unlockOwnKey(db, fingerprint)
-  if (!key) throw new Error('Schlüssel nicht gefunden')
+  if (!key) throw new UserError('Schlüssel nicht gefunden')
   const row = db
     .prepare('SELECT account_id FROM pgp_own_keys WHERE fingerprint = ?')
     .get(fingerprint) as { account_id: number | null }
@@ -375,7 +390,7 @@ export async function addPostQuantumSubkey(
   fingerprint: string
 ): Promise<OwnKeyInfo> {
   const key = await unlockOwnKey(db, fingerprint)
-  if (!key) throw new Error('Schlüssel nicht gefunden')
+  if (!key) throw new UserError('Schlüssel nicht gefunden')
   if (await hasPostQuantumSubkey(key)) return getOwnKey(db, fingerprint)!
   const row = db
     .prepare('SELECT account_id FROM pgp_own_keys WHERE fingerprint = ?')
@@ -395,7 +410,7 @@ export async function exportOwnKeyBackup(
   fingerprint: string
 ): Promise<{ armored: string; recoveryCode: string }> {
   const key = await unlockOwnKey(db, fingerprint)
-  if (!key) throw new Error('Schlüssel nicht gefunden')
+  if (!key) throw new UserError('Schlüssel nicht gefunden')
   const digits = Array.from({ length: 36 }, () => String(randomInt(0, 10))).join('')
   const recoveryCode = digits.match(/.{4}/g)!.join('-')
   const locked = await openpgp.encryptKey({ privateKey: key, passphrase: recoveryCode })
@@ -533,15 +548,15 @@ export function listPeerKeys(db: Database.Database): PeerKeyInfo[] {
 
 /** Manual import of someone's public key (armored); one row per user-ID address. */
 export async function importPeerKey(db: Database.Database, armored: string): Promise<string[]> {
-  const key = await openpgp.readKey({ armoredKey: armored })
+  const key = await readUserKey(() => openpgp.readKey({ armoredKey: armored }))
   if (key.isPrivate())
-    throw new Error('Das ist ein privater Schlüssel – bitte nur den öffentlichen')
+    throw new UserError('Das ist ein privater Schlüssel – bitte nur den öffentlichen')
   const stored: string[] = []
   for (const address of keyAddresses(key)) {
     const fingerprint = await upsertPeerKey(db, { address, key, source: 'manual' })
     if (fingerprint) stored.push(address)
   }
-  if (stored.length === 0) throw new Error('Der Schlüssel enthält keine gültige E-Mail-Adresse')
+  if (stored.length === 0) throw new UserError('Der Schlüssel enthält keine gültige E-Mail-Adresse')
   return stored
 }
 

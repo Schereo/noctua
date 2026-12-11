@@ -1,3 +1,5 @@
+import { UserError } from './errors'
+
 /**
  * Allowlist of setting and secret keys the renderer may reach via
  * settings:get/settings:set/secrets:*. Everything else is strictly
@@ -172,7 +174,7 @@ export function isRendererSecretKey(key: string): boolean {
 }
 
 /** Rejected key — the IPC layer returns only this short message. */
-export class ForbiddenKeyError extends Error {
+export class ForbiddenKeyError extends UserError {
   constructor(kind: 'setting' | 'secret') {
     super(
       `Zugriff auf diesen ${kind === 'setting' ? 'Einstellungs' : 'Secret'}-Schlüssel ist nicht erlaubt`

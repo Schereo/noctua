@@ -15,10 +15,10 @@ import {
   buildEncryptedMail,
   EncryptionUnavailableError,
   outgoingSecurity,
+  parseSecureMail,
   planEncryption
-} from '@main/pgp/outgoing'
+} from '@main/mail-security'
 import { parseAutocryptHeader } from '@main/pgp/mime'
-import { parseSecureMail } from '@main/pgp/process'
 import { buildNetworkConnections } from '@main/network-connections'
 import { closeTestDb, createTestDb, seedAccount } from '../helpers/db'
 
@@ -236,7 +236,7 @@ describe('Deciding whether to encrypt', () => {
     setSetting('pgp.encryptDefault', '0')
     setSetting('pgp.autocrypt', '0')
     const plain = await outgoingSecurity(db, { accountId, to: ['anna@example.org'], cc: [] }, ME)
-    expect(plain).toEqual({ autocrypt: null, encryption: null, smime: null })
+    expect(plain).toEqual({ autocrypt: null, encryption: null, smime: null, smimeSigner: null })
     expect(listOwnKeys(db)).toHaveLength(0)
 
     setSetting('pgp.autocrypt', '1')

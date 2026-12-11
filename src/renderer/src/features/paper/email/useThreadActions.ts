@@ -4,6 +4,7 @@ import type { MessageDetail, ThreadListItem } from '@shared/types'
 import { invoke } from '@renderer/lib/ipc'
 import { removeDraft } from '@renderer/features/paper/draft-autosave'
 import { ARCHIVE_UNDO_WINDOW_MS, usePaper } from '@renderer/stores/paper'
+import { useComposer } from '@renderer/stores/composer'
 import { toast } from '@renderer/stores/toast'
 import { useT } from '@renderer/lib/i18n'
 import { useUiStore } from '@renderer/stores/ui'
@@ -50,7 +51,7 @@ export function useThreadActions({
   const t = useT()
   const queryClient = useQueryClient()
   const setSelThreadKey = usePaper((s) => s.setSelThreadKey)
-  const resetComp = usePaper((s) => s.resetComp)
+  const resetComp = useComposer((s) => s.resetComp)
   const toastNow = usePaper((s) => s.toastNow)
   const pendingMailAction = usePaper((s) => s.pendingMailAction)
   const consumeMailAction = usePaper((s) => s.consumeMailAction)
@@ -130,7 +131,7 @@ export function useThreadActions({
         action
       )
       setSelThreadKey(next && next.threadKey !== threadKey ? next.threadKey : null)
-      if (usePaper.getState().comp.threadKey === threadKey) resetComp()
+      if (useComposer.getState().comp.threadKey === threadKey) resetComp()
       // The action toast lives exactly as long as the undo window of stageArchive
       archiveToastRef.current = toast.action(
         t(action === 'delete' ? 'toastDeleted' : 'toastFiled'),
@@ -222,7 +223,7 @@ export function useThreadActions({
         void queryClient.invalidateQueries({ queryKey: ['mboxCounts'] })
       })
       setSelThreadKey(next && next.threadKey !== threadKey ? next.threadKey : null)
-      if (usePaper.getState().comp.threadKey === threadKey) {
+      if (useComposer.getState().comp.threadKey === threadKey) {
         removeDraft(threadKey)
         resetComp()
       }
@@ -243,7 +244,7 @@ export function useThreadActions({
 
   const handleMailAction = useCallback(
     (action: string): void => {
-      const c = usePaper.getState().comp
+      const c = useComposer.getState().comp
       if (action === 'dictate') {
         if (c.mode === 'listening') finishListening()
         else startDictation()
