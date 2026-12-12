@@ -269,7 +269,7 @@ async function seedMail(db: Database.Database, now: number): Promise<number> {
     }
   }
   if (process.env.NOCTUA_DEMO_INVITES === '1') {
-    await seedInvitationMail(db, acc, folderIds.inbox, uid++, now)
+    await seedInvitationMail(db, acc, folderIds.inbox, uid, now)
   }
   if (process.env.NOCTUA_PERF_SMOKE === '1') {
     const extra = Math.max(0, Math.min(2000, Number(process.env.NOCTUA_PERF_SMOKE_THREADS ?? 0)))

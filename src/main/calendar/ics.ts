@@ -345,11 +345,13 @@ function occurrenceFrom(
 export function removeExdate(master: ICAL.Component, vtz: VTimezones, rid: string): void {
   for (const prop of master.getAllProperties('exdate')) {
     const tzid = prop.getParameter('tzid')
-    const kept = prop.getValues().filter(
-      (v) =>
-        !(v instanceof ICAL.Time) ||
-        recurrenceIdOf(timeInfoFrom(v, typeof tzid === 'string' ? tzid : null, vtz)) !== rid
-    )
+    const kept = prop
+      .getValues()
+      .filter(
+        (v) =>
+          !(v instanceof ICAL.Time) ||
+          recurrenceIdOf(timeInfoFrom(v, typeof tzid === 'string' ? tzid : null, vtz)) !== rid
+      )
     if (kept.length === prop.getValues().length) continue
     if (kept.length === 0) master.removeProperty(prop)
     else prop.setValues(kept)
