@@ -236,6 +236,8 @@ export interface AnswerOptions {
   calendarId: number | null
   /** Answer this one meeting of the series only (its RECURRENCE-ID) */
   occurrence: string | null
+  /** "Answer as": another of the user's addresses than the one the card shows */
+  answerAs: string | null
 }
 
 export const NO_OPTIONS: AnswerOptions = {
@@ -243,7 +245,8 @@ export const NO_OPTIONS: AnswerOptions = {
   commentOpen: false,
   comment: '',
   calendarId: null,
-  occurrence: null
+  occurrence: null,
+  answerAs: null
 }
 
 /** The day of one meeting of a series, from its RECURRENCE-ID ("Tue 13 Oct"). */
@@ -256,4 +259,27 @@ export function meetingDay(recurrenceId: string, lang: string): string {
     day: 'numeric',
     month: 'short'
   }).format(at)
+}
+
+/**
+ * The note about the answering address: shown when the user is not among the
+ * guests (a list, an alias) or chose another address under More.
+ */
+export function answerAsText(
+  inv: Pick<InvitationView, 'answerAs' | 'serverHandlesReply'>,
+  options: Pick<AnswerOptions, 'answerAs'>,
+  t: Translate
+): string | null {
+  const as = inv.answerAs
+  if (!as || inv.serverHandlesReply) return null
+  const address = options.answerAs ?? as.address
+  if (!address) return null
+  const chosen = options.answerAs !== null && options.answerAs !== as.address
+  if (as.invited && !chosen) return null
+  const lead = chosen
+    ? t('icAsChosen', { address })
+    : as.through
+      ? t('icAsThrough', { through: as.through, address })
+      : t('icAsNotGuest', { address })
+  return as.choices.length > 1 ? `${lead} ${t('icAsChange')}` : lead
 }

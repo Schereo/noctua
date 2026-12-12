@@ -72,6 +72,15 @@ export const invitationViewSchema = z.object({
   /** The first attendees (max. 20) */
   attendees: z.array(calendarAttendeeSchema).max(20),
   myAddress: z.string().nullable(),
+  /** Which of the user's addresses answers (REQUEST only); see invite-identity.ts */
+  answerAs: z
+    .object({
+      address: z.string().nullable(),
+      invited: z.boolean(),
+      through: z.string().nullable(),
+      choices: z.array(z.string())
+    })
+    .nullable(),
   myPartstat: z.string().nullable(),
   state: invitationStateSchema,
   respondedPartstat: z.string().nullable(),
@@ -232,7 +241,9 @@ export const invitationRespondInputSchema = z.object({
   /** Answer without telling the organizer (not possible when the calendar server replies) */
   silent: z.boolean().optional(),
   /** Answer one meeting of a series only: its RECURRENCE-ID. The series must be in the calendar. */
-  occurrence: z.string().max(40).optional()
+  occurrence: z.string().max(40).optional(),
+  /** "Answer as": one of the user's addresses the card offers (not when the server replies) */
+  answerAs: z.string().max(320).optional()
 })
 export type InvitationRespondInput = z.infer<typeof invitationRespondInputSchema>
 

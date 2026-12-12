@@ -1,11 +1,7 @@
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { UserError } from '@shared/errors'
 import type { CalendarAttendee } from '@shared/calendar-types'
-import type {
-  InvitationRespondInput,
-  InvitationView,
-  RsvpPartstat
-} from '@shared/invitation-types'
+import type { InvitationRespondInput, InvitationView, RsvpPartstat } from '@shared/invitation-types'
 import { getSetting } from '../db'
 import type { ParsedCalendarPart } from '../mail/parser'
 import { defaultEditContext, type EditContext } from './edit'
@@ -40,6 +36,7 @@ import {
 } from './invite-view'
 import { mailWhen } from './invite-mail-model'
 import { answerOneMeeting, nextOccurrence, occurrenceAnswers } from './invite-occurrence'
+import { answerAsOf, chosenAnswerAs, replySender } from './invite-identity'
 import { sendItipMail } from './mailer'
 import {
   getCalAccount,
@@ -210,7 +207,8 @@ export function storeInvitations(
            start_utc = excluded.start_utc, end_utc = excluded.end_utc, all_day = excluded.all_day,
            start_day = excluded.start_day, end_day = excluded.end_day, tzid = excluded.tzid,
            rrule = excluded.rrule, recurrence_id = excluded.recurrence_id,
-           attendees_json = excluded.attendees_json, my_address = excluded.my_address,
+           attendees_json = excluded.attendees_json,
+           my_address = COALESCE(invitations.my_address, excluded.my_address),
            my_partstat = excluded.my_partstat, ics = excluded.ics,
            cal_object_id = excluded.cal_object_id`
       ).run(
@@ -431,6 +429,7 @@ export function toInvitationView(
     attendeeCount: attendees.length,
     attendees: attendees.slice(0, 20),
     myAddress: row.my_address,
+    answerAs: isRequest ? answerAsOf(db, row, mailAccountId) : null,
     myPartstat: row.my_partstat,
     state: row.state as InvitationView['state'],
     respondedPartstat: row.responded_partstat,
@@ -595,13 +594,15 @@ export function sendReply(
   ctx: EditContext
 ): void {
   const l = lang()
+  const sender = replySender(db, src.myAddress, src.mailAccountId)
   const ics = buildReplyIcs(src.ics, {
     attendeeEmail: src.myAddress,
     attendeeName: src.myName,
     partstat,
     comment,
     now: ctx.now,
-    recurrenceId: src.recurrenceId ?? null
+    recurrenceId: src.recurrenceId ?? null,
+    sentBy: sender.sentBy
   })
   const rendered = renderInviteMail(
     {
@@ -624,7 +625,7 @@ export function sendReply(
     },
     l
   )
-  sendItipMail(db, src.mailAccountId, {
+  sendItipMail(db, sender.mailAccountId, {
     uid: src.uid,
     to: [src.organizer],
     subject: rendered.subject,
@@ -767,6 +768,16 @@ export function respondToInvitation(
   const partstat: RsvpPartstat = input.partstat
   const comment = input.comment?.trim() || undefined
   const path = chooseRsvpPath(db, row)
+  // "Answer as": the chosen address is the user's address in this invitation from now on
+  let otherAddress = false
+  if (input.answerAs && path !== 'server') {
+    const address = chosenAnswerAs(db, row, msg.account_id, input.answerAs)
+    if (address !== row.my_address?.toLowerCase()) {
+      otherAddress = true
+      db.prepare('UPDATE invitations SET my_address = ? WHERE id = ?').run(address, row.id)
+      row.my_address = address
+    }
+  }
   // Sync can add a server-managed copy during the undo window. Never turn
   // an explicit silent answer into a PUT or DELETE that notifies the organizer.
   const silent = input.silent === true
@@ -782,6 +793,7 @@ export function respondToInvitation(
     row.state === 'responded' &&
     row.responded_partstat === partstat &&
     !comment &&
+    !otherAddress &&
     wasSilent(db, row.id) === silent &&
     replyFailure(db, row.uid) === null
   ) {

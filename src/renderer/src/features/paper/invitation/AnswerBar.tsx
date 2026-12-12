@@ -14,19 +14,16 @@ interface MenuEntry {
   disabled?: boolean
   /** A rule above the entry */
   separated?: boolean
+  /** A group title above the entry (first entry of a group) */
+  heading?: string
   run: () => void
 }
 
 function MoreMenu({
   entries,
-  heading,
-  headingBefore,
   onClose
 }: {
   entries: MenuEntry[]
-  heading: string
-  /** Key of the first entry under the heading */
-  headingBefore: string | null
   onClose: () => void
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
@@ -71,9 +68,9 @@ function MoreMenu({
     <div ref={ref} className="inv-menu" role="menu" onKeyDown={onKeyDown}>
       {entries.map((entry) => (
         <div key={entry.key} role="none">
-          {entry.key === headingBefore && (
+          {entry.heading && (
             <div className="inv-menu-head" role="presentation">
-              {heading}
+              {entry.heading}
             </div>
           )}
           <button
@@ -157,11 +154,27 @@ export function AnswerBar({
       run: () => onOptions({ ...options, commentOpen: !options.commentOpen })
     })
   }
+  // "Answer as": only the user's own addresses, and only when Noctua sends the answer
+  const as = inv.answerAs
+  if (as && as.choices.length > 1 && !inv.serverHandlesReply) {
+    const current = options.answerAs ?? as.address
+    as.choices.forEach((address, i) => {
+      entries.push({
+        key: `as-${address}`,
+        label: address,
+        heading: i === 0 ? t('icMenuAnswerAs') : undefined,
+        role: 'menuitemradio',
+        checked: address === current,
+        run: () => onOptions({ ...options, answerAs: address === as.address ? null : address })
+      })
+    })
+  }
   const pickCalendar = !inv.localEvent && calendars.length > 1
   if (pickCalendar) {
-    for (const cal of calendars) {
+    calendars.forEach((cal, i) => {
       entries.push({
         key: `cal-${cal.id}`,
+        heading: i === 0 ? t('icMenuPutIn') : undefined,
         label: cal.displayName,
         hint: cal.readOnly ? t('icMenuReadOnly') : undefined,
         role: 'menuitemradio',
@@ -169,7 +182,7 @@ export function AnswerBar({
         disabled: cal.readOnly,
         run: () => onOptions({ ...options, calendarId: cal.id })
       })
-    }
+    })
   }
   if (inv.nextOccurrence) {
     const rid = inv.nextOccurrence.recurrenceId
@@ -224,14 +237,7 @@ export function AnswerBar({
             {t('icMore')}
             <Icon name="chevron" />
           </button>
-          {menuOpen && (
-            <MoreMenu
-              entries={entries}
-              heading={t('icMenuPutIn')}
-              headingBefore={pickCalendar ? `cal-${calendars[0].id}` : null}
-              onClose={closeMenu}
-            />
-          )}
+          {menuOpen && <MoreMenu entries={entries} onClose={closeMenu} />}
         </span>
       </div>
       {options.commentOpen && !inv.serverHandlesReply && (

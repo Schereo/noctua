@@ -355,6 +355,20 @@ export const INVITATION_STRINGS = {
   icWholeSeries: { en: 'Whole series', de: 'Ganze Serie' },
   icOnlyDate: { en: 'only {date}', de: 'nur {date}' },
   icOtherAnswers: { en: 'Answered differently:', de: 'Anders beantwortet:' },
+  icMenuAnswerAs: { en: 'Answer as', de: 'Antworten als' },
+  icAsChosen: { en: 'You answer as {address}.', de: 'Du antwortest als {address}.' },
+  icAsThrough: {
+    en: 'This invitation went to {through}. You answer as {address}.',
+    de: 'Diese Einladung ging an {through}. Du antwortest als {address}.'
+  },
+  icAsNotGuest: {
+    en: 'None of your addresses is among the guests. You answer as {address}.',
+    de: 'Keine deiner Adressen steht bei den Gästen. Du antwortest als {address}.'
+  },
+  icAsChange: {
+    en: 'Change it under More › Answer as.',
+    de: 'Ändern unter Mehr › Antworten als.'
+  },
   icMenuPropose: { en: 'Propose a new time', de: 'Neue Zeit vorschlagen' },
   icMenuLater: { en: 'later', de: 'später' },
   icCommentLabel: {

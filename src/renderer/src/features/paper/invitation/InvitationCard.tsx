@@ -16,6 +16,7 @@ import {
   givenAnswer,
   headerLine,
   KIND_KEYS,
+  answerAsText,
   meetingDay,
   NO_OPTIONS,
   organizerName,
@@ -148,6 +149,7 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
   const eventCalendars = (calendars.data ?? []).filter((c) => c.components.includes('VEVENT'))
   const chosenCalendar = options.calendarId ?? inv.suggestedCalendarId
   const calendarName = eventCalendars.find((c) => c.id === chosenCalendar)?.displayName ?? null
+  const answerAsNote = answerAsText(inv, options, t)
   const noCalendar =
     actionable &&
     !inv.localEvent &&
@@ -213,7 +215,8 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
         ...(comment ? { comment } : {}),
         ...(chosenCalendar !== null && !inv.localEvent ? { calendarId: chosenCalendar } : {}),
         ...(silent ? { silent: true } : {}),
-        ...(options.occurrence ? { occurrence: options.occurrence } : {})
+        ...(options.occurrence ? { occurrence: options.occurrence } : {}),
+        ...(options.answerAs ? { answerAs: options.answerAs } : {})
       })
       setChanging(false)
       setOptions((o) => ({ ...o, occurrence: null }))
@@ -415,6 +418,7 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
               {t('icOnlyNote', { date: meetingDay(options.occurrence, lang) })}
             </CardNote>
           )}
+          {answerAsNote && <CardNote>{answerAsNote}</CardNote>}
           <div className="inv-tell">
             {tellLine(inv, organizer, calendarName, options, t)}
             {changing && (

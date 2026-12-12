@@ -245,6 +245,8 @@ export interface ReplyOptions {
   now: number
   /** Answer for this one meeting: the source's exception with this RECURRENCE-ID is used */
   recurrenceId?: string | null
+  /** The address the mail goes out from, when it is not the ATTENDEE's (SENT-BY) */
+  sentBy?: string | null
 }
 
 /**
@@ -276,6 +278,8 @@ export function buildReplyIcs(sourceIcs: string, opts: ReplyOptions): string {
   att.setValue(mailto(opts.attendeeEmail))
   if (opts.attendeeName) att.setParameter('cn', opts.attendeeName)
   att.setParameter('partstat', opts.partstat)
+  if (opts.sentBy && opts.sentBy.toLowerCase() !== opts.attendeeEmail.toLowerCase())
+    att.setParameter('sent-by', mailto(opts.sentBy))
   ev.addProperty(att)
   const summary = comp.getFirstPropertyValue('summary')
   if (typeof summary === 'string' && summary) ev.addPropertyWithValue('summary', summary)
