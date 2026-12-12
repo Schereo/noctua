@@ -74,6 +74,14 @@ export const MAIL_STRINGS = {
     en: 'Send failed — your draft is safe.',
     de: 'Senden fehlgeschlagen – dein Entwurf ist gesichert.'
   },
+  toastInviteFailed: {
+    en: 'A calendar email could not be sent. The event or the invitation shows who was not reached.',
+    de: 'Eine Kalender-E-Mail konnte nicht gesendet werden. Im Termin oder in der Einladung siehst du, wen sie nicht erreicht hat.'
+  },
+  toastInviteUnknown: {
+    en: 'Sending a calendar email was interrupted — it may still have gone through.',
+    de: 'Das Senden einer Kalender-E-Mail wurde unterbrochen – sie wurde möglicherweise trotzdem gesendet.'
+  },
   toastSendUnknown: {
     en: 'Sending was interrupted — it may still have gone through. Check your Sent folder.',
     de: 'Senden unterbrochen – die E-Mail wurde möglicherweise trotzdem gesendet. Sieh im Ordner „Gesendet“ nach.'

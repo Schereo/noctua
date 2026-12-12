@@ -673,6 +673,12 @@
   font: 400 var(--fs-xs) var(--mono);
   color: var(--muted);
 }
+.dc-error {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-sm);
+  color: var(--danger);
+}
 .dc-table td:nth-child(2) {
   min-width: 180px;
 }

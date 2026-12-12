@@ -5,6 +5,7 @@ import { invoke } from '@renderer/lib/ipc'
 import { useI18n, useT } from '@renderer/lib/i18n'
 import { invalidateCalendarData, useCalendars } from '@renderer/queries/calendar'
 import { useCalendar } from '@renderer/stores/calendar'
+import { usePaper } from '@renderer/stores/paper'
 import { toast } from '@renderer/stores/toast'
 import { Icon } from '@renderer/features/calendar/invite/Icons'
 import { formatInvitationWhen, recurrenceSummary } from '@renderer/features/paper/invitation-format'
@@ -300,7 +301,19 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
         </CardNote>
       )}
       {inv.outdated && inv.method === 'REQUEST' && (
-        <CardNote>
+        <CardNote
+          action={
+            inv.newer ? (
+              <button
+                type="button"
+                className="inv-link"
+                onClick={() => usePaper.getState().setSelThreadKey(inv.newer!.threadKey)}
+              >
+                {t('icGoToNewer')}
+              </button>
+            ) : undefined
+          }
+        >
           {inv.newer?.receivedAt
             ? t('icOutdated', {
                 date: new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', {

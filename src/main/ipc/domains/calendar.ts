@@ -20,8 +20,10 @@ import { queryFreeBusy, selfBusy } from '../../calendar/freebusy'
 import {
   answerInvitation,
   commitAnswer,
-  restoreDeclined,
-  undoAnswer
+  commitRestore,
+  holdRestore,
+  undoAnswer,
+  undoRestore
 } from '../../calendar/invite-answers'
 import {
   getInvitationsForMessage,
@@ -162,7 +164,17 @@ export const calendarHandlers: CalendarHandlers = {
 
   'calendar:declined:list': () => ({ events: listDeclined(getDb()) }),
 
-  'calendar:declined:restore': (input) => restoreDeclined(getDb(), input),
+  'calendar:declined:restore': (input) => holdRestore(getDb(), input),
+
+  'calendar:declined:undo': ({ id }) => {
+    undoRestore(getDb(), id)
+    return { ok: true }
+  },
+
+  'calendar:declined:restoreNow': ({ id }) => {
+    commitRestore(getDb(), id)
+    return { ok: true }
+  },
 
   'calendar:declined:delete': ({ id }) => {
     deleteDeclined(getDb(), id)

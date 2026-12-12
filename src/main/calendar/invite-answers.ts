@@ -6,7 +6,7 @@ import type {
   RsvpPartstat
 } from '@shared/invitation-types'
 import { getSetting } from '../db'
-import { deleteDeclined, getDeclined } from './declined'
+import { deleteDeclined, getDeclined, heldRestore } from './declined'
 import { defaultEditContext, type EditContext } from './edit'
 import {
   findObjectByUid,
@@ -32,9 +32,10 @@ import { parseItip } from './itip'
 
 export const ANSWER_HOLD_MS = 10_000
 
-const timers = new Map<number, NodeJS.Timeout>()
+/** Keyed by invitation id (answers) or `d<id>` (Restore from the Declined list). */
+const timers = new Map<number | string, NodeJS.Timeout>()
 
-function clearTimer(invitationId: number): void {
+function clearTimer(invitationId: number | string): void {
   const timer = timers.get(invitationId)
   if (timer) clearTimeout(timer)
   timers.delete(invitationId)
@@ -146,19 +147,22 @@ export function commitAnswer(
       ctx
     )
   } catch (error) {
-    const lang = getSetting('ui.language') === 'en' ? 'en' : 'de'
-    const text =
-      error instanceof UserError
-        ? error.textFor(lang)
-        : lang === 'en'
-          ? 'The answer could not be saved'
-          : 'Die Antwort konnte nicht gespeichert werden'
-    if (!(error instanceof UserError)) console.warn('[invitations] held answer failed', error)
     db.prepare('UPDATE cal_invite_state SET error = ? WHERE invitation_id = ?').run(
-      text,
+      failureText(
+        error,
+        'Die Antwort konnte nicht gespeichert werden',
+        'The answer could not be saved'
+      ),
       invitationId
     )
   }
+}
+
+function failureText(error: unknown, de: string, en: string): string {
+  const lang = getSetting('ui.language') === 'en' ? 'en' : 'de'
+  if (error instanceof UserError) return error.textFor(lang)
+  console.warn('[invitations] held action failed', error)
+  return lang === 'en' ? en : de
 }
 
 /** At start: carry out answers whose window passed while the app was closed. */
@@ -169,6 +173,105 @@ export function resumeHeldAnswers(db: Database.Database, now = Date.now()): void
     )
     .all() as Array<{ invitation_id: number; pending_until: number }>
   for (const row of rows) schedule(db, row.invitation_id, row.pending_until - now)
+  const restores = db
+    .prepare('SELECT id, pending_until FROM cal_declined WHERE pending_until IS NOT NULL')
+    .all() as Array<{ id: number; pending_until: number }>
+  for (const row of restores) scheduleRestore(db, row.id, row.pending_until - now)
+}
+
+function scheduleRestore(db: Database.Database, id: number, delay: number): void {
+  clearTimer(`d${id}`)
+  const timer = setTimeout(
+    () => {
+      timers.delete(`d${id}`)
+      commitRestore(db, id)
+    },
+    Math.max(0, delay)
+  )
+  timer.unref()
+  timers.set(`d${id}`, timer)
+}
+
+/** What must hold before a declined event can come back; throws what the user needs to read. */
+function checkRestorable(db: Database.Database, input: DeclinedRestoreInput): void {
+  const declined = getDeclined(db, input.id)
+  if (!declined) throw new UserError('Termin nicht gefunden', 'Event not found')
+  const parsed = parseItip(declined.ics, 'REQUEST')
+  if (!parsed || !declined.my_address || declined.mail_account_id === null)
+    throw new UserError(
+      'Dieser Termin kann nicht wiederhergestellt werden',
+      'This event cannot be restored'
+    )
+  if (input.partstat && !declined.organizer)
+    throw new UserError(
+      'Die Einladung nennt keinen Organisator',
+      'The invitation names no organizer'
+    )
+  const recurrenceId = declined.recurrence_id === '' ? null : declined.recurrence_id
+  if (isOutdated(db, { ...parsed, recurrence_id: recurrenceId }, findObjectByUid(db, declined.uid)))
+    throw new UserError(
+      'Diese Einladung ist nicht mehr aktuell. Öffne die neueste Nachricht zum Termin.',
+      'This invitation is out of date. Open the latest message about this event.'
+    )
+}
+
+/**
+ * Holds a Restore for the undo window: the event is not in the calendar yet
+ * and the organizer is not told. Returns when it will be carried out.
+ */
+export function holdRestore(
+  db: Database.Database,
+  input: DeclinedRestoreInput,
+  now = Date.now()
+): { sendsAt: number } {
+  checkRestorable(db, input)
+  const sendsAt = now + ANSWER_HOLD_MS
+  db.prepare(
+    'UPDATE cal_declined SET pending_restore = ?, pending_until = ?, restore_error = NULL WHERE id = ?'
+  ).run(
+    JSON.stringify({
+      partstat: input.partstat,
+      ...(input.calendarId !== undefined ? { calendarId: input.calendarId } : {})
+    }),
+    sendsAt,
+    input.id
+  )
+  scheduleRestore(db, input.id, ANSWER_HOLD_MS)
+  return { sendsAt }
+}
+
+/** Takes a held Restore back: the event stays declined, nothing was sent. */
+export function undoRestore(db: Database.Database, id: number): void {
+  clearTimer(`d${id}`)
+  db.prepare(
+    'UPDATE cal_declined SET pending_restore = NULL, pending_until = NULL WHERE id = ?'
+  ).run(id)
+}
+
+/** Carries out a held Restore now. A failure is kept for the list instead of thrown. */
+export function commitRestore(
+  db: Database.Database,
+  id: number,
+  ctx: EditContext = defaultEditContext()
+): void {
+  clearTimer(`d${id}`)
+  const row = getDeclined(db, id)
+  const held = row ? heldRestore(row) : null
+  if (!row || !held) return
+  // Cleared first: a Restore that fails is not tried again by itself
+  undoRestore(db, id)
+  try {
+    restoreDeclined(db, { id, ...held }, ctx)
+  } catch (error) {
+    db.prepare('UPDATE cal_declined SET restore_error = ? WHERE id = ?').run(
+      failureText(
+        error,
+        'Der Termin konnte nicht wiederhergestellt werden',
+        'The event could not be restored'
+      ),
+      id
+    )
+  }
 }
 
 /**

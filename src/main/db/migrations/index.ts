@@ -51,6 +51,7 @@ import m050 from './050_invite_receiving.sql?raw'
 import m051 from './051_cal_declined.sql?raw'
 import m052 from './052_itip_first_invitation.sql?raw'
 import m053 from './053_itip_update_base.sql?raw'
+import m054 from './054_declined_restore_hold.sql?raw'
 
 /**
  * Migrations as ?raw imports so they get embedded into the main bundle
@@ -110,5 +111,6 @@ export const migrations: ReadonlyArray<{ version: number; name: string; sql: str
   { version: 50, name: '050_invite_receiving', sql: m050 },
   { version: 51, name: '051_cal_declined', sql: m051 },
   { version: 52, name: '052_itip_first_invitation', sql: m052 },
-  { version: 53, name: '053_itip_update_base', sql: m053 }
+  { version: 53, name: '053_itip_update_base', sql: m053 },
+  { version: 54, name: '054_declined_restore_hold', sql: m054 }
 ]

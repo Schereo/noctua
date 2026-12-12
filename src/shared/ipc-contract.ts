@@ -125,7 +125,9 @@ export const pushContract = {
   'appLock:changed': z.object({ locked: z.boolean() }),
   'outbox:changed': z.object({
     outboxId: z.number(),
-    state: z.enum(['pending', 'sending', 'sent', 'canceled', 'error', 'unknown'])
+    state: z.enum(['pending', 'sending', 'sent', 'canceled', 'error', 'unknown']),
+    /** The mail is a calendar invitation, answer or cancellation (no draft behind it) */
+    invitation: z.boolean().optional()
   }),
   'ai:chatChunk': z.object({
     chatId: z.string(),

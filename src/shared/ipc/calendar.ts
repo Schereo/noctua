@@ -211,9 +211,18 @@ export const calendarInvokeContract = {
     input: z.object({}),
     output: z.object({ events: z.array(declinedEventSchema) })
   },
+  // Held for the undo window like an answer; undo and restoreNow end it
   'calendar:declined:restore': {
     input: declinedRestoreInputSchema,
-    output: z.object({ objectId: z.number().int() })
+    output: invitationAnswerOutputSchema
+  },
+  'calendar:declined:undo': {
+    input: z.object({ id: z.number().int() }),
+    output: z.object({ ok: z.literal(true) })
+  },
+  'calendar:declined:restoreNow': {
+    input: z.object({ id: z.number().int() }),
+    output: z.object({ ok: z.literal(true) })
   },
   'calendar:declined:delete': {
     input: z.object({ id: z.number().int() }),

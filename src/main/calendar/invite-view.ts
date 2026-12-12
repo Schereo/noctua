@@ -145,7 +145,7 @@ export function inviteState(db: Database.Database, invitationId: number): Invite
 export function newestVersion(db: Database.Database, row: InvitationRow): InvitationView['newer'] {
   const others = db
     .prepare(
-      `SELECT i.sequence, i.dtstamp, i.message_id, m.date FROM invitations i
+      `SELECT i.sequence, i.dtstamp, i.message_id, m.date, m.thread_key FROM invitations i
          JOIN messages m ON m.id = i.message_id
         WHERE i.uid = ? AND i.recurrence_id IS ? AND i.method IN ('REQUEST', 'CANCEL')
           AND i.id != ?`
@@ -155,6 +155,7 @@ export function newestVersion(db: Database.Database, row: InvitationRow): Invita
     dtstamp: number | null
     message_id: number
     date: number | null
+    thread_key: string
   }>
   let best: (typeof others)[number] | null = null
   for (const other of others) {
@@ -162,6 +163,6 @@ export function newestVersion(db: Database.Database, row: InvitationRow): Invita
     if (!best || compareRevision(other, best) > 0) best = other
   }
   return best && best.message_id !== row.message_id
-    ? { messageId: best.message_id, receivedAt: best.date }
+    ? { messageId: best.message_id, receivedAt: best.date, threadKey: best.thread_key }
     : null
 }

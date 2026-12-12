@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { parseMail } from '@main/mail/parser'
 import { storeBody, upsertEnvelope } from '@main/mail/ingest'
@@ -12,7 +12,11 @@ import {
   ANSWER_HOLD_MS,
   answerInvitation,
   commitAnswer,
+  commitRestore,
+  holdRestore,
   restoreDeclined,
+  resumeHeldAnswers,
+  undoRestore,
   undoAnswer
 } from '@main/calendar/invite-answers'
 import { applyOrganizerUpdates } from '@main/calendar/invite-updates'
@@ -450,4 +454,61 @@ it.each(['REQUEST', 'CANCEL'])('blocks restore after a newer %s', async (method)
   expect(findObjectByUid(db, UID)).toBeUndefined()
   expect(view(changed).state).toBe('new')
   expect(listDeclined(db, Date.UTC(2026, 9, 1))).toEqual([entry])
+})
+
+describe('Restore from Declined is held for the undo window', () => {
+  const NOW = Date.UTC(2026, 9, 1)
+  const declined = async (): Promise<number> => {
+    const messageId = await ingest(nextcloudRequest, ALICE)
+    respondToInvitation(db, { invitationId: view(messageId).id, partstat: 'DECLINED' })
+    sent.length = 0
+    return listDeclined(db, NOW)[0].id
+  }
+  const objects = (): number =>
+    (db.prepare('SELECT COUNT(*) AS n FROM cal_objects').get() as { n: number }).n
+
+  it('puts nothing back and sends nothing until the window is over; undo leaves it declined', async () => {
+    const id = await declined()
+    const before = objects()
+    expect(holdRestore(db, { id, partstat: 'ACCEPTED' }, 1000)).toEqual({ sendsAt: 11_000 })
+    expect(listDeclined(db, NOW)[0].pending).toEqual({ partstat: 'ACCEPTED', sendsAt: 11_000 })
+    expect(objects()).toBe(before)
+    expect(sent).toHaveLength(0)
+
+    undoRestore(db, id)
+    expect(listDeclined(db, NOW)[0].pending).toBeNull()
+    commitRestore(db, id) // nothing is held any more
+    expect(objects()).toBe(before)
+    expect(sent).toHaveLength(0)
+
+    holdRestore(db, { id, partstat: 'ACCEPTED' })
+    commitRestore(db, id)
+    expect(listDeclined(db, NOW)).toHaveLength(0)
+    expect(myPartstat()).toBe('ACCEPTED')
+    expect(sent).toHaveLength(1)
+  })
+
+  it('keeps the reason when the held Restore cannot be carried out', async () => {
+    const id = await declined()
+    holdRestore(db, { id, partstat: null })
+    db.prepare('DELETE FROM calendars').run()
+    commitRestore(db, id)
+    const after = listDeclined(db, NOW)[0]
+    expect(after.pending).toBeNull()
+    expect(after.restoreError).toBeTruthy()
+  })
+
+  it('a held Restore is not purged, and is carried out at the next start', async () => {
+    const id = await declined()
+    holdRestore(db, { id, partstat: null }, NOW)
+    expect(listDeclined(db, NOW + 400 * 24 * 3600 * 1000)).toHaveLength(1)
+    vi.useFakeTimers()
+    try {
+      resumeHeldAnswers(db, NOW + 60_000)
+      vi.runAllTimers()
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(myPartstat()).toBe('NEEDS-ACTION')
+  })
 })

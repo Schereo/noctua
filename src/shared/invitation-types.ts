@@ -160,7 +160,9 @@ export const invitationViewSchema = z.object({
   /** Entry in the Declined list, when the event is there */
   declinedId: z.number().nullable(),
   /** Mail with the newest version, when this one is out of date */
-  newer: z.object({ messageId: z.number(), receivedAt: z.number().nullable() }).nullable()
+  newer: z
+    .object({ messageId: z.number(), receivedAt: z.number().nullable(), threadKey: z.string() })
+    .nullable()
 })
 export type InvitationView = z.infer<typeof invitationViewSchema>
 
@@ -182,7 +184,13 @@ export const declinedEventSchema = z.object({
   repeats: z.boolean(),
   declinedAt: z.number(),
   /** When the entry is removed by itself; null for a series, which stays until deleted */
-  removedAt: z.number().nullable()
+  removedAt: z.number().nullable(),
+  /** A Restore inside its undo window: nothing has been put back or sent yet */
+  pending: z
+    .object({ partstat: z.enum(['ACCEPTED', 'TENTATIVE']).nullable(), sendsAt: z.number() })
+    .nullable(),
+  /** Why the last Restore could not be carried out */
+  restoreError: z.string().nullable()
 })
 export type DeclinedEvent = z.infer<typeof declinedEventSchema>
 

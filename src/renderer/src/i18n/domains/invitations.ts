@@ -424,6 +424,7 @@ export const INVITATION_STRINGS = {
     en: 'A newer version of this invitation arrived on {date}. Answer there.',
     de: 'Eine neuere Version dieser Einladung kam am {date}. Antworte dort.'
   },
+  icGoToNewer: { en: 'Go to the newer email', de: 'Zur neueren E-Mail' },
   icOutdatedPlain: {
     en: 'A newer version of this invitation exists. Answer there.',
     de: 'Es gibt eine neuere Version dieser Einladung. Antworte dort.'
@@ -517,5 +518,19 @@ export const INVITATION_STRINGS = {
   dcEmptyYes: { en: 'Delete all', de: 'Alle löschen' },
   dcCancel: { en: 'Cancel', de: 'Abbrechen' },
   dcRestored: { en: 'Back in your calendar', de: 'Wieder in deinem Kalender' },
+  dcHeldAccept: {
+    en: 'Comes back in {s} s. {organizer} hears that you accept.',
+    de: 'Kommt in {s} s zurück. {organizer} erfährt, dass du zusagst.'
+  },
+  dcHeldMaybe: {
+    en: 'Comes back in {s} s. {organizer} hears "maybe".',
+    de: 'Kommt in {s} s zurück. {organizer} erfährt „vielleicht“.'
+  },
+  dcHeldSilent: {
+    en: 'Comes back in {s} s. Nobody is told.',
+    de: 'Kommt in {s} s zurück. Niemand wird benachrichtigt.'
+  },
+  dcRestoreNow: { en: 'Restore now', de: 'Jetzt wiederherstellen' },
+  dcRestoreFailed: { en: 'Not restored: {reason}', de: 'Nicht wiederhergestellt: {reason}' },
   dcBack: { en: 'Back to the calendar', de: 'Zurück zum Kalender' }
 } as const

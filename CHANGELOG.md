@@ -17,6 +17,8 @@ and versioning follows [SemVer](https://semver.org/).
 - **Undo for answers.** For ten seconds after Accept, Maybe or Decline nothing happens: the calendar is unchanged and the organizer is not told, so Undo has nothing to take back. "Send my answer now" skips the wait.
 - **Declined list.** Declining removes the event from your calendar and from the server. A copy stays in "Declined" in the calendar's side column, where you can restore it (accept, maybe, or without telling anyone) or delete it. Entries go by themselves 30 days after the event; a declined series stays until you delete it.
 - **Updates from the organizer apply by themselves** when the email provably comes from the organizer of an event already in your calendar (its sender is the organizer, and your mail server authenticated the sender's domain). Your answer is kept; only a new time asks you again, and the event is then marked as not answered. Anything else stays a card you decide on.
+- **Restore from the Declined list can be undone.** Like an answer, a Restore waits 10 seconds before the event comes back and the organizer is told; "Undo" leaves everything as it was.
+- An invitation that has been replaced by a newer one links to the newer email.
 
 ### Changed
 
@@ -39,6 +41,7 @@ and versioning follows [SemVer](https://semver.org/).
 - Accepting one meeting of a series you had declined before brings that meeting back; it stayed hidden.
 - Moving a single meeting of a series you organize asks its guests to answer again, as the standard requires.
 - Calendar invitations and events with long titles, notes or guest names no longer contain lines one byte over the length the iCalendar standard allows.
+- A calendar email that could not be sent no longer says "your draft is safe": it says that a calendar email failed and where to see who was not reached.
 
 ## [0.101.0] - 2026-12-11
 
