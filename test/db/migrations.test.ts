@@ -17,7 +17,7 @@ describe('migrations', () => {
 
   it('wenden alle Migrationen sauber an und setzen user_version', () => {
     db = createTestDb()
-    expect(db.pragma('user_version', { simple: true })).toBe(52)
+    expect(db.pragma('user_version', { simple: true })).toBe(53)
     const calCols = (
       db.prepare('PRAGMA table_info(cal_objects)').all() as Array<{ name: string }>
     ).map((c) => c.name)
@@ -229,7 +229,7 @@ describe('migrations', () => {
     db = createTestDb()
     const { runMigrations } = await import('@main/db/migrate')
     const result = runMigrations(db)
-    expect(result).toEqual({ from: 52, to: 52 })
+    expect(result).toEqual({ from: 53, to: 53 })
   })
 
   it('bereinigt Aufgaben aus kontenuebergreifenden Selbst-Sends', async () => {
@@ -296,11 +296,14 @@ describe('migrations', () => {
       ALTER TABLE cal_itip_queue DROP COLUMN html;
       ALTER TABLE cal_itip_queue DROP COLUMN first_invite;
       ALTER TABLE cal_itip_queue DROP COLUMN message;
+      ALTER TABLE cal_itip_queue DROP COLUMN base_ics;
+      ALTER TABLE cal_itip_queue DROP COLUMN scope_rid;
+      ALTER TABLE cal_itip_queue DROP COLUMN needs_answer;
       ALTER TABLE cal_accounts DROP COLUMN itip_sender;
     `)
     db.pragma('user_version = 11')
     const { runMigrations } = await import('@main/db/migrate')
-    expect(runMigrations(db)).toEqual({ from: 11, to: 52 })
+    expect(runMigrations(db)).toEqual({ from: 11, to: 53 })
     expect(db.prepare('SELECT count(*) count FROM tasks').get()).toEqual({ count: 0 })
     expect(
       db
@@ -357,10 +360,13 @@ describe('migrations', () => {
       conn.exec(`ALTER TABLE cal_itip_queue DROP COLUMN html`)
       conn.exec(`ALTER TABLE cal_itip_queue DROP COLUMN first_invite`)
       conn.exec(`ALTER TABLE cal_itip_queue DROP COLUMN message`)
+      conn.exec(`ALTER TABLE cal_itip_queue DROP COLUMN base_ics`)
+      conn.exec(`ALTER TABLE cal_itip_queue DROP COLUMN scope_rid`)
+      conn.exec(`ALTER TABLE cal_itip_queue DROP COLUMN needs_answer`)
       conn.exec(`ALTER TABLE cal_accounts DROP COLUMN itip_sender`)
       conn.pragma('user_version = 22')
 
-      expect(runMigrations(conn)).toEqual({ from: 22, to: 52 })
+      expect(runMigrations(conn)).toEqual({ from: 22, to: 53 })
       const backup = `${path}.bak-v22`
       expect(existsSync(backup)).toBe(true)
       const bak = new Database(backup)

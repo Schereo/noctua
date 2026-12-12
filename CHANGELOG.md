@@ -28,6 +28,7 @@ and versioning follows [SemVer](https://semver.org/).
 ### Fixed
 
 - Editing an event again before its invitations went out no longer drops the invitation for guests the second edit did not concern.
+- An update that has not gone out yet is renewed when you edit the event again, also when that edit is saved without telling guests: the email always carries the event as it now is and names everything that changed since the guests last heard.
 - A guest whose invitation has not gone out yet gets the invitation as the event is now, with your message, instead of an "update" to something they never received. Removing such a guest, or deleting the event, sends them nothing.
 - Switching an account back to "the calendar server sends" now also takes effect for events Noctua had sent itself.
 - An update for one meeting of a series describes that meeting: every later edit reaches the guests, and the email no longer names the first date of the series as the time before.
