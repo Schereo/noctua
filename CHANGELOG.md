@@ -25,11 +25,17 @@ and versioning follows [SemVer](https://semver.org/).
 - An invitation that has been replaced by a newer one links to the newer email.
 - **Join from the agenda and from a reminder.** Today's meetings in the owl rail's agenda get a Join button, and the reminder notification gets one on macOS. Only an address on a known meeting service or one of your own rooms is offered.
 - A verified update from the organizer for one meeting of a series is applied to that meeting by itself, like updates for whole events already were. Your answer is kept unless that meeting moved.
+- **See who answered.** In an event you organize, the Guests section counts who accepted, said maybe, declined or has not answered yet, shows each guest's comment, and says for each guest when the invitation was sent, reminded or answered. A guest's name opens "Send again" (the invitation as it stands, to that guest only) and "Copy address".
+- **Remind guests.** "Remind N guests" sends the current invitation again, marked as a reminder, only to the guests who have not answered, with an optional message. Their earlier answers are not reset. Reminding and sending again are offered where Noctua sends the invitations, not where the calendar server sends them.
+- **Send as information.** "Send as information…" sends an event you organize to people who should know about it without being invited: they get the event for their calendar (PUBLISH) and are not asked to answer or added as guests.
+- **Propose a new time.** On an invitation for a single meeting (or one meeting of a series), More › "Propose a new time" lets you pick a day and time, see your own hours around it, add a message and say how you answer until the organizer decides. The proposal goes to the organizer as a standard counter-proposal (COUNTER).
+- **Accept or keep a proposed time.** When a guest proposes another time for your event, the proposal shows as a card above their email with both times and your day around the new one. "Accept the new time" moves the event and sends the update to all guests; "Keep the time" tells the guest, with an optional message. Both wait ten seconds and can be undone. A proposal counts only if it comes from that guest's own address and for the current version of the event. The guest sees your decision as a card too.
+- **Schedule a meeting from an email.** "Schedule a meeting" in the email's actions (also in the Classic command bar and in command search) opens a new event with the thread's subject as title and the thread's people as guests, except you, mailing lists and no-reply addresses. Nothing is sent until you save.
 
 ### Changed
 
 - Guests are called guests everywhere (before: attendees), and the tentative answer is called Maybe.
-- This version updates the database for invitations (answers on hold, the Declined list, the remembered calendar). An older Noctua will refuse to open it afterwards.
+- This version updates the database for invitations (answers on hold, the Declined list, the remembered calendar, reminders and proposals). An older Noctua will refuse to open it afterwards.
 
 - Noctua now records for each guest whether the mail server (or the calendar server, where it delivers invitations itself) accepted an invitation, update, cancellation or reply. Nothing shows it yet; it is the groundwork for delivery status in the event editor. This updates the database, so an older Noctua will refuse to open it afterwards.
 
