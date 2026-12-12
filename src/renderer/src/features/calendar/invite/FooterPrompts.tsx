@@ -3,32 +3,11 @@ import type { CalendarEditScope } from '@shared/calendar-types'
 import type { DetailField } from '@shared/send-preview'
 import { useT } from '@renderer/lib/i18n'
 import { fieldWords, guestWords } from './preview-text'
+import { trapKeys } from './trap-keys'
 
 // Prompts that take the place of the editor's footer buttons, like ScopeChoice:
 // "Tell the guests about this change?" and "Delete and cancel?". The editor
 // body stays visible above them.
-
-/** Key handler for a panel: Tab stays inside it, Esc calls `onEscape`. */
-function trapKeys(panel: HTMLElement | null, onEscape: () => void, e: React.KeyboardEvent): void {
-  if (e.key === 'Escape') {
-    e.preventDefault()
-    e.stopPropagation()
-    onEscape()
-    return
-  }
-  if (e.key !== 'Tab' || !panel) return
-  const items = [...panel.querySelectorAll<HTMLElement>('button:not(:disabled), textarea, a[href]')]
-  if (items.length === 0) return
-  const first = items[0]
-  const last = items[items.length - 1]
-  if (e.shiftKey && document.activeElement === first) {
-    e.preventDefault()
-    last.focus()
-  } else if (!e.shiftKey && document.activeElement === last) {
-    e.preventDefault()
-    first.focus()
-  }
-}
 
 export function SendUpdatePrompt({
   fields,

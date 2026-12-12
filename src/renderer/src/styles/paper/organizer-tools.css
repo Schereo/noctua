@@ -1,0 +1,162 @@
+/* Organizer tools: who answered (editor Guests section), the remind and
+   "send as information" prompts, and the proposal cards. Letterpress is the
+   base, Classic overrides sit at the end. Type only through --fs-* tokens. */
+
+/* ── Tally ──────────────────────────────────────────────────────────────── */
+
+.ot-tally {
+  margin: 2px 0 6px;
+}
+
+.ot-tally-bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+
+.ot-tally-bar > span {
+  min-width: 6px;
+  background: var(--hairline);
+}
+
+.ot-tally-bar > [data-kind='ok'] {
+  background: var(--ok);
+}
+
+.ot-tally-bar > [data-kind='maybe'] {
+  background: var(--muted);
+}
+
+.ot-tally-bar > [data-kind='no'],
+.ot-tally-bar > [data-kind='failed'] {
+  background: var(--danger);
+}
+
+.ot-tally-words {
+  margin-top: 5px;
+  color: var(--muted);
+  font: 400 var(--fs-xs) var(--mono);
+}
+
+.ot-remind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 8px;
+}
+
+.ot-hint {
+  margin: 2px 0 8px;
+  color: var(--muted);
+  font: 400 var(--fs-xs) / 1.45 var(--serif);
+}
+
+/* ── Guest rows ─────────────────────────────────────────────────────────── */
+
+.ot-guest-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ot-guest-toggle:hover .iv-guest-name,
+.iv-guest[data-open] .iv-guest-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ot-quote,
+.ot-proposal {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: flex-start;
+  gap: 5px;
+  color: var(--body-text);
+  font: 400 var(--fs-xs) / 1.45 var(--serif);
+}
+
+.ot-quote .iv-icon,
+.ot-proposal .iv-icon {
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.ot-quote q {
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.ot-proposal b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ot-actions {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 2px;
+  font: 400 var(--fs-xs) var(--mono);
+}
+
+.ot-chip-proposes {
+  background: var(--highlight);
+  color: var(--ac);
+}
+
+/* ── Send as information ────────────────────────────────────────────────── */
+
+.ot-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.ot-addr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 2px 1px 7px;
+  border: 1px solid var(--hairline);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--fs-xs) var(--mono);
+}
+
+.ot-addr-chip button {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--muted);
+  font: 500 var(--fs-sm) / 1 var(--mono);
+}
+
+.ot-addr-chip button:hover {
+  color: var(--ink);
+}
+
+/* ── Classic ────────────────────────────────────────────────────────────── */
+
+[data-layout='classic'] .ot-tally-bar > span {
+  border-radius: 3px;
+}
+
+[data-layout='classic'] .ot-chip-proposes,
+[data-layout='classic'] .ot-addr-chip {
+  border-radius: 4px;
+}
+
+[data-layout='classic'] .ot-chip-proposes {
+  color: var(--classic-accent);
+}
+
+[data-layout='classic'] .ot-actions .iv-link {
+  color: var(--classic-accent);
+  text-decoration: none;
+}

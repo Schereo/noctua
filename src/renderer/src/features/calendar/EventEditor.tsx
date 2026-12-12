@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type {
   CalendarAttendee,
   CalendarEditScope,
@@ -39,7 +40,9 @@ import { AttendeesSection } from './AttendeesSection'
 import { AvailabilityStrip } from './AvailabilityStrip'
 import { CancelPrompt, SendUpdatePrompt } from './invite/FooterPrompts'
 import { GuestMessage } from './invite/GuestMessage'
-import { saveLabelKey, willSend } from './invite/preview-text'
+import type { Tracking } from './invite/tracking-text'
+import { PublishPrompt, RemindPrompt } from './invite/OrganizerPrompts'
+import { guestWords, saveLabelKey, willSend } from './invite/preview-text'
 import { EncryptionNotice, SendPreviewLine } from './invite/SendPreviewLine'
 import { DEFAULT_INVITE_SETTINGS, useInviteSettings } from './invite/useInviteSettings'
 import { VideoCallField } from './invite/VideoCallField'
@@ -101,6 +104,8 @@ type Prompt =
   | { kind: 'delete-scope' }
   | { kind: 'delete-confirm' }
   | { kind: 'cancel'; scope: CalendarEditScope | null }
+  | { kind: 'remind'; emails: string[] }
+  | { kind: 'publish' }
 
 function EditorForm({
   detail,
@@ -118,6 +123,7 @@ function EditorForm({
   const closeEditor = useCalendar((s) => s.closeEditor)
   const finishEditor = useCalendar((s) => s.finishEditor)
   const actions = useCalendarEventActions()
+  const queryClient = useQueryClient()
   const [form, setForm] = useState(initialForm)
   // Base for the diff: the state at open time (later sync updates do not change it)
   const [baseline] = useState(() => detail?.fields ?? null)
@@ -179,6 +185,20 @@ function EditorForm({
     ...changes
   })
   const sending = willSend(preview)
+  // Nothing unsaved: the organizer tools act on the event as guests have it
+  const unsaved = changedKeys.length > 0
+  const tracking = useMemo<Tracking | null>(() => {
+    if (!detail || !info || !info.organizerIsMe) return null
+    return {
+      objectId: detail.objectId,
+      delivery: new Map(info.delivery.map((d) => [d.email, d])),
+      answers: new Map(info.answers.map((a) => [a.email, a])),
+      proposals: new Map(info.proposals.map((p) => [p.email, p])),
+      waiting: info.sendWaiting,
+      canSend: !readOnly && !info.autoSchedule && !info.sendWaiting && !unsaved,
+      saveFirst: !readOnly && !info.autoSchedule && unsaved
+    }
+  }, [detail, info, readOnly, unsaved])
   const changed = (field: DetailField): boolean =>
     !!detail && canOrganize && guests.length > 0 && changes.detailFields.includes(field)
 
@@ -276,6 +296,45 @@ function EditorForm({
     else setPrompt({ kind: 'delete-confirm' })
   }
 
+  const runOrganizerTool = async (action: () => Promise<string>): Promise<void> => {
+    setBusy(true)
+    try {
+      toast.info(await action())
+      void queryClient.invalidateQueries({ queryKey: ['calendar', 'scheduling'] })
+      setPrompt(null)
+    } catch (err) {
+      toast.error(
+        t('otFailed', { reason: cleanIpcError(err instanceof Error ? err.message : String(err)) })
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const runRemind = (emails: string[], note: string | null): void => {
+    if (!detail) return
+    void runOrganizerTool(async () => {
+      const res = await invoke('calendar:guests:remind', {
+        objectId: detail.objectId,
+        emails,
+        message: note
+      })
+      return t('otReminderSent', { who: guestWords(res.reminded, names, t) })
+    })
+  }
+
+  const runPublish = (to: string[], note: string | null): void => {
+    if (!detail) return
+    void runOrganizerTool(async () => {
+      const res = await invoke('calendar:events:publish', {
+        objectId: detail.objectId,
+        to,
+        message: note
+      })
+      return t('otInfoSent', { who: guestWords(res.sent, new Map(), t) })
+    })
+  }
+
   const closePrompt = (): void => {
     setPrompt(null)
     // Focus goes back to where the prompt came from
@@ -371,8 +430,8 @@ function EditorForm({
             onChange={setAttendees}
             invitation={info?.invitation ?? null}
             myState={myState}
-            delivery={info?.delivery ?? []}
-            sendWaiting={info?.sendWaiting ?? false}
+            tracking={tracking}
+            onRemind={(emails) => setPrompt({ kind: 'remind', emails })}
             onAnswered={(p) => {
               setAnswered(p)
               if (p === 'DECLINED') closeEditor()
@@ -543,6 +602,23 @@ function EditorForm({
             onKeep={closePrompt}
           />
         )}
+        {prompt?.kind === 'remind' && (
+          <RemindPrompt
+            emails={prompt.emails}
+            names={names}
+            busy={busy}
+            onSend={(note) => runRemind(prompt.emails, note)}
+            onCancel={closePrompt}
+          />
+        )}
+        {prompt?.kind === 'publish' && (
+          <PublishPrompt
+            guests={new Set([...guests, ...mine])}
+            busy={busy}
+            onSend={runPublish}
+            onCancel={closePrompt}
+          />
+        )}
         {prompt?.kind === 'delete-confirm' && (
           <div className="flex items-center gap-3">
             <span style={{ font: '400 var(--fs-sm) var(--serif)', fontStyle: 'italic' }}>
@@ -592,6 +668,17 @@ function EditorForm({
               <button type="button" className="text-btn" onClick={closeEditor}>
                 {readOnly ? t('cvClose') : t('cancel')}
               </button>
+              {detail && canOrganize && !unsaved && (
+                <button
+                  type="button"
+                  className="text-btn"
+                  disabled={busy}
+                  onClick={() => setPrompt({ kind: 'publish' })}
+                  data-testid="send-as-information"
+                >
+                  {t('otInfoOpen')}
+                </button>
+              )}
               {detail && !readOnly && (
                 <button
                   type="button"
