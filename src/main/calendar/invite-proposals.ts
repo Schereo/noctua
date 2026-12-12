@@ -3,7 +3,7 @@ import type { InvitationView, SchedulingInfo } from '@shared/invitation-types'
 import type { CalendarAttendee } from '@shared/calendar-types'
 import { eventTimes, parseCalendar, vtimezonesOf } from './ics'
 import { occurrenceOf } from './invite-occurrence'
-import { attendeeAddresses, organizerOf, pickComponent } from './itip'
+import { attendeeAddresses, organizerOf, pickComponent, ridKey } from './itip'
 import { commentOf } from './organizer-tools'
 import type { CalObjectRow } from './repo'
 
@@ -114,6 +114,27 @@ export function counterTrusted(
 }
 
 /**
+ * The revision (SEQUENCE) a proposal is measured against: that of the meeting's
+ * own exception when it has one (the organizer may have changed that meeting
+ * since), otherwise that of the event.
+ */
+export function revisionOf(obj: CalObjectRow, recurrenceId: string | null): number {
+  if (!recurrenceId) return obj.sequence
+  try {
+    const root = parseCalendar(obj.ics)
+    const zones = vtimezonesOf(root)
+    const own = root
+      .getAllSubcomponents('vevent')
+      .find((c) => c.hasProperty('recurrence-id') && ridKey(c, zones) === recurrenceId)
+    if (!own) return obj.sequence
+    const seq = Number(own.getFirstPropertyValue('sequence') ?? 0)
+    return Number.isFinite(seq) ? seq : 0
+  } catch {
+    return obj.sequence
+  }
+}
+
+/**
  * Whether a COUNTER names what it would move: one meeting that exists in the
  * stored event, or an event that is not a series. A COUNTER without
  * RECURRENCE-ID for a series would move the whole series, and a new series
@@ -146,7 +167,7 @@ export function counterOf(
       ? 'accepted'
       : row.state === 'counter-kept'
         ? 'kept'
-        : obj!.sequence !== row.sequence
+        : revisionOf(obj!, row.recurrence_id) !== row.sequence
           ? 'outdated'
           : !counterScopeOk(obj!, row.recurrence_id)
             ? 'series'
@@ -279,12 +300,12 @@ export function openProposals(
     .prepare(
       `SELECT i.*, m.from_addr, m.thread_key FROM invitations i
          JOIN messages m ON m.id = i.message_id
-        WHERE i.uid = ? AND i.method = 'COUNTER' AND i.sequence = ?
+        WHERE i.uid = ? AND i.method = 'COUNTER'
           AND i.state NOT IN ('counter-accepted', 'counter-kept')
           AND i.start_utc IS NOT NULL AND i.end_utc IS NOT NULL
         ORDER BY i.created_at, i.id`
     )
-    .all(obj.uid, obj.sequence) as Array<
+    .all(obj.uid) as Array<
     ProposalRow & {
       message_id: number
       from_addr: string | null
@@ -295,6 +316,7 @@ export function openProposals(
   >
   const out = new Map<string, SchedulingInfo['proposals'][number]>()
   for (const row of rows) {
+    if (row.sequence !== revisionOf(obj, row.recurrence_id)) continue
     if (!counterTrusted(row, obj, row.from_addr, mine)) continue
     const email = firstAttendee(row.attendees_json)!.email.toLowerCase()
     out.set(email, {

@@ -674,6 +674,51 @@ describe("one meeting of a series keeps the organizer's version", () => {
     expect(String(override.getFirstPropertyValue('sequence'))).toBe('1')
   })
 
+  it('a silent or failed answer for one meeting can be sent again', async () => {
+    const messageId = await acceptedSeries()
+    const id = view(messageId).id
+    respondToInvitation(db, {
+      invitationId: id,
+      partstat: 'TENTATIVE',
+      occurrence: RID,
+      silent: true
+    })
+    expect(sent).toHaveLength(0)
+    respondToInvitation(db, { invitationId: id, partstat: 'TENTATIVE', occurrence: RID })
+    expect(sent).toHaveLength(1)
+    respondToInvitation(db, { invitationId: id, partstat: 'TENTATIVE', occurrence: RID })
+    expect(sent).toHaveLength(1)
+    // The reply did not get through: the same answer goes out again
+    db.prepare(
+      `INSERT INTO cal_itip_delivery (uid, recipient, method, channel, state, updated_at)
+       VALUES (?, ?, 'REPLY', 'mail', 'failed', 1)
+       ON CONFLICT(uid, recipient) DO UPDATE SET method = 'REPLY', state = 'failed'`
+    ).run(G_UID, GINA)
+    respondToInvitation(db, { invitationId: id, partstat: 'TENTATIVE', occurrence: RID })
+    expect(sent).toHaveLength(2)
+  })
+
+  it('a meeting the organizer moved by several days can still be answered', async () => {
+    const messageId = await acceptedSeries()
+    // The organizer moves the meeting of 13 Oct to 18 Oct (verified update, applied)
+    const moved = series1
+      .replace('RRULE:FREQ=WEEKLY;BYDAY=TU\r\n', 'RECURRENCE-ID:20261013T130000Z\r\n')
+      .replace('DTSTART:20261006T130000Z', 'DTSTART:20261018T130000Z')
+      .replace('DTEND:20261006T133000Z', 'DTEND:20261018T133000Z')
+      .replace('DTSTAMP:20261003T120000Z', 'DTSTAMP:20261005T120000Z')
+      .replace('SEQUENCE:1', 'SEQUENCE:2')
+    await ingest(moved, GINA, true)
+    expect(findObjectByUid(db, G_UID)!.ics).toContain('DTSTART:20261018T130000Z')
+    sent.length = 0
+    respondToInvitation(db, {
+      invitationId: view(messageId).id,
+      partstat: 'TENTATIVE',
+      occurrence: RID
+    })
+    expect(meetingPartstat(RID)).toBe('TENTATIVE')
+    expect(sent).toHaveLength(1)
+  })
+
   it("compares an answer for one meeting with that meeting's answer", async () => {
     const messageId = await acceptedSeries()
     const id = view(messageId).id

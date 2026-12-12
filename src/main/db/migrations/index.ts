@@ -53,6 +53,7 @@ import m052 from './052_itip_first_invitation.sql?raw'
 import m053 from './053_itip_update_base.sql?raw'
 import m054 from './054_declined_restore_hold.sql?raw'
 import m055 from './055_organizer_tools.sql?raw'
+import m056 from './056_occurrence_replies.sql?raw'
 
 /**
  * Migrations as ?raw imports so they get embedded into the main bundle
@@ -114,5 +115,6 @@ export const migrations: ReadonlyArray<{ version: number; name: string; sql: str
   { version: 52, name: '052_itip_first_invitation', sql: m052 },
   { version: 53, name: '053_itip_update_base', sql: m053 },
   { version: 54, name: '054_declined_restore_hold', sql: m054 },
-  { version: 55, name: '055_organizer_tools', sql: m055 }
+  { version: 55, name: '055_organizer_tools', sql: m055 },
+  { version: 56, name: '056_occurrence_replies', sql: m056 }
 ]

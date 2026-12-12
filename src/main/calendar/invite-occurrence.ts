@@ -4,6 +4,7 @@ import { UserError } from '@shared/errors'
 import type { InvitationView, RsvpPartstat } from '@shared/invitation-types'
 import type { EditContext } from './edit'
 import {
+  eventTimes,
   expandResource,
   parseCalendar,
   readAttendees,
@@ -38,11 +39,19 @@ export function occurrenceOf(ics: string, recurrenceId: string): Occurrence | nu
     /^\d{4}-\d{2}-\d{2}$/.test(recurrenceId) ? `${recurrenceId}T00:00:00Z` : recurrenceId
   )
   if (!Number.isFinite(at)) return null
+  const root = parseCalendar(ics)
+  // A meeting moved to another day is found where it is now, not only at its RECURRENCE-ID
+  const zones = vtimezonesOf(root)
+  const moved = root
+    .getAllSubcomponents('vevent')
+    .find((c) => c.hasProperty('recurrence-id') && ridKey(c, zones) === recurrenceId)
+  const movedTo = moved ? eventTimes(moved, zones)?.start.utcMs : undefined
+  const from = Math.min(at, movedTo ?? at)
+  const to = Math.max(at, movedTo ?? at)
   return (
-    expandResource(parseCalendar(ics), {
-      windowStart: at - 2 * DAY_MS,
-      windowEnd: at + 3 * DAY_MS
-    }).find((o) => o.recurrenceId === recurrenceId) ?? null
+    expandResource(root, { windowStart: from - 2 * DAY_MS, windowEnd: to + 3 * DAY_MS }).find(
+      (o) => o.recurrenceId === recurrenceId
+    ) ?? null
   )
 }
 
@@ -133,4 +142,41 @@ export function answerOneMeeting(
     )
   root.updatePropertyWithValue('method', 'REQUEST')
   return { ics: res.ics, meetingIcs: serializeCalendar(root), occurrence }
+}
+
+/**
+ * Whether the organizer already has this answer for the meeting, so the same
+ * answer again changes nothing: the server keeps it, a silent answer stays
+ * silent, and by mail only when the last answer went out and did not fail.
+ */
+export function organizerHas(
+  db: Database.Database,
+  uid: string,
+  recurrenceId: string,
+  partstat: RsvpPartstat,
+  opts: { path: 'server' | 'imip' | 'local'; silent: boolean; replyFailed: boolean }
+): boolean {
+  if (opts.path === 'server' || opts.silent) return true
+  const last = db
+    .prepare(
+      'SELECT partstat, silent FROM cal_occurrence_reply WHERE uid = ? AND recurrence_id = ?'
+    )
+    .get(uid, recurrenceId) as { partstat: string; silent: number } | undefined
+  return last?.partstat === partstat && last.silent === 0 && !opts.replyFailed
+}
+
+export function recordOccurrenceReply(
+  db: Database.Database,
+  uid: string,
+  recurrenceId: string,
+  partstat: RsvpPartstat,
+  silent: boolean,
+  now: number
+): void {
+  db.prepare(
+    `INSERT INTO cal_occurrence_reply (uid, recurrence_id, partstat, silent, answered_at)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(uid, recurrence_id) DO UPDATE SET
+       partstat = excluded.partstat, silent = excluded.silent, answered_at = excluded.answered_at`
+  ).run(uid, recurrenceId, partstat, silent ? 1 : 0, now)
 }

@@ -12,6 +12,7 @@ import {
   canProposeFor,
   counterScopeOk,
   counterTrusted,
+  revisionOf,
   eventTimeOf,
   type ProposalRow,
   type StoredProposal
@@ -94,8 +95,49 @@ export function proposeTime(
   // The address and calendar chosen on the card, checked before anything goes out
   const answerAs = input.answerAs ? chosenAnswerAs(db, row, mailAccountId, input.answerAs) : null
   if (input.calendarId !== undefined && !obj) writableCalendar(db, input.calendarId)
-  const newAddress = answerAs !== null && answerAs !== (row.my_address ?? '').toLowerCase()
+  const myAddress = (answerAs ?? row.my_address ?? '').toLowerCase()
+  const organizer = row.organizer
+  if (!myAddress || !organizer)
+    throw new UserError(
+      'Die Einladung nennt keinen Organisator',
+      'The invitation names no organizer'
+    )
+  // Everything the proposal needs is built before anything goes out: a proposal
+  // that cannot be sent must not leave an answer behind on its own
+  const comment = input.comment?.trim() || null
+  const sender = replySender(db, myAddress, mailAccountId)
+  const myName = myNameFor(db, parseAttendeesJson(row.attendees_json), myAddress, mailAccountId)
+  const ics = buildCounterIcs(row.ics, {
+    attendeeEmail: myAddress,
+    attendeeName: myName,
+    proposed: { allDay: false, startUtc, endUtc },
+    comment,
+    now: ctx.now,
+    recurrenceId: row.recurrence_id,
+    sentBy: sender.sentBy
+  })
+  const l = lang()
+  const event = {
+    title: row.summary,
+    when: mailWhen(l, {
+      startUtc: row.start_utc,
+      endUtc: row.end_utc,
+      allDay: false,
+      tzid: row.tzid
+    }),
+    location: row.location,
+    link: null,
+    repeats: null
+  }
+  const proposed = mailWhen(l, { startUtc, endUtc, allDay: false, tzid: row.tzid })
+  if (!proposed) throw new UserError('Die Zeit ist nicht lesbar', 'The time cannot be read')
+  const rendered = renderInviteMail(
+    { kind: 'proposal', event, attendee: { name: myName, email: myAddress }, proposed, comment },
+    l
+  )
+
   // The answer for now: only when it differs from the one the organizer has
+  const newAddress = answerAs !== null && answerAs !== (row.my_address ?? '').toLowerCase()
   if (row.state !== 'responded' || row.responded_partstat !== input.partstat || newAddress) {
     respondToInvitation(
       db,
@@ -108,49 +150,10 @@ export function proposeTime(
       ctx
     )
   }
-  const fresh = requireInvitation(db, row.id)
-  const myAddress = (fresh.my_address ?? '').toLowerCase()
-  const organizer = fresh.organizer
-  if (!myAddress || !organizer)
-    throw new UserError(
-      'Die Einladung nennt keinen Organisator',
-      'The invitation names no organizer'
-    )
-  const comment = input.comment?.trim() || null
-  const sender = replySender(db, myAddress, mailAccountId)
-  const myName = myNameFor(db, parseAttendeesJson(fresh.attendees_json), myAddress, mailAccountId)
-  const ics = buildCounterIcs(fresh.ics, {
-    attendeeEmail: myAddress,
-    attendeeName: myName,
-    proposed: { allDay: false, startUtc, endUtc },
-    comment,
-    now: ctx.now,
-    recurrenceId: fresh.recurrence_id,
-    sentBy: sender.sentBy
-  })
-  const l = lang()
-  const event = {
-    title: fresh.summary,
-    when: mailWhen(l, {
-      startUtc: fresh.start_utc,
-      endUtc: fresh.end_utc,
-      allDay: false,
-      tzid: fresh.tzid
-    }),
-    location: fresh.location,
-    link: null,
-    repeats: null
-  }
-  const proposed = mailWhen(l, { startUtc, endUtc, allDay: false, tzid: fresh.tzid })
-  if (!proposed) throw new UserError('Die Zeit ist nicht lesbar', 'The time cannot be read')
-  const rendered = renderInviteMail(
-    { kind: 'proposal', event, attendee: { name: myName, email: myAddress }, proposed, comment },
-    l
-  )
   const stored: StoredProposal = { startUtc, endUtc, at: ctx.now, comment }
   db.transaction(() => {
     sendItipMail(db, sender.mailAccountId, {
-      uid: fresh.uid,
+      uid: row.uid,
       to: [organizer],
       subject: rendered.subject,
       text: rendered.text,
@@ -161,7 +164,7 @@ export function proposeTime(
     db.prepare(
       `INSERT INTO cal_invite_state (invitation_id, proposal) VALUES (?, ?)
        ON CONFLICT(invitation_id) DO UPDATE SET proposal = excluded.proposal`
-    ).run(fresh.id, JSON.stringify(stored))
+    ).run(row.id, JSON.stringify(stored))
   })()
 }
 
@@ -186,7 +189,11 @@ export function openCounter(db: Database.Database, invitationId: number): OpenCo
     )
   if (row.state === 'counter-accepted' || row.state === 'counter-kept')
     throw new UserError('Über diesen Vorschlag ist entschieden', 'This proposal is decided')
-  if (obj.sequence !== row.sequence || row.start_utc === null || row.end_utc === null)
+  if (
+    revisionOf(obj, row.recurrence_id) !== row.sequence ||
+    row.start_utc === null ||
+    row.end_utc === null
+  )
     throw new UserError(
       'Der Vorschlag gilt für eine ältere Fassung des Termins',
       'The proposal is for an older version of the event'

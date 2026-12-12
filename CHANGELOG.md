@@ -35,7 +35,7 @@ and versioning follows [SemVer](https://semver.org/).
 ### Changed
 
 - Guests are called guests everywhere (before: attendees), and the tentative answer is called Maybe.
-- This version updates the database for invitations (answers on hold, the Declined list, the remembered calendar, reminders and proposals). An older Noctua will refuse to open it afterwards.
+- This version updates the database for invitations (answers on hold, the Declined list, the remembered calendar, reminders, proposals and answers for single meetings). An older Noctua will refuse to open it afterwards.
 
 - Noctua now records for each guest whether the mail server (or the calendar server, where it delivers invitations itself) accepted an invitation, update, cancellation or reply. Nothing shows it yet; it is the groundwork for delivery status in the event editor. This updates the database, so an older Noctua will refuse to open it afterwards.
 

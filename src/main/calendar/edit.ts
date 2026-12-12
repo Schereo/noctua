@@ -495,9 +495,10 @@ export function updateIcs(
     )
     ov.addProperty(makeTimeProp('dtend', masterTimes.start.allDay, endWall, masterTimes.start.tzid))
     ov.addProperty(ridProp('recurrence-id', rid, masterTimes.start))
-    ov.updatePropertyWithValue('sequence', 0)
+    // A change to one meeting is a new revision of it: one above the series it
+    // comes from (cloned with the master's SEQUENCE), as an existing exception gets
     applyFields(ov, root, patch, { allowRule: false })
-    stampNow(ov, ctx, false)
+    stampNow(ov, ctx, true)
     root.addSubcomponent(ov)
     return { ics: serializeCalendar(root), created: null }
   }

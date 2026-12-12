@@ -542,4 +542,40 @@ describe('review fixes: proposals for a series, sender and calendar, "keeps the 
     await ingest(declineCounter(G_UID, 1, '20261020T130000Z'), GINA, 'DECLINECOUNTER')
     expect(view(second.messageId).myProposal).toBeNull()
   })
+
+  it('sends no answer when the proposal itself cannot be built', async () => {
+    // A series by RDATE: the card may offer it, the proposal cannot name one meeting
+    const rdate = nextcloudRequest.replace(
+      'SEQUENCE:0',
+      'SEQUENCE:0\r\nRDATE;TZID=Europe/Berlin:20261027T100000'
+    )
+    const inv = view(await ingest(rdate, ALICE, 'REQUEST'))
+    expect(() =>
+      proposeTime(db, { invitationId: inv.id, proposed: PROPOSED, partstat: 'ACCEPTED' })
+    ).toThrow()
+    expect(sent).toHaveLength(0)
+    expect(findObjectByUid(db, inv.uid)).toBeUndefined()
+    expect(view(inv.messageId).state).toBe('new')
+  })
+
+  it('a proposal for an older version of one meeting cannot overwrite it', async () => {
+    const { uid, objectId } = ownSeries()
+    // The organizer changes 29 Oct once more: that meeting is newer than the series
+    updateEvent(objectId, 'this', '2026-10-29T09:00:00Z', { location: 'Room 5' })
+    db.prepare('DELETE FROM cal_pending_ops').run()
+    flushItipQueue(db, calAccount)
+    sent = []
+    const obj = findObjectByUid(db, uid)!
+    const moved = (sequence: number): string => seriesCounter(uid, sequence, '20261029T090000Z')
+    const old = view(await ingest(moved(obj.sequence), 'jonas@partner.example.net', 'COUNTER'))
+    expect(old.counter?.status).toBe('outdated')
+    expect(() => answerInvitation(db, { invitationId: old.id, partstat: 'ACCEPTED' })).toThrow(
+      /older version|ältere Fassung/
+    )
+    expect(findObjectByUid(db, uid)!.ics).toBe(obj.ics)
+    const current = view(
+      await ingest(moved(obj.sequence + 1), 'jonas@partner.example.net', 'COUNTER')
+    )
+    expect(current.counter?.status).toBe('open')
+  })
 })

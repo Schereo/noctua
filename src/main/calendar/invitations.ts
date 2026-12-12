@@ -39,7 +39,9 @@ import {
   answerOneMeeting,
   nextOccurrence,
   occurrenceAnswers,
-  occurrenceOf
+  occurrenceOf,
+  organizerHas,
+  recordOccurrenceReply
 } from './invite-occurrence'
 import { answerAsOf, chosenAnswerAs, replySender } from './invite-identity'
 import { daysAround } from './invite-week'
@@ -943,7 +945,14 @@ function respondForOneMeeting(
   const resultPath = opts.path === 'server' ? 'server' : opts.silent ? 'local' : 'imip'
   const current = myPartstatIn(obj.ics, mine, recurrenceId).partstat?.toUpperCase() ?? null
   const same = current === partstat && !opts.comment && !opts.otherAddress
-  if (same && occurrenceOf(obj.ics, recurrenceId))
+  if (
+    same &&
+    occurrenceOf(obj.ics, recurrenceId) &&
+    organizerHas(db, row.uid, recurrenceId, partstat, {
+      ...opts,
+      replyFailed: replyFailure(db, row.uid) !== null
+    })
+  )
     return { path: resultPath, objectId: obj.id, mailQueued: false }
   const one = answerOneMeeting(obj.ics, mine, partstat, recurrenceId, ctx)
   const occ = one.occurrence
@@ -1002,5 +1011,13 @@ function respondForOneMeeting(
       ctx
     )
   }
+  recordOccurrenceReply(
+    db,
+    row.uid,
+    recurrenceId,
+    partstat,
+    !byMail && opts.path !== 'server',
+    ctx.now
+  )
   return { path: resultPath, objectId: obj.id, mailQueued: byMail }
 }
