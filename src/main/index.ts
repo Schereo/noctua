@@ -19,6 +19,8 @@ import { outboxWorker } from './smtp/outbox'
 import { initNotifications, notifyCalendarReminder, updateBadge } from './notifications'
 import { initCalendar, stopCalendar } from './calendar'
 import { setItipMailer } from './calendar/mailer'
+import { resumeHeldAnswers } from './calendar/invite-answers'
+import { recordMailOutcome } from './calendar/delivery'
 import { calendarSync } from './calendar/sync'
 import { setRuleActionExecutor } from './ai/rules'
 import { setJunkExecutor } from './ai/threat-check'
@@ -391,6 +393,9 @@ app
     // Before the window exists: a locked app never shows mail first
     appLock.init(push)
     outboxWorker.init(db, push)
+    // Per-guest delivery of invitation mails; set before start() so mails found
+    // interrupted at startup are reported too. Other mails match no row.
+    outboxWorker.setOutcomeListener((outboxId, outcome) => recordMailOutcome(db, outboxId, outcome))
     outboxWorker.start()
     initNotifications(db, push)
     // Calendar init dependencies (handlers, task sync, instance window) stay on
@@ -398,19 +403,25 @@ app
     // staged as background work.
     initCalendar(db, push, notifyCalendarReminder, { background: false })
     // iMIP (invitations/replies) goes through the outbox, without an undo window
-    setItipMailer((accountId, mail) => {
-      outboxWorker.enqueue(
-        accountId,
-        {
-          to: mail.to,
-          cc: [],
-          subject: mail.subject,
-          textBody: mail.text,
-          icalEvent: { method: mail.method, content: mail.ics }
-        },
-        { immediate: true }
-      )
-    })
+    setItipMailer(
+      (accountId, mail) =>
+        outboxWorker.enqueue(
+          accountId,
+          {
+            to: mail.to,
+            cc: [],
+            subject: mail.subject,
+            textBody: mail.text,
+            ...(mail.html ? { htmlDocument: mail.html } : {}),
+            // Calendar programs cannot read an encrypted invitation
+            encrypt: false,
+            icalEvent: { method: mail.method, content: mail.ics }
+          },
+          { immediate: true }
+        ).outboxId
+    )
+    // Answers whose undo window passed while the app was closed
+    resumeHeldAnswers(db)
     setRuleActionExecutor((ids, action) => syncEngine.applyAction(ids, action))
     setJunkExecutor((ids) => syncEngine.applyAction(ids, 'spam'))
 

@@ -203,11 +203,11 @@ function customZone(tzid: string, vtimezone: ICAL.Component): Zone {
 }
 
 /**
- * Resolves a TZID to a zone. `null`/empty = floating → system zone.
- * `Z` times (UTC) are handled directly by the caller via UTC_ZONE.
+ * Finds the zone a TZID names: UTC, an IANA name, a VTIMEZONE carried in the
+ * same calendar object, a Windows zone name, or an IANA name behind a path
+ * prefix. null if none of these applies.
  */
-export function resolveZone(tzid: string | null, vtimezones?: VTimezones): Zone {
-  if (!tzid) return ianaZone(systemTimeZone())
+export function findZone(tzid: string, vtimezones?: VTimezones): Zone | null {
   if (tzid.toUpperCase() === 'UTC' || tzid === 'Z') return UTC_ZONE
   if (isValidIana(tzid)) return ianaZone(tzid)
   const embedded = vtimezones?.get(tzid)
@@ -226,7 +226,16 @@ export function resolveZone(tzid: string | null, vtimezones?: VTimezones): Zone 
     const tail = segs.slice(-n).join('/')
     if (tail && isValidIana(tail)) return ianaZone(tail)
   }
-  return ianaZone(systemTimeZone())
+  return null
+}
+
+/**
+ * Resolves a TZID to a zone. `null`/empty = floating → system zone, and so is
+ * a TZID nothing is known about (see `findZone`).
+ * `Z` times (UTC) are handled directly by the caller via UTC_ZONE.
+ */
+export function resolveZone(tzid: string | null, vtimezones?: VTimezones): Zone {
+  return (tzid ? findZone(tzid, vtimezones) : null) ?? ianaZone(systemTimeZone())
 }
 
 // --- VTIMEZONE generation (for new events with TZID) -------------------------------

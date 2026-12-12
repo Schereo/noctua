@@ -94,6 +94,98 @@ function seedPerfSmokeInboxVolume(
   return inserted
 }
 
+/**
+ * An invitation from outside (opt-in, NOCTUA_DEMO_INVITES=1): tomorrow
+ * 09:00–10:00 UTC with a meeting link, for looking at the invitation card.
+ */
+async function seedInvitationMail(
+  db: Database.Database,
+  accountId: number,
+  inboxId: number,
+  uid: number,
+  now: number
+): Promise<void> {
+  const day = new Date(now + 24 * 60 * 60 * 1000).toISOString().slice(0, 10).replace(/-/g, '')
+  const from = 'jonas.weber@partner.example.net'
+  const guest = (name: string, email: string): string =>
+    `ATTENDEE;CN=${name};PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${email}`
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Example//Demo//EN',
+    'METHOD:REQUEST',
+    'BEGIN:VEVENT',
+    'UID:demo-invite-q4-budget@partner.example.net',
+    `DTSTAMP:${day}T000000Z`,
+    'SEQUENCE:0',
+    'SUMMARY:Q4 budget review',
+    'LOCATION:Room 3.12\\, Hafenstraße 4',
+    'DESCRIPTION:Please bring the contractor estimates.',
+    `DTSTART:${day}T090000Z`,
+    `DTEND:${day}T100000Z`,
+    'CONFERENCE;FEATURE=VIDEO;VALUE=URI:https://meet.acme-corp.example/q4-budget-review-7Hq2mVxP9sLc4RtW',
+    `ORGANIZER;CN=Jonas Weber:mailto:${from}`,
+    `ATTENDEE;CN=Jonas Weber;PARTSTAT=ACCEPTED;ROLE=CHAIR:mailto:${from}`,
+    guest('Nora Brandt', DEMO_EMAIL),
+    guest('Ida Kaya', 'ida.kaya@partner.example.net'),
+    guest('Tom Reiter', 'tom.reiter@partner.example.net'),
+    guest('Lea Sommer', 'lea.sommer@partner.example.net'),
+    guest('Ben Vogt', 'ben.vogt@partner.example.net'),
+    'END:VEVENT',
+    'END:VCALENDAR',
+    ''
+  ].join('\r\n')
+  const raw = [
+    `From: Jonas Weber <${from}>`,
+    `To: Nora Brandt <${DEMO_EMAIL}>`,
+    'Subject: Invitation: Q4 budget review',
+    'Message-ID: <demo-invite-q4-budget@partner.example.net>',
+    `Date: ${new Date(now - 20 * 60_000).toUTCString()}`,
+    'MIME-Version: 1.0',
+    'Content-Type: multipart/alternative; boundary="demo-invite"',
+    '',
+    '--demo-invite',
+    'Content-Type: text/plain; charset=utf-8',
+    '',
+    'Jonas Weber invites you to Q4 budget review.',
+    '--demo-invite',
+    'Content-Type: text/calendar; charset=utf-8; method=REQUEST',
+    '',
+    ics,
+    '--demo-invite--',
+    ''
+  ].join('\r\n')
+  // The demo company's own Jitsi server: its links get a Join button
+  db.prepare(
+    "INSERT OR REPLACE INTO settings (key, value) VALUES ('meetings.jitsiServer', 'https://meet.acme-corp.example')"
+  ).run()
+  const parsed = await parseMail(Buffer.from(raw, 'utf8'))
+  const date = now - 20 * 60_000
+  const res = upsertEnvelope(db, accountId, inboxId, {
+    uid,
+    gmMsgid: null,
+    gmThrid: null,
+    messageId: '<demo-invite-q4-budget@partner.example.net>',
+    inReplyTo: null,
+    references: [],
+    subject: 'Invitation: Q4 budget review',
+    fromAddr: from,
+    fromName: 'Jonas Weber',
+    to: parsed.to,
+    cc: [],
+    replyTo: [],
+    date,
+    internalDate: date,
+    size: 4000,
+    flags: new Set(),
+    hasAttachments: false,
+    listUnsubscribe: false,
+    listUnsubscribeUrl: null,
+    listUnsubscribePost: false
+  })
+  if (res) storeBody(db, res.messageId, parsed)
+}
+
 async function seedMail(db: Database.Database, now: number): Promise<number> {
   const color = ACCOUNT_COLORS[0]
   const acc = Number(
@@ -175,6 +267,9 @@ async function seedMail(db: Database.Database, now: number): Promise<number> {
         now
       )
     }
+  }
+  if (process.env.NOCTUA_DEMO_INVITES === '1') {
+    await seedInvitationMail(db, acc, folderIds.inbox, uid, now)
   }
   if (process.env.NOCTUA_PERF_SMOKE === '1') {
     const extra = Math.max(0, Math.min(2000, Number(process.env.NOCTUA_PERF_SMOKE_THREADS ?? 0)))

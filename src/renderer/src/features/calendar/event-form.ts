@@ -26,6 +26,8 @@ export interface EventForm {
   summary: string
   location: string
   description: string
+  /** Video call address (https), '' for none */
+  conference: string
   allDay: boolean
   /** 'YYYY-MM-DD' */
   startDate: string
@@ -69,6 +71,7 @@ export function formFromFields(fields: CalendarEventFields, calendarId: number):
     summary: fields.summary,
     location: fields.location ?? '',
     description: fields.description ?? '',
+    conference: fields.conference ?? '',
     allDay: t.allDay,
     startDate: s.date,
     startTime: s.time,
@@ -96,6 +99,7 @@ export function formFromSlot(
     summary: '',
     location: '',
     description: '',
+    conference: '',
     allDay,
     startDate: s.date,
     startTime: s.time,
@@ -207,7 +211,12 @@ export function fieldsFromForm(
         ? base.alarms
         : alarmsFromChoice(form.alarm, base?.alarms ?? []),
     attendees: attendees ? [...attendees] : (base?.attendees ?? []),
-    organizer: base?.organizer ?? null
+    organizer: base?.organizer ?? null,
+    // Unchanged: exactly as loaded (an event from elsewhere may not carry the field)
+    conference:
+      base && (base.conference ?? '') === form.conference.trim()
+        ? base.conference
+        : form.conference.trim() || null
   }
 }
 

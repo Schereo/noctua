@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { outboxWorker, classifySendError, MAX_SEND_ATTEMPTS } from '@main/smtp/outbox'
-import { sendMail } from '@main/smtp/sender'
+import { sendMail, type SendResult } from '@main/smtp/sender'
 import { setSetting } from '@main/db'
 import { syncEngine } from '@main/sync/engine'
 import { createTestDb, closeTestDb, seedAccount } from '../helpers/db'
@@ -9,7 +9,7 @@ import { createTestDb, closeTestDb, seedAccount } from '../helpers/db'
 // For the tick() test: real SMTP out, rest of the module untouched
 vi.mock('@main/smtp/sender', async (importOriginal) => {
   const original = await importOriginal<typeof import('@main/smtp/sender')>()
-  return { ...original, sendMail: vi.fn().mockResolvedValue({ sentCopy: null }) }
+  return { ...original, sendMail: vi.fn().mockResolvedValue({ sentCopy: null, rejected: [] }) }
 })
 
 describe('outbox (Undo Send)', () => {
@@ -97,7 +97,7 @@ describe('outbox (Undo Send)', () => {
   it('puts the sent source into the Sent folder when the server does not', async () => {
     const acc = setup()
     const source = Buffer.from('Subject: Test\r\n\r\nHallo')
-    vi.mocked(sendMail).mockResolvedValueOnce({ sentCopy: source })
+    vi.mocked(sendMail).mockResolvedValueOnce({ sentCopy: source, rejected: [] })
     const append = vi.spyOn(syncEngine, 'appendSentCopy').mockResolvedValue(true)
     const resync = vi.spyOn(syncEngine, 'resyncSent').mockImplementation(() => {})
     const { outboxId } = outboxWorker.enqueue(acc, payload)
@@ -122,7 +122,7 @@ describe('outbox (Zuverlässigkeit)', () => {
   afterEach(() => {
     outboxWorker.stop()
     vi.useRealTimers()
-    vi.mocked(sendMail).mockReset().mockResolvedValue({ sentCopy: null })
+    vi.mocked(sendMail).mockReset().mockResolvedValue({ sentCopy: null, rejected: [] })
     closeTestDb(db)
   })
 
@@ -237,7 +237,7 @@ describe('outbox (Zuverlässigkeit)', () => {
     const { outboxId } = outboxWorker.enqueue(acc, payload)
     let release: () => void = () => {}
     vi.mocked(sendMail).mockImplementation(
-      () => new Promise<{ sentCopy: Buffer | null }>((r) => (release = () => r({ sentCopy: null })))
+      () => new Promise<SendResult>((r) => (release = () => r({ sentCopy: null, rejected: [] })))
     )
     vi.useFakeTimers()
     outboxWorker.start()

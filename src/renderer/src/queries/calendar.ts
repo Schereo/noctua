@@ -1,3 +1,4 @@
+import type { DeclinedEvent } from '@shared/invitation-types'
 import { useEffect } from 'react'
 import {
   keepPreviousData,
@@ -131,6 +132,15 @@ export function useSchedulingInfo(
 }
 
 /** Reload all calendar queries (except accounts). */
+/** Events the user declined (the Declined list and its count in the side column). */
+export function useDeclined(): UseQueryResult<DeclinedEvent[]> {
+  return useQuery({
+    queryKey: ['calendar', 'declined'],
+    queryFn: async () => (await invoke('calendar:declined:list', {})).events,
+    staleTime: 30_000
+  })
+}
+
 export function invalidateCalendarData(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: ['calendar', 'events'] })
   void queryClient.invalidateQueries({ queryKey: ['calendar', 'event'] })
@@ -172,14 +182,21 @@ export function useCalendarListActions(): {
 
 /** Create/change/delete events; the lists reload afterwards. */
 export function useCalendarEventActions(): {
-  create: (event: CalendarEventInput, opts?: { notifyAttendees?: boolean }) => Promise<void>
+  create: (
+    event: CalendarEventInput,
+    opts?: { notifyAttendees?: boolean; message?: string | null }
+  ) => Promise<void>
   update: (input: InvokeInput<'calendar:events:update'>) => Promise<void>
   remove: (input: InvokeInput<'calendar:events:delete'>) => Promise<void>
 } {
   const queryClient = useQueryClient()
   return {
     create: async (event, opts) => {
-      await invoke('calendar:events:create', { event, notifyAttendees: opts?.notifyAttendees })
+      await invoke('calendar:events:create', {
+        event,
+        notifyAttendees: opts?.notifyAttendees,
+        message: opts?.message
+      })
       invalidateCalendarData(queryClient)
     },
     update: async (input) => {

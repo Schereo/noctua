@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import { z } from 'zod'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { UserError } from '@shared/errors'
 import { getSecret } from '../auth/secrets'
@@ -31,6 +32,12 @@ export interface OutgoingMail {
   subject: string
   textBody: string
   htmlBody?: string
+  /**
+   * Complete HTML document that is sent as it is: not wrapped and without the
+   * account signature, in text or HTML. For mails Noctua writes itself
+   * (invitations), whose text names the sender already.
+   */
+  htmlDocument?: string
   replyToMessageId?: number
   /** iMIP: calendar part (multipart/alternative with text/calendar; method=…, RFC 6047) */
   icalEvent?: { method: string; content: string }
@@ -179,6 +186,54 @@ export function serverKeepsSentCopy(account: Pick<AccountRow, 'provider'>): bool
   return account.provider !== 'imap'
 }
 
+/** A recipient the SMTP server refused at RCPT TO, while it took the mail for the others. */
+export interface RejectedRecipient {
+  address: string
+  /** SMTP reply code, e.g. 550 */
+  code: number | null
+  response: string
+}
+
+const smtpResultSchema = z.object({
+  rejected: z.array(z.union([z.string(), z.object({ address: z.string() })])).optional(),
+  rejectedErrors: z
+    .array(
+      z.object({
+        recipient: z.string().optional(),
+        responseCode: z.number().optional(),
+        response: z.string().optional()
+      })
+    )
+    .optional()
+})
+
+/**
+ * Recipients the server refused, from nodemailer's send result or from the
+ * error it throws when the server refused every recipient. A server accepts
+ * or refuses each RCPT TO on its own, and the mail goes out as soon as one is
+ * accepted, so a "sent" mail can still have missed some of its recipients.
+ */
+export function rejectedRecipients(result: unknown): RejectedRecipient[] {
+  const parsed = smtpResultSchema.safeParse(result)
+  if (!parsed.success) return []
+  const errors = parsed.data.rejectedErrors ?? []
+  return (parsed.data.rejected ?? []).map((entry) => {
+    const address = typeof entry === 'string' ? entry : entry.address
+    const error = errors.find((e) => e.recipient?.toLowerCase() === address.toLowerCase())
+    return {
+      address,
+      code: error?.responseCode ?? null,
+      response: (error?.response ?? '').slice(0, 300)
+    }
+  })
+}
+
+export interface SendResult {
+  /** Sent source for servers that do not file it in Sent themselves, see below */
+  sentCopy: Buffer | null
+  rejected: RejectedRecipient[]
+}
+
 /**
  * Sends via the account's SMTP server. Threading headers (In-Reply-To,
  * References) are derived from the replied-to message — so the reply
@@ -187,10 +242,7 @@ export function serverKeepsSentCopy(account: Pick<AccountRow, 'provider'>): bool
  * server the result carries the sent source (`sentCopy`) so the caller can
  * APPEND it to the Sent folder.
  */
-export async function sendMail(
-  db: Database.Database,
-  mail: OutgoingMail
-): Promise<{ sentCopy: Buffer | null }> {
+export async function sendMail(db: Database.Database, mail: OutgoingMail): Promise<SendResult> {
   const account = db.prepare('SELECT * FROM accounts WHERE id = ?').get(mail.accountId) as
     AccountRow | undefined
   if (!account) throw new UserError('Konto nicht gefunden', 'Account not found')
@@ -298,66 +350,69 @@ export async function sendMail(
       content: Buffer.from(a.contentBase64, 'base64')
     }))
     let plainText = mail.textBody
-    try {
-      const raw = getSetting(`sig.${mail.accountId}`, db)
-      const sig = raw ? (JSON.parse(raw) as StoredSignature) : null
-      const plainSignature = sig ? signatureText(sig) : (account.signature?.trim() ?? '')
-      plainText = appendSignatureText(mail.textBody, plainSignature)
-      const bodyText =
-        plainSignature && plainText.trimEnd().endsWith(plainSignature)
-          ? plainText.trimEnd().slice(0, -plainSignature.length).trimEnd()
-          : plainText
-      const bodyHtml = mail.htmlBody?.trim()
-        ? safeBodyHtml(mail.htmlBody)
-        : `<div style="white-space:pre-wrap">${escapeHtml(bodyText)}</div>`
+    if (mail.htmlDocument) html = mail.htmlDocument
+    else
+      try {
+        const raw = getSetting(`sig.${mail.accountId}`, db)
+        const sig = raw ? (JSON.parse(raw) as StoredSignature) : null
+        const plainSignature = sig ? signatureText(sig) : (account.signature?.trim() ?? '')
+        plainText = appendSignatureText(mail.textBody, plainSignature)
+        const bodyText =
+          plainSignature && plainText.trimEnd().endsWith(plainSignature)
+            ? plainText.trimEnd().slice(0, -plainSignature.length).trimEnd()
+            : plainText
+        const bodyHtml = mail.htmlBody?.trim()
+          ? safeBodyHtml(mail.htmlBody)
+          : `<div style="white-space:pre-wrap">${escapeHtml(bodyText)}</div>`
 
-      let imageHtml = ''
-      let layout: ReturnType<typeof fitSignatureImage> | null = null
-      if (sig?.img && sig.imgData?.startsWith('data:image/')) {
-        const [, b64] = sig.imgData.split(',')
-        const radius = sig.imgShape === 'circle' ? '50%' : sig.imgShape === 'rounded' ? '10px' : '0'
-        layout = fitSignatureImage(sig.imgWidth, sig.imgHeight, sig.imgShape, sig.imgPadding)
-        const source = Buffer.from(b64, 'base64')
-        const background = signatureImageBackground(sig.imgBackground)
-        attachments = [
-          {
-            cid: 'noctua-sig',
-            filename: 'signatur.png',
-            content: await renderSignatureImage(source, layout, sig.imgShape, background)
-          }
-        ]
-        const border = sig.imgBorder === false ? 'none' : '1px solid #17150f'
-        imageHtml = `<img src="cid:noctua-sig" width="${layout.width}" height="${layout.height}" style="display:block!important;box-sizing:border-box!important;width:${layout.width}px!important;height:${layout.height}px!important;max-width:${layout.width}px!important;max-height:${layout.height}px!important;padding:0!important;border:${border};border-radius:${radius};object-fit:contain;background:transparent!important" alt="">`
-      }
-
-      const blocks = sig
-        ? signatureBlocksHtml(sig)
-        : plainSignature
-          ? `<div style="white-space:pre-wrap">${escapeHtml(plainSignature)}</div>`
-          : ''
-      let signatureHtml = ''
-      if (blocks || imageHtml) {
-        if (!imageHtml) signatureHtml = `<div style="margin-top:14px">${blocks}</div>`
-        else if (sig?.imgPos === 'top') {
-          signatureHtml = `<div style="margin-top:14px">${imageHtml}<div style="margin-top:10px">${blocks}</div></div>`
-        } else if (sig?.imgPos === 'bottom') {
-          signatureHtml = `<div style="margin-top:14px">${blocks}<div style="margin-top:10px">${imageHtml}</div></div>`
-        } else {
-          signatureHtml = `<table role="presentation" cellspacing="0" cellpadding="0" style="margin-top:14px;border-collapse:collapse"><tr><td width="${layout?.width ?? 180}" valign="top" style="width:${layout?.width ?? 180}px;max-width:${layout?.width ?? 180}px;padding-right:14px">${imageHtml}</td><td valign="top">${blocks}</td></tr></table>`
+        let imageHtml = ''
+        let layout: ReturnType<typeof fitSignatureImage> | null = null
+        if (sig?.img && sig.imgData?.startsWith('data:image/')) {
+          const [, b64] = sig.imgData.split(',')
+          const radius =
+            sig.imgShape === 'circle' ? '50%' : sig.imgShape === 'rounded' ? '10px' : '0'
+          layout = fitSignatureImage(sig.imgWidth, sig.imgHeight, sig.imgShape, sig.imgPadding)
+          const source = Buffer.from(b64, 'base64')
+          const background = signatureImageBackground(sig.imgBackground)
+          attachments = [
+            {
+              cid: 'noctua-sig',
+              filename: 'signatur.png',
+              content: await renderSignatureImage(source, layout, sig.imgShape, background)
+            }
+          ]
+          const border = sig.imgBorder === false ? 'none' : '1px solid #17150f'
+          imageHtml = `<img src="cid:noctua-sig" width="${layout.width}" height="${layout.height}" style="display:block!important;box-sizing:border-box!important;width:${layout.width}px!important;height:${layout.height}px!important;max-width:${layout.width}px!important;max-height:${layout.height}px!important;padding:0!important;border:${border};border-radius:${radius};object-fit:contain;background:transparent!important" alt="">`
         }
+
+        const blocks = sig
+          ? signatureBlocksHtml(sig)
+          : plainSignature
+            ? `<div style="white-space:pre-wrap">${escapeHtml(plainSignature)}</div>`
+            : ''
+        let signatureHtml = ''
+        if (blocks || imageHtml) {
+          if (!imageHtml) signatureHtml = `<div style="margin-top:14px">${blocks}</div>`
+          else if (sig?.imgPos === 'top') {
+            signatureHtml = `<div style="margin-top:14px">${imageHtml}<div style="margin-top:10px">${blocks}</div></div>`
+          } else if (sig?.imgPos === 'bottom') {
+            signatureHtml = `<div style="margin-top:14px">${blocks}<div style="margin-top:10px">${imageHtml}</div></div>`
+          } else {
+            signatureHtml = `<table role="presentation" cellspacing="0" cellpadding="0" style="margin-top:14px;border-collapse:collapse"><tr><td width="${layout?.width ?? 180}" valign="top" style="width:${layout?.width ?? 180}px;max-width:${layout?.width ?? 180}px;padding-right:14px">${imageHtml}</td><td valign="top">${blocks}</td></tr></table>`
+          }
+        }
+        if (mail.htmlBody?.trim() || signatureHtml || imageHtml) {
+          html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#17150f">${bodyHtml}${signatureHtml}</div>`
+        }
+      } catch (error) {
+        console.warn(
+          '[smtp] HTML-Signatur/Body konnte nicht gebaut werden, Fallback auf Reintext:',
+          error instanceof Error ? error.message : error
+        )
+        html = undefined
+        attachments = undefined
+        plainText = appendSignatureText(mail.textBody, account.signature?.trim() ?? '')
       }
-      if (mail.htmlBody?.trim() || signatureHtml || imageHtml) {
-        html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#17150f">${bodyHtml}${signatureHtml}</div>`
-      }
-    } catch (error) {
-      console.warn(
-        '[smtp] HTML-Signatur/Body konnte nicht gebaut werden, Fallback auf Reintext:',
-        error instanceof Error ? error.message : error
-      )
-      html = undefined
-      attachments = undefined
-      plainText = appendSignatureText(mail.textBody, account.signature?.trim() ?? '')
-    }
 
     const domain = account.email.split('@')[1] || 'noctua.local'
     const message: Mail.Options & { messageId: string; date: Date } = {
@@ -393,16 +448,13 @@ export async function sendMail(
         ? { headers: { Autocrypt: { prepared: true, value: security.autocrypt } } }
         : {})
     }
-    if (raw) {
-      await transport.sendMail({ envelope, raw })
-    } else {
-      await transport.sendMail(plain)
-    }
+    const info: unknown = await transport.sendMail(raw ? { envelope, raw } : plain)
+    const rejected = rejectedRecipients(info)
     if (!serverKeepsSentCopy(account)) {
       // Same Message-ID and date as the sent mail; Bcc stays out like on the wire
-      return { sentCopy: raw ?? (await new MailComposer(plain).compile().build()) }
+      return { sentCopy: raw ?? (await new MailComposer(plain).compile().build()), rejected }
     }
-    return { sentCopy: null }
+    return { sentCopy: null, rejected }
   } catch (error) {
     // Misdetected mode (e.g. Bridge reconfigured)? On the
     // next attempt detect again instead of sticking to the cache.

@@ -17,7 +17,7 @@ describe('migrations', () => {
 
   it('wenden alle Migrationen sauber an und setzen user_version', () => {
     db = createTestDb()
-    expect(db.pragma('user_version', { simple: true })).toBe(47)
+    expect(db.pragma('user_version', { simple: true })).toBe(52)
     const calCols = (
       db.prepare('PRAGMA table_info(cal_objects)').all() as Array<{ name: string }>
     ).map((c) => c.name)
@@ -229,7 +229,7 @@ describe('migrations', () => {
     db = createTestDb()
     const { runMigrations } = await import('@main/db/migrate')
     const result = runMigrations(db)
-    expect(result).toEqual({ from: 47, to: 47 })
+    expect(result).toEqual({ from: 52, to: 52 })
   })
 
   it('bereinigt Aufgaben aus kontenuebergreifenden Selbst-Sends', async () => {
@@ -293,10 +293,14 @@ describe('migrations', () => {
       DROP TABLE smime_peer_certs;
       DROP INDEX IF EXISTS idx_cal_objects_alarm;
       ALTER TABLE cal_objects DROP COLUMN has_alarm;
+      ALTER TABLE cal_itip_queue DROP COLUMN html;
+      ALTER TABLE cal_itip_queue DROP COLUMN first_invite;
+      ALTER TABLE cal_itip_queue DROP COLUMN message;
+      ALTER TABLE cal_accounts DROP COLUMN itip_sender;
     `)
     db.pragma('user_version = 11')
     const { runMigrations } = await import('@main/db/migrate')
-    expect(runMigrations(db)).toEqual({ from: 11, to: 47 })
+    expect(runMigrations(db)).toEqual({ from: 11, to: 52 })
     expect(db.prepare('SELECT count(*) count FROM tasks').get()).toEqual({ count: 0 })
     expect(
       db
@@ -350,9 +354,13 @@ describe('migrations', () => {
       conn.exec(`ALTER TABLE pgp_own_keys DROP COLUMN origin`)
       conn.exec(`DROP INDEX IF EXISTS idx_cal_objects_alarm`)
       conn.exec(`ALTER TABLE cal_objects DROP COLUMN has_alarm`)
+      conn.exec(`ALTER TABLE cal_itip_queue DROP COLUMN html`)
+      conn.exec(`ALTER TABLE cal_itip_queue DROP COLUMN first_invite`)
+      conn.exec(`ALTER TABLE cal_itip_queue DROP COLUMN message`)
+      conn.exec(`ALTER TABLE cal_accounts DROP COLUMN itip_sender`)
       conn.pragma('user_version = 22')
 
-      expect(runMigrations(conn)).toEqual({ from: 22, to: 47 })
+      expect(runMigrations(conn)).toEqual({ from: 22, to: 52 })
       const backup = `${path}.bak-v22`
       expect(existsSync(backup)).toBe(true)
       const bak = new Database(backup)

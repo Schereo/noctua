@@ -2,6 +2,9 @@ import type Database from 'better-sqlite3-multiple-ciphers'
 import type { CalendarEventFields, CalendarEventPatch } from '@shared/calendar-types'
 import { getSetting } from '../db'
 import { myAddresses, mailAccountForAddress, ownAddressOf } from './identity'
+import { mailtoAddress, parseCalendar, serializeCalendar } from './ics'
+import { renderInviteMail, type InviteMail, type MailLang, type MailPerson } from './invite-mail'
+import { eventForMail, mailChanges, mailWhen } from './invite-mail-model'
 import {
   attendeeAddresses,
   buildCancelIcs,
@@ -10,12 +13,10 @@ import {
   extractItipFields,
   inviteRecipients,
   normalizeSequence,
-  organizerOf,
-  type ParsedIcs
+  organizerOf
 } from './itip'
-import { parseCalendar } from './ics'
-import { inviteBody, itipSubject, sendItipMail, type MailLang, type WhenInfo } from './mailer'
-import type { CalAccountRow } from './repo'
+import { sendItipMail } from './mailer'
+import { serverSchedules, type CalAccountRow } from './repo'
 
 /**
  * Organizer side (RFC 5546/6638): invitations, changes and cancellations.
@@ -29,8 +30,15 @@ import type { CalAccountRow } from './repo'
  */
 
 export interface SchedulingOptions {
-  /** Notify attendees (default: yes, if there are attendees and we are the organizer) */
+  /**
+   * Whether guests are told. false: never. true: always. Left out: a new date
+   * or time is always sent; a change to title, notes, place or link only when
+   * the setting `calendar.guestUpdates` is 'auto' (with 'ask' the editor asks
+   * and passes the answer).
+   */
   notifyAttendees?: boolean
+  /** Personal message for this one mail: shown above the details and sent as COMMENT */
+  message?: string | null
 }
 
 function lang(): MailLang {
@@ -74,83 +82,119 @@ export function isOrganizerMe(db: Database.Database, ics: string): boolean {
   return org !== null && myAddresses(db).has(org)
 }
 
-function whenOf(ics: ParsedIcs): {
-  when: WhenInfo
-  summary: string | null
-  location: string | null
-} {
-  const p = extractItipFields(ics, 'PUBLISH')
-  return {
-    when: {
-      startUtc: p?.startUtc ?? null,
-      endUtc: p?.endUtc ?? null,
-      allDay: p?.allDay ?? false,
-      tzid: p?.tzid ?? null
-    },
-    summary: p?.summary ?? null,
-    location: p?.location ?? null
-  }
+type QueueKind = 'request' | 'cancel' | 'cancel-removed'
+
+interface QueuedMessage {
+  uid: string
+  kind: QueueKind
+  ics: string
+  recipients: string[]
+  organizer: string
+  mail: InviteMail
+  /** The recipients have not had an invitation to this event before */
+  first?: boolean
 }
 
-type QueueKind = 'request' | 'cancel' | 'cancel-removed'
+/** The organizer as the mail names them: display name of the mail account that sends. */
+function organizerPerson(
+  db: Database.Database,
+  account: CalAccountRow,
+  organizer: string
+): MailPerson {
+  const mailAccount = mailAccountForAddress(db, organizer, account)
+  return { name: mailAccount?.displayName?.trim() || null, email: organizer }
+}
 
 function enqueueItip(
   db: Database.Database,
   account: CalAccountRow,
-  p: {
-    uid: string
-    kind: QueueKind
-    ics: string
-    recipients: string[]
-    organizer: string
-    sourceIcs: ParsedIcs
-    update: boolean
-  },
+  p: QueuedMessage,
   now: number
 ): void {
   if (p.recipients.length === 0) return
-  const info = whenOf(p.sourceIcs)
-  const l = lang()
-  const mailKind = p.kind === 'request' ? (p.update ? 'UPDATE' : 'REQUEST') : 'CANCEL'
-  const mailAccount = mailAccountForAddress(db, p.organizer, account)
-  if (!mailAccount) {
+  if (!mailAccountForAddress(db, p.organizer, account)) {
     console.warn(
       `[calendar] Keine Mail-Adresse für Organisator ${p.organizer} — Einladung wird nicht versendet`
     )
     return
   }
-  const orgName = mailAccount.displayName?.trim() || p.organizer
-  if (p.kind === 'request') {
-    db.prepare(
-      `DELETE FROM cal_itip_queue WHERE account_id = ? AND uid = ? AND kind = 'request'`
-    ).run(account.id, p.uid)
-  } else if (p.kind === 'cancel') {
-    // Cancelling the whole resource makes pending invitations moot
-    db.prepare(
-      `DELETE FROM cal_itip_queue WHERE account_id = ? AND uid = ? AND kind = 'request'`
-    ).run(account.id, p.uid)
-  }
+  const rendered = renderInviteMail(p.mail, lang())
   db.prepare(
-    `INSERT INTO cal_itip_queue (account_id, uid, kind, ics, recipients_json, subject, body, from_address, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO cal_itip_queue (account_id, uid, kind, ics, recipients_json, subject, body, html, from_address, created_at, first_invite, message)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     account.id,
     p.uid,
     p.kind,
     p.ics,
     JSON.stringify(p.recipients),
-    itipSubject(l, mailKind, info.summary),
-    inviteBody(l, {
-      kind: mailKind,
-      organizer: orgName,
-      summary: info.summary,
-      when: info.when,
-      location: info.location
-    }),
+    rendered.subject,
+    rendered.text,
+    rendered.html,
     p.organizer,
-    now
+    now,
+    p.first ? 1 : 0,
+    p.first && p.mail.kind !== 'reply' ? p.mail.message : null
   )
 }
+
+/** A whole-event cancellation supersedes all pending invitations. */
+function dropQueuedRequests(db: Database.Database, accountId: number, uid: string): void {
+  db.prepare(
+    `DELETE FROM cal_itip_queue WHERE account_id = ? AND uid = ? AND kind = 'request'`
+  ).run(accountId, uid)
+}
+
+/**
+ * Guests whose first invitation to this event is still waiting to be sent,
+ * with the personal message it carries. They have heard nothing yet.
+ */
+function waitingInvitees(
+  db: Database.Database,
+  accountId: number,
+  uid: string
+): Map<string, string | null> {
+  const rows = db
+    .prepare(
+      `SELECT recipients_json, message FROM cal_itip_queue
+     WHERE account_id = ? AND uid = ? AND kind = 'request' AND first_invite = 1 ORDER BY id`
+    )
+    .all(accountId, uid) as { recipients_json: string; message: string | null }[]
+  const out = new Map<string, string | null>()
+  for (const row of rows)
+    for (const address of JSON.parse(row.recipients_json) as string[]) out.set(address, row.message)
+  return out
+}
+
+/** A partial update only supersedes pending mail to the same guests.
+ * Keep the original message and details for everyone else. */
+function supersedeRequests(
+  db: Database.Database,
+  accountId: number,
+  uid: string,
+  recipients: Set<string>
+): void {
+  if (!recipients.size) return
+  const pending = db
+    .prepare(
+      `SELECT id, recipients_json FROM cal_itip_queue
+     WHERE account_id = ? AND uid = ? AND kind = 'request'`
+    )
+    .all(accountId, uid) as Pick<QueueRow, 'id' | 'recipients_json'>[]
+  for (const row of pending) {
+    const queued = JSON.parse(row.recipients_json) as string[]
+    const keep = queued.filter((address) => !recipients.has(address))
+    if (keep.length === queued.length) continue
+    if (!keep.length) db.prepare('DELETE FROM cal_itip_queue WHERE id = ?').run(row.id)
+    else
+      db.prepare('UPDATE cal_itip_queue SET recipients_json = ? WHERE id = ?').run(
+        JSON.stringify(keep),
+        row.id
+      )
+  }
+}
+
+const messageOf = (opts: SchedulingOptions): string | null => opts.message?.trim() || null
 
 /** Discards pending invitations of a UID (e.g. event deleted before it was ever uploaded). */
 export function dropQueuedItip(db: Database.Database, accountId: number, uid: string): void {
@@ -163,40 +207,80 @@ export interface SchedulingPlan {
   significant: boolean
 }
 
-/** New event: queue an invitation to all attendees (only without server scheduling). */
-export function queueForCreate(
+/**
+ * Keep the stored ATTENDEE instructions in sync with the sender setting
+ * (RFC 6638 §7.1). An explicit NONE always suppresses scheduling.
+ */
+function storedForAccount(account: CalAccountRow, ics: string, organizer: string): string {
+  if (account.auto_schedule !== 1) return ics
+  const server = serverSchedules(account)
+  const root = parseCalendar(ics)
+  for (const ev of root.getAllSubcomponents('vevent')) {
+    for (const p of ev.getAllProperties('attendee')) {
+      if (mailtoAddress(p.getFirstValue()) === organizer) continue
+      const agent = String(p.getParameter('schedule-agent') ?? '').toUpperCase()
+      if (agent === 'NONE') continue
+      if (!server) p.setParameter('schedule-agent', 'CLIENT')
+      else if (agent === 'CLIENT') p.removeParameter('schedule-agent')
+    }
+  }
+  return serializeCalendar(root)
+}
+
+/**
+ * New event: queue an invitation to all guests (only when Noctua sends).
+ * Returns the ICS to store.
+ */
+export function planCreate(
   db: Database.Database,
   account: CalAccountRow,
   uid: string,
   ics: string,
   opts: SchedulingOptions = {},
   now = Date.now()
-): void {
-  if (opts.notifyAttendees === false || account.auto_schedule === 1) return
+): string {
   const root = parseCalendar(ics)
   const organizer = organizerOf(root)
-  if (!organizer || !myAddresses(db).has(organizer)) return
+  if (!organizer || !myAddresses(db).has(organizer)) return ics
+  const stored = storedForAccount(account, ics, organizer)
+  if (opts.notifyAttendees === false || serverSchedules(account)) return stored
   const recipients = inviteRecipients(root, organizer)
-  if (recipients.length === 0) return
+  const event = eventForMail(root, lang())
+  if (recipients.length === 0 || !event) return stored
   enqueueItip(
     db,
     account,
     {
       uid,
       kind: 'request',
-      ics: buildRequestIcs(root, now),
+      ics: buildRequestIcs(root, now, messageOf(opts)),
       recipients,
       organizer,
-      sourceIcs: root,
-      update: false
+      first: true,
+      mail: {
+        kind: 'invite',
+        event: event.event,
+        organizer: organizerPerson(db, account, organizer),
+        guests: event.guests,
+        notes: event.notes,
+        message: messageOf(opts)
+      }
     },
     now
   )
+  return stored
 }
 
 /**
  * Change: keep SEQUENCE correct (also with server scheduling — the server
- * expects a correct SEQUENCE) and queue REQUEST/CANCEL without server scheduling.
+ * expects a correct SEQUENCE) and queue the mails when Noctua sends:
+ *
+ * - new date, time or recurrence: update to every guest, answers reset;
+ * - any other change guests can see (title, notes, place, link, status):
+ *   update to every guest with their answers kept, if `notifyAttendees`
+ *   or the setting says so;
+ * - added guests get an invitation, removed guests a cancellation, whatever
+ *   else changed.
  */
 export function planUpdate(
   db: Database.Database,
@@ -205,7 +289,8 @@ export function planUpdate(
   oldIcs: string,
   newIcs: string,
   opts: SchedulingOptions = {},
-  now = Date.now()
+  now = Date.now(),
+  recurrenceId: string | null = null
 ): SchedulingPlan {
   const newRoot = parseCalendar(newIcs)
   const organizer = organizerOf(newRoot)
@@ -217,49 +302,133 @@ export function planUpdate(
     return { ics: newIcs, significant: false }
   }
   const normalized = normalizeSequence(oldRoot, newRoot, organizer)
-  if (opts.notifyAttendees === false || account.auto_schedule === 1) {
-    return { ics: normalized.ics, significant: normalized.significant }
+  const plan = {
+    ics: storedForAccount(account, normalized.ics, organizer),
+    significant: normalized.significant
   }
-  const added = [...after].filter((a) => !before.has(a) && a !== organizer)
-  const removed = [...before].filter((a) => !after.has(a) && a !== organizer)
-  const all = inviteRecipients(newRoot, organizer)
-  const recipients = normalized.significant ? all : all.filter((a) => added.includes(a))
-  if (recipients.length > 0) {
+  if (serverSchedules(account)) {
+    // The next PUT now covers any unsent client invitations as well.
+    dropQueuedRequests(db, account.id, uid)
+    return plan
+  }
+  const notify = opts.notifyAttendees !== false
+  const waiting = waitingInvitees(db, account.id, uid)
+  if (!notify && waiting.size === 0) return plan
+
+  const l = lang()
+  const sentRoot = parseCalendar(normalized.ics)
+  const was = eventForMail(oldRoot, l, recurrenceId)
+  const now_ = eventForMail(sentRoot, l, recurrenceId)
+  // A guest's first invitation describes the whole event, also after an edit of one occurrence
+  const whole = recurrenceId === null ? now_ : eventForMail(sentRoot, l)
+  if (!was || !now_ || !whole) return plan
+  const changes = mailChanges(was, now_)
+  const detailsChanged = normalized.significant || Object.keys(changes).length > 0
+  const tellEveryone =
+    notify &&
+    (normalized.rescheduled ||
+      (detailsChanged && (opts.notifyAttendees ?? getSetting('calendar.guestUpdates') === 'auto')))
+
+  const all = inviteRecipients(sentRoot, organizer)
+  // Still waiting for their first invitation: it goes out with the event as it is now
+  const stillWaiting = all.filter((a) => waiting.has(a))
+  const added = notify
+    ? all.filter((a) => !before.has(a) && a !== organizer && !waiting.has(a))
+    : []
+  const updated = tellEveryone ? all.filter((a) => before.has(a) && !waiting.has(a)) : []
+  const gone = [...before].filter((a) => !after.has(a) && a !== organizer)
+  // Who never got the invitation needs no cancellation
+  const removed = notify ? gone.filter((a) => !waiting.has(a)) : []
+  const person = organizerPerson(db, account, organizer)
+  const message = messageOf(opts)
+  const requestIcs = buildRequestIcs(sentRoot, now, message)
+
+  supersedeRequests(
+    db,
+    account.id,
+    uid,
+    new Set([...waiting.keys(), ...added, ...updated, ...gone])
+  )
+  // One invitation per personal message: a new message replaces the one that was waiting
+  const byMessage = new Map<string | null, { recipients: string[]; whole: boolean }>()
+  const invite = (address: string, text: string | null, wholeEvent: boolean): void => {
+    const group = byMessage.get(text) ?? { recipients: [], whole: false }
+    group.recipients.push(address)
+    group.whole ||= wholeEvent
+    byMessage.set(text, group)
+  }
+  for (const a of stillWaiting) invite(a, message ?? waiting.get(a) ?? null, true)
+  for (const a of added) invite(a, message, false)
+  for (const [text, group] of byMessage) {
+    const shown = group.whole ? whole : now_
     enqueueItip(
       db,
       account,
       {
         uid,
         kind: 'request',
-        ics: buildRequestIcs(newRoot, now),
-        recipients,
+        ics: text === message ? requestIcs : buildRequestIcs(sentRoot, now, text),
+        recipients: group.recipients,
         organizer,
-        sourceIcs: newRoot,
-        update: before.size > 0 && recipients.some((r) => before.has(r))
+        first: true,
+        mail: {
+          kind: 'invite',
+          event: shown.event,
+          organizer: person,
+          guests: shown.guests,
+          notes: shown.notes,
+          message: text
+        }
       },
       now
     )
   }
-  if (removed.length > 0) {
-    enqueueItip(
-      db,
-      account,
-      {
-        uid,
-        kind: 'cancel-removed',
-        ics: buildCancelIcs(oldRoot, now, new Set(removed)),
-        recipients: removed,
-        organizer,
-        sourceIcs: oldRoot,
-        update: false
-      },
-      now
-    )
-  }
-  return { ics: normalized.ics, significant: normalized.significant }
+  enqueueItip(
+    db,
+    account,
+    {
+      uid,
+      kind: 'request',
+      ics: requestIcs,
+      recipients: updated,
+      organizer,
+      mail: {
+        kind: 'update',
+        event: now_.event,
+        organizer: person,
+        guests: now_.guests,
+        notes: now_.notes,
+        message,
+        changes,
+        needsAnswer: normalized.rescheduled
+      }
+    },
+    now
+  )
+  enqueueItip(
+    db,
+    account,
+    {
+      uid,
+      kind: 'cancel-removed',
+      ics: buildCancelIcs(oldRoot, now, new Set(removed)),
+      recipients: removed,
+      organizer,
+      mail: {
+        kind: 'cancel',
+        event: was.event,
+        organizer: person,
+        guests: [],
+        notes: null,
+        message: null
+      }
+    },
+    now
+  )
+  return plan
 }
 
-/** Delete: CANCEL to all attendees (whole resource or single occurrence / this and following). */
+/** Delete: CANCEL to all guests (whole resource or single occurrence / this and following). */
 export function queueForDelete(
   db: Database.Database,
   account: CalAccountRow,
@@ -269,16 +438,48 @@ export function queueForDelete(
   opts: SchedulingOptions = {},
   now = Date.now()
 ): void {
-  if (opts.notifyAttendees === false || account.auto_schedule === 1) return
+  // Who never got the invitation needs no cancellation of the whole event,
+  // and an invitation to a deleted event must not go out at all.
+  const waiting = scope.range === 'all' ? waitingInvitees(db, account.id, uid) : new Map()
+  if (scope.range === 'all') dropQueuedRequests(db, account.id, uid)
+  if (opts.notifyAttendees === false || serverSchedules(account)) return
   const root = parseCalendar(oldIcs)
   const organizer = organizerOf(root)
   if (!organizer || !myAddresses(db).has(organizer)) return
-  const recipients = inviteRecipients(root, organizer)
-  if (recipients.length === 0) return
-  const ics =
-    scope.range === 'all'
-      ? buildCancelIcs(root, now)
-      : buildOccurrenceCancelIcs(root, scope.recurrenceId, scope.range, now)
+  const recipients = inviteRecipients(root, organizer).filter((a) => !waiting.has(a))
+  const event = eventForMail(root, lang())
+  if (recipients.length === 0 || !event) return
+  const message = messageOf(opts)
+  let mailEvent = event.event
+  let ics: string
+  if (scope.range === 'all') {
+    ics = buildCancelIcs(root, now, waiting.size ? new Set(recipients) : undefined, message)
+  } else {
+    ics = buildOccurrenceCancelIcs(root, scope.recurrenceId, scope.range, now, message)
+    // The mail names the cancelled occurrence, not the start of the series
+    const occurrence = extractItipFields(ics, 'CANCEL')
+    const length =
+      event.fields.startUtc !== null && event.fields.endUtc !== null
+        ? event.fields.endUtc - event.fields.startUtc
+        : null
+    const start = occurrence?.recurrenceId
+      ? Date.parse(
+          /^\d{4}-\d{2}-\d{2}$/.test(occurrence.recurrenceId)
+            ? `${occurrence.recurrenceId}T00:00:00Z`
+            : occurrence.recurrenceId
+        )
+      : NaN
+    if (Number.isFinite(start))
+      mailEvent = {
+        ...event.event,
+        repeats: scope.range === 'following' ? event.event.repeats : null,
+        when: mailWhen(lang(), {
+          ...event.fields,
+          startUtc: start,
+          endUtc: length === null ? null : start + length
+        })
+      }
+  }
   enqueueItip(
     db,
     account,
@@ -288,8 +489,14 @@ export function queueForDelete(
       ics,
       recipients,
       organizer,
-      sourceIcs: root,
-      update: false
+      mail: {
+        kind: 'cancel',
+        event: mailEvent,
+        organizer: organizerPerson(db, account, organizer),
+        guests: event.guests,
+        notes: null,
+        message
+      }
     },
     now
   )
@@ -304,6 +511,7 @@ interface QueueRow {
   recipients_json: string
   subject: string
   body: string
+  html: string | null
   from_address: string
   created_at: number
 }
@@ -344,10 +552,12 @@ export function flushItipQueue(db: Database.Database, accountId: number): number
       continue
     }
     try {
-      sendItipMail(mailAccount.id, {
+      sendItipMail(db, mailAccount.id, {
+        uid: row.uid,
         to: JSON.parse(row.recipients_json) as string[],
         subject: row.subject,
         text: row.body,
+        html: row.html,
         method: row.kind === 'request' ? 'REQUEST' : 'CANCEL',
         ics: row.ics
       })

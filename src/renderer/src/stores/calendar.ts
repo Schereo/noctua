@@ -42,6 +42,11 @@ interface CalendarState {
   editor: EditorTarget | null
   quick: QuickDraft | null
   deleteTarget: DeleteTarget | null
+  /** The Declined list takes the place of the grid */
+  declinedOpen: boolean
+  /** Open the Declined list (from the side column or an invitation card) */
+  openDeclined: () => void
+  closeDeclined: () => void
   setMode: (mode: CalView) => void
   setAnchor: (key: string) => void
   /** Set the anchor to `day` and switch to the day view (month "+k more", day number) */
@@ -68,14 +73,21 @@ export const useCalendar = create<CalendarState>((set, get) => ({
   editor: null,
   quick: null,
   deleteTarget: null,
-  setMode: (mode) => set({ mode, quick: null }),
-  setAnchor: (anchor) => set({ anchor, quick: null }),
-  showDay: (anchor) => set({ anchor, mode: 'day', quick: null }),
-  goToday: () => set({ anchor: dayKey(new Date()), quick: null }),
+  declinedOpen: false,
+  openDeclined: () => {
+    usePaper.getState().setView('calendar')
+    set({ declinedOpen: true, editor: null, quick: null })
+  },
+  closeDeclined: () => set({ declinedOpen: false }),
+  setMode: (mode) => set({ mode, quick: null, declinedOpen: false }),
+  setAnchor: (anchor) => set({ anchor, quick: null, declinedOpen: false }),
+  showDay: (anchor) => set({ anchor, mode: 'day', quick: null, declinedOpen: false }),
+  goToday: () => set({ anchor: dayKey(new Date()), quick: null, declinedOpen: false }),
   shift: (dir) =>
     set((s) => ({
       anchor: dayKey(shiftAnchor(s.mode, parseDayKey(s.anchor), dir)),
-      quick: null
+      quick: null,
+      declinedOpen: false
     })),
   select: (selKey) => set({ selKey }),
   openExisting: (objectId, recurrenceId) =>
@@ -100,7 +112,8 @@ export const useCalendar = create<CalendarState>((set, get) => ({
       anchor: dayKey(new Date(startMs)),
       selKey: instanceKey(objectId, recurrenceId),
       editor: { kind: 'existing', objectId, recurrenceId },
-      quick: null
+      quick: null,
+      declinedOpen: false
     })
   }
 }))

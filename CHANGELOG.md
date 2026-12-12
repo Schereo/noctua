@@ -6,6 +6,39 @@ and versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Invitations you send look like invitations.** The email to your guests now has a designed HTML part (title, time in words, place, meeting link, guests, your message) next to the plain text and the calendar data. It carries no tracking, no remote images and no answer buttons of its own: guests answer with the buttons of their calendar program. It is written in your Noctua language, has no account signature, and is never OpenPGP-encrypted, because calendar programs cannot read an encrypted invitation.
+- **Guests hear about every change they can see.** Until now only a new time or a changed guest list sent an update. A new title, place, notes or meeting link now reaches guests too, without asking them to answer again. Settings → Calendars & contacts → Invitations decides whether Noctua asks each time (default) or sends such updates by itself.
+- **The event editor says what Save will do.** A line above the button tells who gets what from which address ("Sends an invitation to 3 guests from …"), the button names the action ("Save and send"), and you can save without notifying or add a message for this one email. Each guest shows whether the invitation reached them.
+- **Video calls.** "Add video call" under the place takes a pasted meeting link, one of your personal rooms, or a new room on your own Jitsi server (set under Invitations; there is no default server). The link is stored in the event's meeting field (CONFERENCE) and repeated in place and notes for programs that do not read that field. Only https addresses are accepted.
+- **Who sends invitations** is now visible and switchable per calendar account: the calendar server, or Noctua by email.
+- **New invitation card.** An invitation in an email shows the event, your own hours around it with clashes marked and named, a Join button for links to known meeting services (the full address stays visible; other links stay plain text), and what an update changed against the version before. The answers are Accept, Maybe and Decline; More offers answering without telling the organizer, a comment, and the calendar to use. The calendar an account used last is suggested the next time.
+- **Undo for answers.** For ten seconds after Accept, Maybe or Decline nothing happens: the calendar is unchanged and the organizer is not told, so Undo has nothing to take back. "Send my answer now" skips the wait.
+- **Declined list.** Declining removes the event from your calendar and from the server. A copy stays in "Declined" in the calendar's side column, where you can restore it (accept, maybe, or without telling anyone) or delete it. Entries go by themselves 30 days after the event; a declined series stays until you delete it.
+- **Updates from the organizer apply by themselves** when the email provably comes from the organizer of an event already in your calendar (its sender is the organizer, and your mail server authenticated the sender's domain). Your answer is kept; only a new time asks you again, and the event is then marked as not answered. Anything else stays a card you decide on.
+
+### Changed
+
+- Guests are called guests everywhere (before: attendees), and the tentative answer is called Maybe.
+- This version updates the database for invitations (answers on hold, the Declined list, the remembered calendar). An older Noctua will refuse to open it afterwards.
+
+- Noctua now records for each guest whether the mail server (or the calendar server, where it delivers invitations itself) accepted an invitation, update, cancellation or reply. Nothing shows it yet; it is the groundwork for delivery status in the event editor. This updates the database, so an older Noctua will refuse to open it afterwards.
+
+### Fixed
+
+- Editing an event again before its invitations went out no longer drops the invitation for guests the second edit did not concern.
+- A guest whose invitation has not gone out yet gets the invitation as the event is now, with your message, instead of an "update" to something they never received. Removing such a guest, or deleting the event, sends them nothing.
+- Switching an account back to "the calendar server sends" now also takes effect for events Noctua had sent itself.
+- An update for one meeting of a series describes that meeting: every later edit reaches the guests, and the email no longer names the first date of the series as the time before.
+- An update from the organizer, or answering again, keeps the reminders you set on the event.
+- An answer "without telling the organizer" is not carried out when the calendar server would tell the organizer anyway; the card says so.
+- Restoring a declined event is refused when a newer invitation or a cancellation for it has arrived since.
+- Changing your answer to an invitation you had answered by email, in an account whose calendar server normally sends answers, now tells the organizer again. Before, only your own calendar changed.
+- Accepting one meeting of a series you had declined before brings that meeting back; it stayed hidden.
+- Moving a single meeting of a series you organize asks its guests to answer again, as the standard requires.
+- Calendar invitations and events with long titles, notes or guest names no longer contain lines one byte over the length the iCalendar standard allows.
+
 ## [0.101.0] - 2026-12-11
 
 Noctua now updates itself, sent mail shows up in Sent on every IMAP server, and a round of fixes makes writing, errors and accessibility more dependable. Encrypted email is kept away from cloud AI in a few places that had been missed.
@@ -125,7 +158,7 @@ OpenPGP reading and sending were already part of the 0.99.0 build but missing fr
 - **Thinking models work now (e.g. `bonsai-2`, local Ollama)**: such a model answers in a separate reasoning field; its thinking consumed the whole token budget, so the answer arrived empty and every call reported "no JSON" — although the model was fine. With the same prompt, `bonsai-2:9b` now answers correct JSON after 221 ms and 10 tokens instead of 2.7–16 s and an empty answer. Noctua switches the reasoning off for local providers (`reasoning_effort: none`; servers that reject the field are retried without it) and, in the scanner, reads the answer with tolerant JSON extraction — code fences, surrounding text, nested objects and trailing commas included. A model that only thought is now reported as such instead of "invalid answer", and the prompt version bump re-queues the jobs that failed on the old parsing.
 - **An answer always arrives**: if a model spends its whole budget thinking and returns no text, Noctua repeats that one request with the reasoning off (local providers only, so no external request is billed twice) and reports the real token usage of both attempts. Writing tasks can therefore allow thinking without the risk of an empty draft.
 - **Model test says what is wrong**: the test in Settings → AI sends the same request as the scanner (JSON mode, temperature, token budget) and, on failure, shows the reason ("only thought instead of answering", "answer cut off by the token limit", "answered prose"), the verbatim answer and a hint on what to do. Before, a model that never got to answer was shown as "answer was not JSON: „“". `npm run test:local-llm` reproduces the check against your own Ollama (see `docs/DIAGNOSTICS.md`).
-- **Answers in code fences no longer fail triage**: event, rule, chat, style and follow-up extraction use the same tolerant JSON reader, so a leading sentence or ```` ```json ```` block no longer costs a retry (or the whole job).
+- **Answers in code fences no longer fail triage**: event, rule, chat, style and follow-up extraction use the same tolerant JSON reader, so a leading sentence or ` ```json ` block no longer costs a retry (or the whole job).
 - **Faster typo-tolerant sender search**: the sender list behind "mail from jens buetfisch" is now kept as a token index and only rebuilt when new mail arrives or after a minute, and each distinct name part is compared once (repeat searches with 3,000 senders: 73 ms → 17 ms).
 - **Faster startup**: the one-time repair that removes old tasks from FYI forwards ran on every launch and read the body of every task; it now runs once per database (and no longer removes a task you later create by hand from a forward). The search-index cleanup runs a few seconds after startup instead of before the window is usable.
 - **Smooth app while building the search index**: the local search model now runs in a background worker thread instead of the main process, so indexing no longer stalls sync, IPC and the UI. On battery the indexer pauses briefly between batches. Picking the next messages to index uses a dedicated index (migration 040) instead of scanning the mailbox every 48 messages, and the search-index cleanup runs at most every six hours. If the worker cannot start, indexing falls back to the previous in-process mode.

@@ -20,9 +20,11 @@ import { closeTestDb, createTestDb, makeEnvelope, seedAccount, seedFolder } from
 import {
   appleAllDayRequest,
   bobAcceptReply,
+  googleRequest,
   nextcloudRequest,
   outlookCancel,
   outlookCounter,
+  outlookNoVtimezone,
   outlookOccurrenceRequest,
   outlookRequest,
   rawInviteMail
@@ -85,6 +87,31 @@ async function ingest(ics: string, from: string, method = 'REQUEST'): Promise<nu
 
 const view = (messageId: number): ReturnType<typeof getInvitationsForMessage>[number] =>
   getInvitationsForMessage(db, messageId)[0]
+
+describe('time zone of the invitation', () => {
+  it('is known for IANA names, Windows names, zones defined in the invitation, UTC and all-day', async () => {
+    expect(view(await ingest(nextcloudRequest, 'alice@cloud.example.org')).timeZoneKnown).toBe(true)
+    expect(view(await ingest(outlookRequest, 'dieter.chef@corp.example.com')).timeZoneKnown).toBe(
+      true
+    )
+    expect(view(await ingest(outlookNoVtimezone, 'chef@corp.example.com')).timeZoneKnown).toBe(true)
+    expect(view(await ingest(googleRequest, 'grace@gmail.example.com')).timeZoneKnown).toBe(true)
+    expect(view(await ingest(appleAllDayRequest, 'alice@icloud.example.com')).timeZoneKnown).toBe(
+      true
+    )
+  })
+
+  it('is unknown for a time without a zone, and for a zone name nothing defines', async () => {
+    const floating = nextcloudRequest
+      .replace(/BEGIN:VTIMEZONE[\s\S]*END:VTIMEZONE\r\n/, '')
+      .replace(/;TZID=Europe\/Berlin/g, '')
+    expect(view(await ingest(floating, 'alice@cloud.example.org')).timeZoneKnown).toBe(false)
+    const invented = outlookNoVtimezone
+      .replace(/Pacific Standard Time/g, 'Customized Time Zone')
+      .replace('outlook-novtz-1', 'outlook-novtz-2')
+    expect(view(await ingest(invented, 'chef@corp.example.com')).timeZoneKnown).toBe(false)
+  })
+})
 
 describe('Ingest & Ich-Erkennung', () => {
   it('speichert Zusammenfassung, erkennt mich über das Mail-Konto', async () => {

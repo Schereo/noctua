@@ -15,7 +15,14 @@ import {
   listEventSuggestions,
   markEventSuggestionEditing
 } from '../../calendar/event-suggestions'
+import { deleteDeclined, emptyDeclined, listDeclined } from '../../calendar/declined'
 import { queryFreeBusy, selfBusy } from '../../calendar/freebusy'
+import {
+  answerInvitation,
+  commitAnswer,
+  restoreDeclined,
+  undoAnswer
+} from '../../calendar/invite-answers'
 import {
   getInvitationsForMessage,
   removeCancelledEvent,
@@ -31,6 +38,7 @@ import {
   listEvents as listCalendarEvents,
   setCalendarColor,
   setCalendarVisible,
+  setInvitationSender,
   updateEvent as updateCalendarEvent
 } from '../../calendar/service'
 import { calendarSync } from '../../calendar/sync'
@@ -91,16 +99,25 @@ export const calendarHandlers: CalendarHandlers = {
     event: getCalendarEvent(objectId, recurrenceId)
   }),
 
-  'calendar:events:create': ({ event, notifyAttendees }) =>
-    createCalendarEvent(event, getDb(), undefined, { notifyAttendees }),
+  'calendar:events:create': ({ event, notifyAttendees, message }) =>
+    createCalendarEvent(event, getDb(), undefined, { notifyAttendees, message }),
 
-  'calendar:events:update': ({ objectId, scope, recurrenceId, patch, notifyAttendees }) =>
+  'calendar:events:update': ({ objectId, scope, recurrenceId, patch, notifyAttendees, message }) =>
     updateCalendarEvent(objectId, scope, recurrenceId, patch, getDb(), undefined, {
-      notifyAttendees
+      notifyAttendees,
+      message
     }),
 
-  'calendar:events:delete': ({ objectId, scope, recurrenceId, notifyAttendees }) => {
-    deleteCalendarEvent(objectId, scope, recurrenceId, getDb(), undefined, { notifyAttendees })
+  'calendar:events:delete': ({ objectId, scope, recurrenceId, notifyAttendees, message }) => {
+    deleteCalendarEvent(objectId, scope, recurrenceId, getDb(), undefined, {
+      notifyAttendees,
+      message
+    })
+    return { ok: true }
+  },
+
+  'calendar:accounts:setInvitationSender': ({ accountId, sender }) => {
+    setInvitationSender(accountId, sender)
     return { ok: true }
   },
 
@@ -128,6 +145,32 @@ export const calendarHandlers: CalendarHandlers = {
 
   'calendar:invitations:removeCancelled': ({ invitationId }) => {
     removeCancelledEvent(getDb(), invitationId, defaultEditContext())
+    return { ok: true }
+  },
+
+  'calendar:invitations:answer': (input) => answerInvitation(getDb(), input),
+
+  'calendar:invitations:undo': ({ invitationId }) => {
+    undoAnswer(getDb(), invitationId)
+    return { ok: true }
+  },
+
+  'calendar:invitations:sendNow': ({ invitationId }) => {
+    commitAnswer(getDb(), invitationId)
+    return { ok: true }
+  },
+
+  'calendar:declined:list': () => ({ events: listDeclined(getDb()) }),
+
+  'calendar:declined:restore': (input) => restoreDeclined(getDb(), input),
+
+  'calendar:declined:delete': ({ id }) => {
+    deleteDeclined(getDb(), id)
+    return { ok: true }
+  },
+
+  'calendar:declined:empty': () => {
+    emptyDeclined(getDb())
     return { ok: true }
   },
 

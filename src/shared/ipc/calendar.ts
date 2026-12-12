@@ -16,6 +16,9 @@ import {
   schedulingInfoInputSchema,
   schedulingInfoSchema,
   busyIntervalSchema,
+  declinedEventSchema,
+  declinedRestoreInputSchema,
+  invitationAnswerOutputSchema,
   invitationRespondInputSchema,
   invitationRespondOutputSchema,
   invitationViewSchema
@@ -47,6 +50,11 @@ export const calendarInvokeContract = {
       serverInput: z.string(),
       canReusePassword: z.boolean()
     })
+  },
+  // Who sends invitations for a calendar account: its server or Noctua by mail
+  'calendar:accounts:setInvitationSender': {
+    input: z.object({ accountId: z.number().int(), sender: z.enum(['server', 'noctua']) }),
+    output: z.object({ ok: z.literal(true) })
   },
   // Check the connection and list calendars without saving anything
   'calendar:accounts:discover': {
@@ -117,7 +125,9 @@ export const calendarInvokeContract = {
     input: z.object({
       event: calendarEventInputSchema,
       /** Notify attendees (default: yes, if there are attendees and the user is the organizer) */
-      notifyAttendees: z.boolean().optional()
+      notifyAttendees: z.boolean().optional(),
+      /** Personal message for the guests of this one mail (not stored in the event) */
+      message: z.string().max(2000).nullable().optional()
     }),
     output: z.object({ objectId: z.number() })
   },
@@ -127,7 +137,13 @@ export const calendarInvokeContract = {
       scope: calendarEditScopeSchema,
       recurrenceId: z.string().max(40).nullable(),
       patch: calendarEventPatchSchema,
-      notifyAttendees: z.boolean().optional()
+      /**
+       * true: tell the guests; false: never. Left out: a new time is always sent,
+       * other changes by the setting `calendar.guestUpdates`.
+       */
+      notifyAttendees: z.boolean().optional(),
+      /** Personal message for the guests of this one mail (not stored in the event) */
+      message: z.string().max(2000).nullable().optional()
     }),
     output: z.object({ objectId: z.number(), createdObjectId: z.number().nullable() })
   },
@@ -136,7 +152,9 @@ export const calendarInvokeContract = {
       objectId: z.number().int(),
       scope: calendarEditScopeSchema,
       recurrenceId: z.string().max(40).nullable(),
-      notifyAttendees: z.boolean().optional()
+      notifyAttendees: z.boolean().optional(),
+      /** Personal message for the guests of this one mail (not stored in the event) */
+      message: z.string().max(2000).nullable().optional()
     }),
     output: z.object({ ok: z.literal(true) })
   },
@@ -171,6 +189,38 @@ export const calendarInvokeContract = {
   // Apply cancellation: remove the event from the calendar
   'calendar:invitations:removeCancelled': {
     input: z.object({ invitationId: z.number().int() }),
+    output: z.object({ ok: z.literal(true) })
+  },
+  // Answer with an undo window: held for ten seconds, then carried out
+  'calendar:invitations:answer': {
+    input: invitationRespondInputSchema,
+    output: invitationAnswerOutputSchema
+  },
+  // Take a held answer back (nothing was changed or sent)
+  'calendar:invitations:undo': {
+    input: z.object({ invitationId: z.number().int() }),
+    output: z.object({ ok: z.literal(true) })
+  },
+  // Carry a held answer out without waiting
+  'calendar:invitations:sendNow': {
+    input: z.object({ invitationId: z.number().int() }),
+    output: z.object({ ok: z.literal(true) })
+  },
+  // Declined events: kept locally until 30 days after they ended
+  'calendar:declined:list': {
+    input: z.object({}),
+    output: z.object({ events: z.array(declinedEventSchema) })
+  },
+  'calendar:declined:restore': {
+    input: declinedRestoreInputSchema,
+    output: z.object({ objectId: z.number().int() })
+  },
+  'calendar:declined:delete': {
+    input: z.object({ id: z.number().int() }),
+    output: z.object({ ok: z.literal(true) })
+  },
+  'calendar:declined:empty': {
+    input: z.object({}),
     output: z.object({ ok: z.literal(true) })
   },
   // Free/busy of other attendees (scheduling outbox), "me" from own calendars

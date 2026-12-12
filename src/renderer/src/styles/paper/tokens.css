@@ -21,6 +21,11 @@
   /* Text on ink surfaces (toasts, banners) and muted list meta line */
   --on-ink: #f4f1ea;
   --meta: #6b6457;
+  /* Destructive actions and failures; clashes and "free" on invitations */
+  --danger: var(--ac);
+  --clash: #9a3412;
+  --clash-bg: #fbe9e2;
+  --ok: #2f6b3a;
 
   --serif: 'Newsreader', Georgia, serif;
   --mono: 'IBM Plex Mono', ui-monospace, monospace;

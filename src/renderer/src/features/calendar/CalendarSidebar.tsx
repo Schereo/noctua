@@ -6,11 +6,13 @@ import { useCalendar } from '@renderer/stores/calendar'
 import {
   useCalendarAccounts,
   useCalendarListActions,
-  useCalendars
+  useCalendars,
+  useDeclined
 } from '@renderer/queries/calendar'
 import { addMonths, dayKey, isSameDay, monthGrid, parseDayKey, viewDays } from './dates'
 import { CALENDAR_PALETTE, colorMapOf } from './palette'
 import { locale, weekdayShort } from './format'
+import { Icon } from './invite/Icons'
 
 // Sidebar of the calendar view (left column): mini month for navigation and the
 // calendar legend with visibility and color choice. The color comes from a small
@@ -190,6 +192,8 @@ export function CalendarSidebar(): React.JSX.Element {
       list: [...list].sort((a, b) => a.order - b.order)
     }))
   }, [calendars, accounts.data])
+  const declinedCount = useDeclined().data?.length ?? 0
+  const { declinedOpen, openDeclined, closeDeclined } = useCalendar()
   const syncing = (accounts.data ?? []).some(
     (a) => a.state === 'syncing' || a.state === 'connecting'
   )
@@ -239,6 +243,19 @@ export function CalendarSidebar(): React.JSX.Element {
             </div>
           ))}
         </div>
+        {declinedCount > 0 && (
+          <div className="border-t border-hairline" style={{ padding: '8px 18px' }}>
+            <button
+              type="button"
+              className="dc-entry"
+              aria-pressed={declinedOpen}
+              onClick={() => (declinedOpen ? closeDeclined() : openDeclined())}
+            >
+              <Icon name="trash" />
+              {t('dcEntry', { n: declinedCount })}
+            </button>
+          </div>
+        )}
       </div>
       <div
         className="flex flex-none items-center border-t border-hairline"

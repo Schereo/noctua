@@ -10,6 +10,7 @@ import {
   readAttendees,
   readTime,
   recurrenceIdOf,
+  removeExdate,
   serializeCalendar,
   splitComponents,
   utcTime,
@@ -86,9 +87,17 @@ function str(comp: ICAL.Component, name: string, max: number): string | null {
   return t === '' ? null : t.slice(0, max)
 }
 
-/** Component describing the invitation: the master, otherwise the first exception. */
-function pickComponent(root: ICAL.Component): ICAL.Component | null {
+/** For single edits use the matching exception. Before its first edit the master supplies the details. */
+export function pickComponent(
+  root: ICAL.Component,
+  recurrenceId: string | null = null
+): ICAL.Component | null {
   const { master, overrides } = splitComponents(root, 'vevent')
+  if (recurrenceId) {
+    const zones = vtimezonesOf(root)
+    const match = overrides.find((ev) => ridKey(ev, zones) === recurrenceId)
+    if (match) return match
+  }
   return master ?? overrides[0] ?? null
 }
 
@@ -104,7 +113,8 @@ export type ItipSummaryFields = Omit<ItipMessage, 'ics'>
 
 export function extractItipFields(
   ics: ParsedIcs,
-  methodHint?: string | null
+  methodHint?: string | null,
+  recurrenceId: string | null = null
 ): ItipSummaryFields | null {
   let root: ICAL.Component
   try {
@@ -113,7 +123,7 @@ export function extractItipFields(
     return null
   }
   try {
-    const comp = pickComponent(root)
+    const comp = pickComponent(root, recurrenceId)
     if (!comp) return null
     const uid = str(comp, 'uid', 500)
     if (!uid) return null
@@ -281,8 +291,11 @@ export function buildReplyIcs(sourceIcs: string, opts: ReplyOptions): string {
 
 export interface StoredCopyOptions {
   myAddresses: ReadonlySet<string>
-  /** If set: the user's PARTSTAT (otherwise unchanged) */
-  partstat?: Partstat
+  /**
+   * If set: the user's PARTSTAT (otherwise unchanged). NEEDS-ACTION marks an
+   * event whose time the organizer changed: the earlier answer no longer holds.
+   */
+  partstat?: Partstat | 'NEEDS-ACTION'
   /**
    * SCHEDULE-AGENT=CLIENT on the ORGANIZER (RFC 6638 §7.1): the client sends the
    * reply itself, the server must not send it as well (double sending).
@@ -298,7 +311,7 @@ function organizerParamsClient(comp: ICAL.Component): void {
 function setMyPartstat(
   comp: ICAL.Component,
   addresses: ReadonlySet<string>,
-  partstat: Partstat
+  partstat: Partstat | 'NEEDS-ACTION'
 ): boolean {
   let changed = false
   for (const prop of comp.getAllProperties('attendee')) {
@@ -308,7 +321,7 @@ function setMyPartstat(
     if (cur !== partstat) changed = true
     prop.setParameter('partstat', partstat)
     // Reply has been given: no further RSVP request
-    prop.removeParameter('rsvp')
+    if (partstat !== 'NEEDS-ACTION') prop.removeParameter('rsvp')
     if (prop.getParameter('schedule-status')) prop.removeParameter('schedule-status')
   }
   return changed
@@ -349,10 +362,20 @@ export function mergeInvitation(existingIcs: string | null, incomingIcs: string)
   if (!existingIcs) return incomingIcs
   const incoming = parseCalendar(incomingIcs)
   const { master } = splitComponents(incoming, 'vevent')
-  if (master) return incomingIcs
   const target = parseCalendar(existingIcs)
   const tVtz = vtimezonesOf(target)
   const iVtz = vtimezonesOf(incoming)
+  // buildStoredCopy strips untrusted alarms. Keep the user's own reminders
+  // on the corresponding master or exception, including after a new RSVP.
+  const alarms = new Map(
+    target
+      .getAllSubcomponents('vevent')
+      .map((ev) => [ridKey(ev, tVtz), ev.getAllSubcomponents('valarm')])
+  )
+  for (const ev of incoming.getAllSubcomponents('vevent')) {
+    for (const alarm of alarms.get(ridKey(ev, iVtz)) ?? []) ev.addSubcomponent(cloneComp(alarm))
+  }
+  if (master) return serializeCalendar(incoming)
   for (const [tzid, vtz] of iVtz) {
     if (!tVtz.has(tzid)) target.addSubcomponent(cloneComp(vtz))
   }
@@ -362,6 +385,9 @@ export function mergeInvitation(existingIcs: string | null, incomingIcs: string)
       if (ridKey(old, vtimezonesOf(target)) === key) target.removeSubcomponent(old)
     }
     target.addSubcomponent(cloneComp(ov))
+    // The occurrence takes place (again): it may have been removed by a decline
+    const targetMaster = splitComponents(target, 'vevent').master
+    if (targetMaster && key) removeExdate(targetMaster, vtimezonesOf(target), key)
   }
   return serializeCalendar(target)
 }
@@ -440,8 +466,20 @@ export function setAttendeePartstat(
 
 // --- Organizer: REQUEST / CANCEL ------------------------------------------------------------------------------
 
-function stripForSending(ev: ICAL.Component): void {
+/** Parameters that are instructions to the organizer's own server (RFC 6638 §7), not for guests. */
+const SERVER_ONLY_PARAMS = ['schedule-agent', 'schedule-status', 'schedule-force-send']
+
+function stripForSending(ev: ICAL.Component, comment?: string | null): void {
   for (const alarm of ev.getAllSubcomponents('valarm')) ev.removeSubcomponent(alarm)
+  for (const name of ['attendee', 'organizer']) {
+    for (const p of ev.getAllProperties(name)) {
+      for (const param of SERVER_ONLY_PARAMS) p.removeParameter(param)
+    }
+  }
+  // The organizer's words for this one message (RFC 5546 §3.2.2: COMMENT is allowed on a REQUEST)
+  ev.removeAllProperties('comment')
+  const text = comment?.trim()
+  if (text) ev.addPropertyWithValue('comment', text.slice(0, MAX_DESCRIPTION))
 }
 
 function sendRoot(storedIcs: ParsedIcs, method: string): ICAL.Component {
@@ -458,10 +496,14 @@ function sendRoot(storedIcs: ParsedIcs, method: string): ICAL.Component {
 }
 
 /** METHOD:REQUEST from the stored resource (the organizer's alarms stay private). */
-export function buildRequestIcs(storedIcs: ParsedIcs, now: number): string {
+export function buildRequestIcs(
+  storedIcs: ParsedIcs,
+  now: number,
+  comment?: string | null
+): string {
   const root = sendRoot(storedIcs, 'REQUEST')
   for (const ev of root.getAllSubcomponents('vevent')) {
-    stripForSending(ev)
+    stripForSending(ev, comment)
     ev.updatePropertyWithValue('dtstamp', utcTime(now))
   }
   return serializeCalendar(root)
@@ -475,11 +517,12 @@ export function buildRequestIcs(storedIcs: ParsedIcs, now: number): string {
 export function buildCancelIcs(
   storedIcs: ParsedIcs,
   now: number,
-  only?: ReadonlySet<string>
+  only?: ReadonlySet<string>,
+  comment?: string | null
 ): string {
   const root = sendRoot(storedIcs, 'CANCEL')
   for (const ev of root.getAllSubcomponents('vevent')) {
-    stripForSending(ev)
+    stripForSending(ev, comment)
     ev.updatePropertyWithValue('status', 'CANCELLED')
     ev.updatePropertyWithValue('dtstamp', utcTime(now))
     const seq = Number(ev.getFirstPropertyValue('sequence') ?? 0)
@@ -498,7 +541,8 @@ export function buildOccurrenceCancelIcs(
   storedIcs: ParsedIcs,
   recurrenceId: string,
   range: 'this' | 'following',
-  now: number
+  now: number,
+  comment?: string | null
 ): string {
   const src = resolveRoot(storedIcs)
   const vtz = vtimezonesOf(src)
@@ -517,6 +561,7 @@ export function buildOccurrenceCancelIcs(
   for (const name of ['organizer', 'attendee'] as const) {
     for (const p of base.getAllProperties(name)) ev.addProperty(new ICAL.Property(p.toJSON()))
   }
+  stripForSending(ev, comment)
   const allDay = /^\d{4}-\d{2}-\d{2}$/.test(recurrenceId)
   const ridProp = allDay
     ? makeTimeProp(
@@ -577,6 +622,32 @@ function significantHash(c: ICAL.Component): string {
   return `${scheduleHash(c)}\n${canonicalPropValues(c, 'status')}\n${canonicalPropValues(c, 'location')}`
 }
 
+/** Guests have to answer again: their replies go back to NEEDS-ACTION (RFC 5546 §2.1.4). */
+function askAgain(c: ICAL.Component, organizer: string | null): void {
+  for (const p of c.getAllProperties('attendee')) {
+    const email = mailtoAddress(p.getFirstValue())
+    if (!email || email === organizer) continue
+    p.setParameter('partstat', 'NEEDS-ACTION')
+    p.setParameter('rsvp', 'TRUE')
+  }
+}
+
+/** A new exception that starts at another time than its occurrence, or lasts longer or shorter. */
+function exceptionMovesOccurrence(
+  c: ICAL.Component,
+  vtz: ReturnType<typeof vtimezonesOf>,
+  oldRoot: ICAL.Component,
+  oldVtz: ReturnType<typeof vtimezonesOf>
+): boolean {
+  const rid = readTime(c.getFirstProperty('recurrence-id'), vtz)
+  const times = eventTimes(c, vtz)
+  if (!rid || !times) return false
+  if (rid.utcMs !== times.start.utcMs) return true
+  const master = oldRoot.getAllSubcomponents('vevent').find((e) => !e.hasProperty('recurrence-id'))
+  const was = master ? eventTimes(master, oldVtz) : null
+  return was ? was.durationMs !== times.durationMs : false
+}
+
 export interface SequenceResult {
   ics: string
   /** At least one component changed significantly (→ REQUEST with higher SEQUENCE) */
@@ -608,7 +679,12 @@ export function normalizeSequence(
   for (const c of newRoot.getAllSubcomponents('vevent')) {
     const old = oldByKey.get(ridKey(c, newVtz))
     if (!old) {
+      // A new exception: it reschedules when the occurrence moved or changed length
       significant = true
+      if (exceptionMovesOccurrence(c, newVtz, oldRoot, oldVtz)) {
+        rescheduled = true
+        askAgain(c, organizer)
+      }
       continue
     }
     const oldSeq = Number(old.getFirstPropertyValue('sequence') ?? 0) || 0
@@ -621,12 +697,7 @@ export function normalizeSequence(
     c.updatePropertyWithValue('sequence', Math.max(curSeq, oldSeq + 1))
     if (scheduleHash(old) !== scheduleHash(c)) {
       rescheduled = true
-      for (const p of c.getAllProperties('attendee')) {
-        const email = mailtoAddress(p.getFirstValue())
-        if (!email || email === organizer) continue
-        p.setParameter('partstat', 'NEEDS-ACTION')
-        p.setParameter('rsvp', 'TRUE')
-      }
+      askAgain(c, organizer)
     }
   }
   return { ics: serializeCalendar(newRoot), significant, rescheduled }
@@ -763,4 +834,43 @@ export function buildFreeBusyRequest(opts: {
   }
   root.addSubcomponent(fb)
   return serializeCalendar(root)
+}
+
+/** The user's PARTSTAT in a stored event (for the occurrence, otherwise the master). */
+export function myPartstatIn(
+  ics: string,
+  mine: ReadonlySet<string>,
+  recurrenceId: string | null
+): { partstat: string | null; hasMe: boolean } {
+  try {
+    const root = parseCalendar(ics)
+    const vtz = vtimezonesOf(root)
+    const { master, overrides } = splitComponents(root, 'vevent')
+    const comp =
+      (recurrenceId && overrides.find((o) => ridKey(o, vtz) === recurrenceId)) ||
+      master ||
+      overrides[0]
+    if (!comp) return { partstat: null, hasMe: false }
+    const me = findMyAttendee(readAttendees(comp), mine)
+    return { partstat: me?.partstat ?? null, hasMe: me !== undefined }
+  } catch {
+    return { partstat: null, hasMe: false }
+  }
+}
+
+/**
+ * The stored event tells the server not to send scheduling messages for it
+ * (SCHEDULE-AGENT=CLIENT or NONE on the ORGANIZER, RFC 6638 §7.1): answers to
+ * it go out by mail from here, also in an account whose server schedules.
+ */
+export function clientSchedules(ics: string): boolean {
+  try {
+    const { master, overrides } = splitComponents(parseCalendar(ics), 'vevent')
+    const agent = (master ?? overrides[0])
+      ?.getFirstProperty('organizer')
+      ?.getParameter('schedule-agent')
+    return typeof agent === 'string' && agent.toUpperCase() !== 'SERVER'
+  } catch {
+    return false
+  }
 }

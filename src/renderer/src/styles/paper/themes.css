@@ -19,6 +19,10 @@
   --classic-accent-hover: #0b4f8f;
   --on-ink: #ffffff;
   --meta: #5f6873;
+  --danger: #b42318;
+  --clash: #b42318;
+  --clash-bg: #fdecea;
+  --ok: #1a7f37;
   --row-hover: #f6f8fa;
   --app-rail: #eceef1;
   --app-rail-hover: #e1e4e8;
@@ -471,6 +475,9 @@
   --on-ink-muted: #5c5444;
   --on-ink: #17150f;
   --meta: #a39a8b;
+  --clash: #f0a07f;
+  --clash-bg: #3a2419;
+  --ok: #8fc79a;
 }
 
 [data-layout='classic'][data-theme='dark'] {
@@ -490,6 +497,10 @@
   --on-ink-muted: #4a4f57;
   --on-ink: #1a1c20;
   --meta: #9aa1ab;
+  --danger: #ff8b7e;
+  --clash: #ff9b8f;
+  --clash-bg: #3b2224;
+  --ok: #6fd08a;
   --classic-accent: #5aa2ec;
   --classic-accent-hover: #7bb5f0;
   --row-hover: #2a2e34;

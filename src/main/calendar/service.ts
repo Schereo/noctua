@@ -32,6 +32,7 @@ import {
   getCalendar,
   getInstanceWindow,
   getObject,
+  serverSchedules,
   type CalAccountRow,
   type CalendarRow,
   type CalObjectRow
@@ -39,7 +40,7 @@ import {
 import {
   dropQueuedItip,
   planUpdate,
-  queueForCreate,
+  planCreate,
   queueForDelete,
   withDefaultOrganizer,
   withDefaultOrganizerPatch,
@@ -90,10 +91,27 @@ export function accountSummary(
     errorSince: state?.errorSince ?? engine.errorSince,
     lastSync: row.last_sync,
     autoSchedule: row.auto_schedule === 1,
+    invitationSender: serverSchedules(row) ? 'server' : 'noctua',
     calendarCount: count,
     pendingOps: ops.p ?? 0,
     deadOps: ops.d ?? 0
   }
+}
+
+/** Who sends invitations for an account. The server can only be chosen where it schedules. */
+export function setInvitationSender(
+  accountId: number,
+  sender: 'server' | 'noctua',
+  db: Database.Database = getDb()
+): void {
+  const account = getCalAccount(db, accountId)
+  if (!account) throw new UserError('Kalender-Konto nicht gefunden', 'Calendar account not found')
+  if (sender === 'server' && account.auto_schedule !== 1)
+    throw new UserError(
+      'Dieser Server verschickt Einladungen nicht selbst.',
+      'This server does not send invitations itself.'
+    )
+  db.prepare('UPDATE cal_accounts SET itip_sender = ? WHERE id = ?').run(sender, accountId)
 }
 
 export function listAccounts(db: Database.Database = getDb()): CalendarAccountSummary[] {
@@ -428,9 +446,9 @@ export function createEvent(
   const { ics, uid } = createEventIcs(fields, ctx)
   let objectId = 0
   db.transaction(() => {
-    objectId = enqueueCreate(db, cal, uid, ics)
-    // Without server scheduling: the invitation goes out by mail after a successful PUT
-    if (account) queueForCreate(db, account, uid, ics, scheduling, ctx?.now)
+    // When Noctua sends: the invitation goes out by mail after a successful PUT
+    const stored = account ? planCreate(db, account, uid, ics, scheduling, ctx?.now) : ics
+    objectId = enqueueCreate(db, cal, uid, stored)
   })()
   afterWrite(cal)
   return { objectId }
@@ -469,12 +487,23 @@ export function updateEvent(
   db.transaction(() => {
     // Organizer with attendees: maintain SEQUENCE/PARTSTAT per RFC 5546, queue mails
     const plan = account
-      ? planUpdate(db, account, obj.uid, obj.ics, result.ics, scheduling, ctx?.now)
+      ? planUpdate(
+          db,
+          account,
+          obj.uid,
+          obj.ics,
+          result.ics,
+          scheduling,
+          ctx?.now,
+          scope === 'this' ? recurrenceId : null
+        )
       : { ics: result.ics }
     enqueueUpdate(db, obj, cal, plan.ics)
     if (result.created) {
-      createdObjectId = enqueueCreate(db, cal, result.created.uid, result.created.ics)
-      if (account) queueForCreate(db, account, result.created.uid, result.created.ics, scheduling)
+      const stored = account
+        ? planCreate(db, account, result.created.uid, result.created.ics, scheduling, ctx?.now)
+        : result.created.ics
+      createdObjectId = enqueueCreate(db, cal, result.created.uid, stored)
     }
   })()
   afterWrite(cal)

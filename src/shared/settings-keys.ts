@@ -1,3 +1,4 @@
+import { parseMeetingRooms, httpsAddress } from './conference'
 import { UserError } from './errors'
 
 /**
@@ -70,6 +71,14 @@ const WRITABLE_EXACT = new Set([
   'notifications.hideContent',
   // Spam/phishing confirmed by the model goes to the junk folder automatically; '1' = on
   'security.autoJunk',
+  // Title, notes, place or link of an event with guests changed: 'ask' (default) | 'auto'
+  'calendar.guestUpdates',
+  // Declined invitations drawn in the calendar grid; '1' = on
+  'calendar.showDeclined',
+  // Jitsi server for "New Jitsi meeting" (https address); empty = none
+  'meetings.jitsiServer',
+  // Personal meeting rooms as JSON [{name,url}], at most 10
+  'meetings.rooms',
   // Automatic update checks (and background download); '0' = off, manual checks stay
   'updates.autoCheck'
 ])
@@ -113,7 +122,9 @@ const ALLOWED_VALUES: Record<string, string[]> = {
   'ai.localThinking': ['off', 'writing'],
   'tasks.autoCreate': BOOL,
   'notifications.hideContent': BOOL,
-  'security.autoJunk': BOOL
+  'security.autoJunk': BOOL,
+  'calendar.guestUpdates': ['ask', 'auto'],
+  'calendar.showDeclined': BOOL
 }
 
 function isPlainJsonObject(value: string, maxBytes: number): boolean {
@@ -129,7 +140,9 @@ function isPlainJsonObject(value: string, maxBytes: number): boolean {
 const VALUE_VALIDATORS: Record<string, (value: string) => boolean> = {
   'followup.waitDays': (v) => /^[1-9][0-9]?$/.test(v) && Number(v) >= 1 && Number(v) <= 90,
   'ui.paneWidths': (v) => isPlainJsonObject(v, 512),
-  'ui.railByView': (v) => isPlainJsonObject(v, 512)
+  'ui.railByView': (v) => isPlainJsonObject(v, 512),
+  'meetings.jitsiServer': (v) => v === '' || httpsAddress(v) === v,
+  'meetings.rooms': (v) => parseMeetingRooms(v) !== null
 }
 
 const BOOL_PATTERN = new RegExp(`^ai\\.style\\.learn\\.${ID}$`)

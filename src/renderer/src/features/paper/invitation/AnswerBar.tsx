@@ -1,0 +1,239 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import type { CalendarSummary } from '@shared/calendar-types'
+import type { InvitationView } from '@shared/invitation-types'
+import { useT } from '@renderer/lib/i18n'
+import { Icon } from '@renderer/features/calendar/invite/Icons'
+import type { Answer, AnswerOptions } from './card-text'
+
+interface MenuEntry {
+  key: string
+  label: string
+  hint?: string
+  role: 'menuitem' | 'menuitemcheckbox' | 'menuitemradio'
+  checked?: boolean
+  disabled?: boolean
+  /** A rule above the entry */
+  separated?: boolean
+  run: () => void
+}
+
+function MoreMenu({
+  entries,
+  heading,
+  headingBefore,
+  onClose
+}: {
+  entries: MenuEntry[]
+  heading: string
+  /** Key of the first entry under the heading */
+  headingBefore: string | null
+  onClose: () => void
+}): React.JSX.Element {
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const first = ref.current?.querySelector<HTMLButtonElement>(
+      'button:not([aria-disabled="true"])'
+    )
+    first?.focus()
+    const outside = (e: MouseEvent): void => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose()
+    }
+    document.addEventListener('mousedown', outside)
+    return () => document.removeEventListener('mousedown', outside)
+  }, [onClose])
+
+  const onKeyDown = (e: React.KeyboardEvent): void => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      onClose()
+      return
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return
+    e.preventDefault()
+    const items = [
+      ...(ref.current?.querySelectorAll<HTMLButtonElement>('button:not([aria-disabled="true"])') ??
+        [])
+    ]
+    if (items.length === 0) return
+    const at = items.indexOf(document.activeElement as HTMLButtonElement)
+    const next =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? items.length - 1
+          : (at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
+    items[next].focus()
+  }
+
+  return (
+    <div ref={ref} className="inv-menu" role="menu" onKeyDown={onKeyDown}>
+      {entries.map((entry) => (
+        <div key={entry.key} role="none">
+          {entry.key === headingBefore && (
+            <div className="inv-menu-head" role="presentation">
+              {heading}
+            </div>
+          )}
+          <button
+            type="button"
+            role={entry.role}
+            className={`inv-menu-item${entry.separated ? ' inv-menu-sep' : ''}`}
+            aria-checked={entry.role === 'menuitem' ? undefined : entry.checked === true}
+            aria-disabled={entry.disabled ? true : undefined}
+            onClick={() => {
+              if (entry.disabled) return
+              entry.run()
+              onClose()
+            }}
+          >
+            <span className="inv-menu-check" aria-hidden="true">
+              {entry.checked ? <Icon name="check" /> : null}
+            </span>
+            <span>{entry.label}</span>
+            {entry.hint && <small>{entry.hint}</small>}
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function AnswerBar({
+  inv,
+  organizer,
+  calendars,
+  options,
+  onOptions,
+  onAnswer,
+  onOpenEvent,
+  busy,
+  focusFirst
+}: {
+  inv: InvitationView
+  organizer: string
+  /** Calendars that hold events, read-only ones included (shown greyed) */
+  calendars: CalendarSummary[]
+  options: AnswerOptions
+  onOptions: (next: AnswerOptions) => void
+  onAnswer: (answer: Answer) => void
+  onOpenEvent: (() => void) | null
+  busy: boolean
+  /** Put the focus on Accept when the bar appears (after Undo or Change answer) */
+  focusFirst: boolean
+}): React.JSX.Element {
+  const t = useT()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const moreRef = useRef<HTMLButtonElement>(null)
+  const firstRef = useRef<HTMLButtonElement>(null)
+  const commentId = useId()
+
+  useEffect(() => {
+    if (focusFirst) firstRef.current?.focus()
+  }, [focusFirst])
+
+  const closeMenu = (): void => {
+    setMenuOpen(false)
+    moreRef.current?.focus()
+  }
+
+  const chosen = options.calendarId ?? inv.suggestedCalendarId
+  const entries: MenuEntry[] = []
+  if (!inv.serverHandlesReply) {
+    entries.push({
+      key: 'silent',
+      label: t('icMenuSilent', { organizer }),
+      role: 'menuitemcheckbox',
+      checked: options.silent,
+      run: () => onOptions({ ...options, silent: !options.silent })
+    })
+    entries.push({
+      key: 'comment',
+      label: t('icMenuComment'),
+      role: 'menuitemcheckbox',
+      checked: options.commentOpen,
+      run: () => onOptions({ ...options, commentOpen: !options.commentOpen })
+    })
+  }
+  const pickCalendar = !inv.localEvent && calendars.length > 1
+  if (pickCalendar) {
+    for (const cal of calendars) {
+      entries.push({
+        key: `cal-${cal.id}`,
+        label: cal.displayName,
+        hint: cal.readOnly ? t('icMenuReadOnly') : undefined,
+        role: 'menuitemradio',
+        checked: cal.id === chosen,
+        disabled: cal.readOnly,
+        run: () => onOptions({ ...options, calendarId: cal.id })
+      })
+    }
+  }
+  entries.push({
+    key: 'propose',
+    label: t('icMenuPropose'),
+    hint: t('icMenuLater'),
+    role: 'menuitem',
+    disabled: true,
+    separated: true,
+    run: () => {}
+  })
+  if (onOpenEvent)
+    entries.push({ key: 'open', label: t('icOpenInCalendar'), role: 'menuitem', run: onOpenEvent })
+
+  const button = (answer: Answer, label: string, first = false): React.JSX.Element => (
+    <button
+      ref={first ? firstRef : undefined}
+      type="button"
+      className="inv-btn inv-answer"
+      disabled={busy}
+      onClick={() => onAnswer(answer)}
+    >
+      {label}
+    </button>
+  )
+
+  return (
+    <>
+      <div className="inv-acts">
+        {button('ACCEPTED', t('icAccept'), true)}
+        {button('TENTATIVE', t('icMaybe'))}
+        {button('DECLINED', t('icDecline'))}
+        <span className="inv-more">
+          <button
+            ref={moreRef}
+            type="button"
+            className="inv-btn inv-btn-ghost"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            {t('icMore')}
+            <Icon name="chevron" />
+          </button>
+          {menuOpen && (
+            <MoreMenu
+              entries={entries}
+              heading={t('icMenuPutIn')}
+              headingBefore={pickCalendar ? `cal-${calendars[0].id}` : null}
+              onClose={closeMenu}
+            />
+          )}
+        </span>
+      </div>
+      {options.commentOpen && !inv.serverHandlesReply && (
+        <div className="inv-comment">
+          <label htmlFor={commentId}>{t('icCommentLabel', { organizer })}</label>
+          <textarea
+            id={commentId}
+            rows={2}
+            maxLength={2000}
+            value={options.comment}
+            onChange={(e) => onOptions({ ...options, comment: e.target.value })}
+          />
+        </div>
+      )}
+    </>
+  )
+}

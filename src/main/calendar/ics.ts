@@ -1,5 +1,11 @@
 import ICAL from 'ical.js'
 import type { CalendarAlarm, CalendarAttendee, CalendarEventFields } from '@shared/calendar-types'
+import {
+  httpsAddress,
+  VENDOR_CONFERENCE_PROPS,
+  withoutConferenceText,
+  type ConferenceFields
+} from '@shared/conference'
 import { resolveZone, UTC_ZONE, wallAsUtcMs, type VTimezones, type Wall, type Zone } from './tz'
 
 /**
@@ -17,6 +23,13 @@ export function parseCalendar(text: string): ICAL.Component {
   if (root.name !== 'vcalendar') throw new Error('Kein VCALENDAR')
   return root
 }
+
+/**
+ * RFC 5545 §3.1 limits a content line to 75 octets, and the space that starts a
+ * continuation line is part of it. ical.js (2.2) counts only the text after
+ * that space, so its default of 75 produces 76-octet continuation lines.
+ */
+ICAL.foldLength = 74
 
 /** ICS text with trailing CRLF (RFC 5545). */
 export function serializeCalendar(root: ICAL.Component): string {
@@ -328,6 +341,23 @@ function occurrenceFrom(
   }
 }
 
+/** Takes one occurrence out of the EXDATE list, so it takes place again. */
+export function removeExdate(master: ICAL.Component, vtz: VTimezones, rid: string): void {
+  for (const prop of master.getAllProperties('exdate')) {
+    const tzid = prop.getParameter('tzid')
+    const kept = prop
+      .getValues()
+      .filter(
+        (v) =>
+          !(v instanceof ICAL.Time) ||
+          recurrenceIdOf(timeInfoFrom(v, typeof tzid === 'string' ? tzid : null, vtz)) !== rid
+      )
+    if (kept.length === prop.getValues().length) continue
+    if (kept.length === 0) master.removeProperty(prop)
+    else prop.setValues(kept)
+  }
+}
+
 /** All EXDATE entries as canonical occurrence IDs. */
 export function exdatesOf(master: ICAL.Component, vtz: VTimezones): string[] {
   const out: string[] = []
@@ -550,6 +580,42 @@ export function readAttendees(comp: ICAL.Component): CalendarAttendee[] {
   return out
 }
 
+const textValues = (comp: ICAL.Component, name: string): string[] =>
+  comp
+    .getAllProperties(name)
+    .map((p) => p.getFirstValue())
+    .filter((v): v is string => typeof v === 'string' && v !== '')
+
+/** The places a component can carry a meeting address. */
+export function conferenceFieldsOf(comp: ICAL.Component): ConferenceFields {
+  return {
+    conference: textValues(comp, 'conference'),
+    vendor: VENDOR_CONFERENCE_PROPS.flatMap((name) => textValues(comp, name)),
+    location: textValues(comp, 'location')[0] ?? null,
+    url: textValues(comp, 'url')[0] ?? null,
+    description: textValues(comp, 'description')[0] ?? null
+  }
+}
+
+/**
+ * Video call address, place and notes as the user edits them: the address
+ * from CONFERENCE, and place and notes without the copy Noctua writes there.
+ */
+export function readConferenceText(comp: ICAL.Component): {
+  conference: string | null
+  location: string | null
+  description: string | null
+} {
+  const location = propText(comp, 'location')
+  const description = propText(comp, 'description')
+  const conference =
+    textValues(comp, 'conference')
+      .map((v) => httpsAddress(v))
+      .find((v): v is string => v !== null) ?? null
+  if (!conference) return { conference: null, location, description }
+  return { conference, ...withoutConferenceText(location, description, conference) }
+}
+
 /** Fields of a component for the API (times in wall time of the DTSTART zone). */
 export function readFields(
   comp: ICAL.Component,
@@ -596,10 +662,12 @@ export function readFields(
   const status = (propText(comp, 'status') ?? '').toUpperCase()
   const transp = (propText(comp, 'transp') ?? '').toUpperCase()
   const organizerProp = comp.getFirstProperty('organizer')
+  const text = readConferenceText(comp)
   return {
     summary: propText(comp, 'summary') ?? '',
-    location: propText(comp, 'location'),
-    description: propText(comp, 'description'),
+    location: text.location,
+    description: text.description,
+    conference: text.conference,
     time,
     rrule: ruleString(comp),
     status:

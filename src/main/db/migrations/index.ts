@@ -45,6 +45,11 @@ import m044 from './044_pgp_key_origin.sql?raw'
 import m045 from './045_smime_certs.sql?raw'
 import m046 from './046_smime_peer_certs.sql?raw'
 import m047 from './047_cal_has_alarm.sql?raw'
+import m048 from './048_itip_delivery.sql?raw'
+import m049 from './049_invite_mail.sql?raw'
+import m050 from './050_invite_receiving.sql?raw'
+import m051 from './051_cal_declined.sql?raw'
+import m052 from './052_itip_first_invitation.sql?raw'
 
 /**
  * Migrations as ?raw imports so they get embedded into the main bundle
@@ -98,5 +103,10 @@ export const migrations: ReadonlyArray<{ version: number; name: string; sql: str
   { version: 44, name: '044_pgp_key_origin', sql: m044 },
   { version: 45, name: '045_smime_certs', sql: m045 },
   { version: 46, name: '046_smime_peer_certs', sql: m046 },
-  { version: 47, name: '047_cal_has_alarm', sql: m047 }
+  { version: 47, name: '047_cal_has_alarm', sql: m047 },
+  { version: 48, name: '048_itip_delivery', sql: m048 },
+  { version: 49, name: '049_invite_mail', sql: m049 },
+  { version: 50, name: '050_invite_receiving', sql: m050 },
+  { version: 51, name: '051_cal_declined', sql: m051 },
+  { version: 52, name: '052_itip_first_invitation', sql: m052 }
 ]

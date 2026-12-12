@@ -26,6 +26,8 @@ export interface CalAccountRow {
   schedule_outbox_url: string | null
   user_addresses: string
   auto_schedule: number
+  /** User's choice of who sends invitations; null = the server where it can (see serverSchedules) */
+  itip_sender: 'server' | 'noctua' | null
   dav_capabilities: string
   state: string
   last_error: string | null
@@ -418,6 +420,18 @@ export function listDeadOps(db: Database.Database, accountId: number): PendingOp
   return db
     .prepare(`SELECT * FROM cal_pending_ops WHERE account_id = ? AND status = 'dead' ORDER BY id`)
     .all(accountId) as PendingOpRow[]
+}
+
+/**
+ * Whether the CalDAV server delivers invitations, updates, cancellations and
+ * replies for this account itself (RFC 6638), so that Noctua must not mail
+ * them too. True when the server offers it and the user has not chosen
+ * "Noctua, by mail" for the account.
+ */
+export function serverSchedules(
+  account: Pick<CalAccountRow, 'auto_schedule' | 'itip_sender'>
+): boolean {
+  return account.auto_schedule === 1 && account.itip_sender !== 'noctua'
 }
 
 export function getCalendar(db: Database.Database, id: number): CalendarRow | undefined {

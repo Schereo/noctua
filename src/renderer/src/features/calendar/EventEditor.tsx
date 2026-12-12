@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type {
   CalendarAttendee,
   CalendarEditScope,
@@ -6,39 +6,56 @@ import type {
   CalendarEventFields,
   CalendarSummary
 } from '@shared/calendar-types'
+import {
+  classifyChanges,
+  notifyOption,
+  saveAction,
+  sendPreview,
+  type DetailField
+} from '@shared/send-preview'
 import type { StringKey } from '@renderer/i18n/strings'
 import { cleanIpcError, invoke } from '@renderer/lib/ipc'
-import { useI18n, useT } from '@renderer/lib/i18n'
+import { useT } from '@renderer/lib/i18n'
 import { toast } from '@renderer/stores/toast'
 import { instanceKey, useCalendar } from '@renderer/stores/calendar'
+import { usePaper } from '@renderer/stores/paper'
+import { useOrgInfo } from '@renderer/queries/intel'
 import {
   useCalendarEventActions,
   useCalendarEventDetail,
   useSchedulingInfo
 } from '@renderer/queries/calendar'
 import { ALARM_PRESETS, type AlarmChoice } from './alarms'
-import { addDays, localWall, parseDayKey } from './dates'
+import { localWall } from './dates'
 import {
   fieldsFromForm,
   formFromFields,
   validateForm,
-  withFreq,
   withStart,
   type EventForm
 } from './event-form'
-import { diffAttendees, hasAnyAttendees, myPartstat } from './attendees'
+import { diffAttendees, myPartstat, normEmail } from './attendees'
 import { AttendeesSection } from './AttendeesSection'
 import { AvailabilityStrip } from './AvailabilityStrip'
-import { MAX_INTERVAL, WEEKDAYS, type RecurrenceFreq, type Weekday } from './rrule'
+import { CancelPrompt, SendUpdatePrompt } from './invite/FooterPrompts'
+import { GuestMessage } from './invite/GuestMessage'
+import { saveLabelKey, willSend } from './invite/preview-text'
+import { EncryptionNotice, SendPreviewLine } from './invite/SendPreviewLine'
+import { DEFAULT_INVITE_SETTINGS, useInviteSettings } from './invite/useInviteSettings'
+import { VideoCallField } from './invite/VideoCallField'
+import { RepeatDetails, RepeatSelect } from './RecurrenceEditor'
 import { diffFields, effectiveScope, needsScope, patchForScope } from './scope'
 import { ScopeChoice } from './ScopeChoice'
-import { CalendarSelect, DateField, EventTimeFields } from './TimeFields'
-import { weekdayShort } from './format'
+import { CalendarSelect, EventTimeFields } from './TimeFields'
 
 // Event editor as a side sheet next to the grid (same sheet-card language as
 // Tasks/Waiting). New events fill the form directly, existing ones load the
 // details first. Read-only calendars: all fields locked, no save/delete
 // buttons. The calendar choice is fixed for existing events (backend cannot move them).
+//
+// One column: title, when, calendar, guests, availability, message to guests,
+// location with video call, notes, then repeat, reminder and "show as" in a row.
+// Above the buttons a line says who will be told what before anything is sent.
 
 const ALARM_KEYS: Record<(typeof ALARM_PRESETS)[number]['id'], StringKey> = {
   none: 'cvAlarmNone',
@@ -50,191 +67,40 @@ const ALARM_KEYS: Record<(typeof ALARM_PRESETS)[number]['id'], StringKey> = {
   '60': 'cvAlarm60',
   '1440': 'cvAlarm1440'
 }
-const FREQ_KEYS: Record<RecurrenceFreq, StringKey> = {
-  NONE: 'cvRecNone',
-  DAILY: 'cvRecDaily',
-  WEEKLY: 'cvRecWeekly',
-  MONTHLY: 'cvRecMonthly',
-  YEARLY: 'cvRecYearly'
-}
-const UNIT_KEYS: Record<Exclude<RecurrenceFreq, 'NONE'>, StringKey> = {
-  DAILY: 'cvUnitDay',
-  WEEKLY: 'cvUnitWeek',
-  MONTHLY: 'cvUnitMonth',
-  YEARLY: 'cvUnitYear'
-}
+
 function Field({
   label,
+  changed,
+  aside,
   children
 }: {
   label: string
+  /** The field differs from what guests have: shows the "changed" chip */
+  changed?: boolean
+  aside?: React.ReactNode
   children: React.ReactNode
 }): React.JSX.Element {
+  const t = useT()
   return (
     <div style={{ marginTop: 14 }}>
-      <div className="mlabel" style={{ color: 'var(--muted)', marginBottom: 5 }}>
-        {label}
+      <div className="flex items-baseline gap-2" style={{ marginBottom: 5 }}>
+        <span className="mlabel" style={{ color: 'var(--muted)' }}>
+          {label}
+        </span>
+        {changed && <span className="iv-chip-changed">{t('ivChanged')}</span>}
+        {aside && <span className="iv-field-hint ml-auto">{aside}</span>}
       </div>
       {children}
     </div>
   )
 }
 
-function RecurrenceEditor({
-  form,
-  onChange,
-  customText
-}: {
-  form: EventForm
-  onChange: (f: EventForm) => void
-  customText: string | null
-}): React.JSX.Element {
-  const t = useT()
-  const lang = useI18n((s) => s.lang)
-  if (customText !== null) {
-    return (
-      <div className="tint-card" style={{ padding: '8px 10px' }}>
-        <div className="mmeta">{t('cvRecCustom')}</div>
-        <div style={{ font: '400 var(--fs-xs) var(--mono)', marginTop: 4, wordBreak: 'break-all' }}>
-          {customText}
-        </div>
-        <button
-          type="button"
-          className="text-btn"
-          style={{ marginTop: 4 }}
-          onClick={() => onChange({ ...form, recCustom: null })}
-        >
-          {t('cvRecReplace')}
-        </button>
-      </div>
-    )
-  }
-  const rec = form.rec
-  return (
-    <div className="flex flex-col gap-2">
-      <select
-        className="paper-input"
-        aria-label={t('cvRepeat')}
-        value={rec.freq}
-        onChange={(e) => onChange(withFreq(form, e.target.value as RecurrenceFreq))}
-      >
-        {(Object.keys(FREQ_KEYS) as RecurrenceFreq[]).map((f) => (
-          <option key={f} value={f}>
-            {t(FREQ_KEYS[f])}
-          </option>
-        ))}
-      </select>
-      {rec.freq !== 'NONE' && (
-        <>
-          <div
-            className="flex items-center gap-2"
-            style={{ font: '400 var(--fs-xs) var(--serif)' }}
-          >
-            <span>{t('cvEvery')}</span>
-            <input
-              type="number"
-              min={1}
-              max={MAX_INTERVAL}
-              className="paper-input"
-              style={{ width: 64 }}
-              aria-label={t('cvEvery')}
-              value={rec.interval}
-              onChange={(e) =>
-                onChange({
-                  ...form,
-                  rec: {
-                    ...rec,
-                    interval: Math.max(1, Math.min(MAX_INTERVAL, +e.target.value || 1))
-                  }
-                })
-              }
-            />
-            <span>{t(UNIT_KEYS[rec.freq])}</span>
-          </div>
-          {rec.freq === 'WEEKLY' && (
-            <div className="flex gap-1" role="group" aria-label={t('cvOnDays')}>
-              {WEEKDAYS.map((d: Weekday, i) => {
-                const on = rec.byday.includes(d)
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    className="cal-daytoggle"
-                    aria-pressed={on}
-                    data-on={on}
-                    onClick={() => {
-                      const byday = on ? rec.byday.filter((x) => x !== d) : [...rec.byday, d]
-                      // at least one day stays selected
-                      if (byday.length > 0) onChange({ ...form, rec: { ...rec, byday } })
-                    }}
-                  >
-                    {weekdayShort(lang, new Date(2024, 0, 1 + i)).slice(0, 2)}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <select
-              className="paper-input"
-              style={{ width: 'auto' }}
-              aria-label={t('cvRecEnds')}
-              value={rec.end.kind}
-              onChange={(e) => {
-                const kind = e.target.value
-                if (kind === 'never') onChange({ ...form, rec: { ...rec, end: { kind: 'never' } } })
-                else if (kind === 'count')
-                  onChange({ ...form, rec: { ...rec, end: { kind: 'count', count: 10 } } })
-                else {
-                  const start = parseDayKey(form.startDate)
-                  const until = addDays(start, 30)
-                  const key = `${until.getFullYear()}-${String(until.getMonth() + 1).padStart(2, '0')}-${String(until.getDate()).padStart(2, '0')}`
-                  onChange({ ...form, rec: { ...rec, end: { kind: 'until', date: key } } })
-                }
-              }}
-            >
-              <option value="never">{t('cvEndNever')}</option>
-              <option value="until">{t('cvEndUntil')}</option>
-              <option value="count">{t('cvEndCount')}</option>
-            </select>
-            {rec.end.kind === 'until' && (
-              <DateField
-                value={rec.end.date}
-                label={t('cvEndUntil')}
-                onChange={(date) =>
-                  onChange({ ...form, rec: { ...rec, end: { kind: 'until', date } } })
-                }
-              />
-            )}
-            {rec.end.kind === 'count' && (
-              <input
-                type="number"
-                min={1}
-                max={MAX_INTERVAL}
-                className="paper-input"
-                style={{ width: 72 }}
-                aria-label={t('cvEndCount')}
-                value={rec.end.count}
-                onChange={(e) =>
-                  onChange({
-                    ...form,
-                    rec: {
-                      ...rec,
-                      end: {
-                        kind: 'count',
-                        count: Math.max(1, Math.min(MAX_INTERVAL, +e.target.value || 1))
-                      }
-                    }
-                  })
-                }
-              />
-            )}
-          </div>
-        </>
-      )}
-    </div>
-  )
-}
+type Prompt =
+  | { kind: 'save-scope' }
+  | { kind: 'ask'; scope: CalendarEditScope | null }
+  | { kind: 'delete-scope' }
+  | { kind: 'delete-confirm' }
+  | { kind: 'cancel'; scope: CalendarEditScope | null }
 
 function EditorForm({
   detail,
@@ -255,12 +121,17 @@ function EditorForm({
   const [form, setForm] = useState(initialForm)
   // Base for the diff: the state at open time (later sync updates do not change it)
   const [baseline] = useState(() => detail?.fields ?? null)
-  const [prompt, setPrompt] = useState<'save' | 'delete' | null>(null)
+  const [prompt, setPrompt] = useState<Prompt | null>(null)
   const [busy, setBusy] = useState(false)
   const [attendees, setAttendees] = useState<CalendarAttendee[]>(() => baseline?.attendees ?? [])
-  const [notify, setNotify] = useState(true)
+  // "Save without notifying": for this save only, gone when the editor closes
+  const [silent, setSilent] = useState(false)
+  const [message, setMessage] = useState('')
   const [answered, setAnswered] = useState<string | null>(null)
+  const saveRef = useRef<HTMLButtonElement>(null)
   const info = useSchedulingInfo(form.calendarId, detail?.objectId ?? null).data
+  const settings = useInviteSettings().data ?? DEFAULT_INVITE_SETTINGS
+  const requireEncryption = useOrgInfo().data?.requireEncryption ?? false
   const mine = useMemo(() => new Set(info?.myAddresses ?? []), [info])
 
   const readOnly = detail?.readOnly ?? false
@@ -270,20 +141,51 @@ function EditorForm({
   // Existing event: its calendar is fixed, even if it is not (or no longer) in the selection
   const selectable = detail ? calendars.filter((c) => c.id === detail.calendarId) : writable
   const canSave = !readOnly && !busy && error === null && form.calendarId !== null
-  // Only the organizer changes attendees; until the info is in, an existing event counts as foreign
+  // Only the organizer changes guests; until the info is in, an existing event counts as foreign
   const organizerIsMe = info ? info.organizerIsMe : !detail
   const editableAttendees = !readOnly && !busy && organizerIsMe
-  const baseAttendees = baseline?.attendees ?? []
-  const hasAttendees = hasAnyAttendees(baseAttendees, attendees)
+  const canOrganize = organizerIsMe && !readOnly
+  const baseAttendees = useMemo(() => baseline?.attendees ?? [], [baseline])
   const serverSends = info?.autoSchedule ?? false
-  // "Notify attendees" is only passed along if there is something to notify about
-  const notifyOpt = hasAttendees && organizerIsMe && !serverSends ? notify : undefined
   const diff = diffAttendees(baseAttendees, attendees)
   const organizer =
     baseline?.organizer ??
     (attendees.length > 0 && info?.ownAddress ? { email: info.ownAddress, name: null } : null)
   const myState =
     answered ?? myPartstat(baseAttendees, mine) ?? info?.invitation?.myPartstat ?? null
+
+  // What this save changes and whom it reaches
+  const next = fieldsFromForm(form, baseline, organizerIsMe ? attendees : undefined)
+  const patch = baseline ? diffFields(baseline, next) : {}
+  const changedKeys = Object.keys(patch)
+  const changes = classifyChanges(changedKeys)
+  const others = (list: readonly string[]): string[] => list.filter((e) => !mine.has(e))
+  const names = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const a of [...baseAttendees, ...attendees])
+      if (a.name) map.set(normEmail(a.email), a.name)
+    return map
+  }, [baseAttendees, attendees])
+  const guests = others(attendees.map((a) => normEmail(a.email)))
+  const preview = sendPreview({
+    existing: !!detail,
+    organizerIsMe: canOrganize,
+    serverSends,
+    mode: settings.guestUpdates,
+    silent,
+    guests,
+    added: others(diff.added),
+    removed: others(diff.removed),
+    ...changes
+  })
+  const sending = willSend(preview)
+  const changed = (field: DetailField): boolean =>
+    !!detail && canOrganize && guests.length > 0 && changes.detailFields.includes(field)
+
+  const openInviteSettings = (): void => {
+    usePaper.getState().setSetSel('calendars')
+    usePaper.getState().setView('settings')
+  }
 
   const fail = (err: unknown): void => {
     toast.error(
@@ -292,45 +194,41 @@ function EditorForm({
     setBusy(false)
   }
 
-  const runSave = async (scope: CalendarEditScope | null): Promise<void> => {
+  const runSave = async (scope: CalendarEditScope | null, answer?: boolean): Promise<void> => {
     if (!canSave || form.calendarId === null) return
     setBusy(true)
+    const notifyAttendees = notifyOption(preview, answer)
+    const note = sending && notifyAttendees !== false ? message.trim() || null : null
     try {
       if (!detail || !baseline) {
         await actions.create(
-          {
-            ...fieldsFromForm(form, null, organizerIsMe ? attendees : undefined),
-            calendarId: form.calendarId
-          },
-          { notifyAttendees: notifyOpt }
+          { ...next, calendarId: form.calendarId },
+          { notifyAttendees, message: note }
         )
-      } else {
-        const next = fieldsFromForm(form, baseline, organizerIsMe ? attendees : undefined)
-        const patch = diffFields(baseline, next)
-        if (Object.keys(patch).length > 0) {
-          const target = { recurring }
-          const chosen = effectiveScope(target, scope)
-          // Whole series + time change on one occurrence: carry the series start along
-          let masterTime: CalendarEventFields['time'] | null = null
-          if (recurring && chosen === 'all' && patch.time) {
-            const master = await invoke('calendar:events:get', {
-              objectId: detail.objectId,
-              recurrenceId: null
-            })
-            masterTime = master.event.fields.time
-          }
-          await actions.update({
+      } else if (changedKeys.length > 0) {
+        const target = { recurring }
+        const chosen = effectiveScope(target, scope)
+        // Whole series + time change on one occurrence: carry the series start along
+        let masterTime: CalendarEventFields['time'] | null = null
+        if (recurring && chosen === 'all' && patch.time) {
+          const master = await invoke('calendar:events:get', {
             objectId: detail.objectId,
-            scope: chosen,
-            recurrenceId: recurrenceId ?? detail.recurrenceId,
-            patch: patchForScope(chosen, patch, {
-              recurring,
-              occurrenceTime: baseline.time,
-              masterTime
-            }),
-            notifyAttendees: notifyOpt
+            recurrenceId: null
           })
+          masterTime = master.event.fields.time
         }
+        await actions.update({
+          objectId: detail.objectId,
+          scope: chosen,
+          recurrenceId: recurrenceId ?? detail.recurrenceId,
+          patch: patchForScope(chosen, patch, {
+            recurring,
+            occurrenceTime: baseline.time,
+            masterTime
+          }),
+          notifyAttendees,
+          message: note
+        })
       }
       finishEditor()
     } catch (err) {
@@ -338,7 +236,10 @@ function EditorForm({
     }
   }
 
-  const runDelete = async (scope: CalendarEditScope | null): Promise<void> => {
+  const runDelete = async (
+    scope: CalendarEditScope | null,
+    opts: { notifyAttendees?: boolean; message?: string | null } = {}
+  ): Promise<void> => {
     if (!detail || readOnly || busy) return
     setBusy(true)
     try {
@@ -346,7 +247,7 @@ function EditorForm({
         objectId: detail.objectId,
         scope: effectiveScope({ recurring }, scope),
         recurrenceId: recurrenceId ?? detail.recurrenceId,
-        notifyAttendees: notifyOpt
+        ...opts
       })
       closeEditor()
     } catch (err) {
@@ -354,21 +255,31 @@ function EditorForm({
     }
   }
 
+  /** After the scope is known: ask about the update, or save. */
+  const saveWithScope = (scope: CalendarEditScope | null): void => {
+    if (preview.kind === 'ask') setPrompt({ kind: 'ask', scope })
+    else void runSave(scope)
+  }
+
   const onSaveClick = (): void => {
-    if (!canSave) return
-    if (detail && needsScope({ recurring })) {
-      // No change, no dialog
-      const changed =
-        baseline &&
-        Object.keys(
-          diffFields(
-            baseline,
-            fieldsFromForm(form, baseline, organizerIsMe ? attendees : undefined)
-          )
-        ).length > 0
-      if (!changed) closeEditor()
-      else setPrompt('save')
-    } else void runSave(null)
+    if (!canSave || prompt) return
+    if (detail && changedKeys.length === 0) closeEditor()
+    else if (detail && needsScope({ recurring })) setPrompt({ kind: 'save-scope' })
+    else saveWithScope(null)
+  }
+
+  // Guests who hear of a deletion: everyone the stored event invited
+  const cancelGuests = others(baseAttendees.map((a) => normEmail(a.email)))
+  const deleteWithScope = (scope: CalendarEditScope | null): void => {
+    if (organizerIsMe && cancelGuests.length > 0) setPrompt({ kind: 'cancel', scope })
+    else if (scope) void runDelete(scope)
+    else setPrompt({ kind: 'delete-confirm' })
+  }
+
+  const closePrompt = (): void => {
+    setPrompt(null)
+    // Focus goes back to where the prompt came from
+    requestAnimationFrame(() => saveRef.current?.focus())
   }
 
   return (
@@ -404,6 +315,7 @@ function EditorForm({
             {t('cvPending')}
           </span>
         )}
+        {changed('title') && <span className="iv-chip-changed">{t('ivChanged')}</span>}
         <button
           type="button"
           className="btn-bare hit-target ml-auto"
@@ -428,6 +340,10 @@ function EditorForm({
             onChange={(e) => setForm({ ...form, summary: e.target.value })}
           />
 
+          <Field label={t('cvWhen')}>
+            <EventTimeFields form={form} onChange={setForm} />
+          </Field>
+
           <Field label={t('cvCalendar')}>
             <CalendarSelect
               calendars={selectable}
@@ -441,132 +357,31 @@ function EditorForm({
               </div>
             )}
           </Field>
-
-          <Field label={t('cvWhen')}>
-            <EventTimeFields form={form} onChange={setForm} />
-          </Field>
-
-          <Field label={t('cvRepeat')}>
-            <RecurrenceEditor form={form} onChange={setForm} customText={form.recCustom} />
-          </Field>
-
-          <Field label={t('cvAlarm')}>
-            <select
-              className="paper-input"
-              aria-label={t('cvAlarm')}
-              value={form.alarm}
-              onChange={(e) => setForm({ ...form, alarm: e.target.value as AlarmChoice })}
-            >
-              {ALARM_PRESETS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {t(ALARM_KEYS[p.id])}
-                </option>
-              ))}
-              {form.alarm === 'custom' && (
-                <option value="custom">
-                  {t('cvAlarmCustom', { n: baseline?.alarms.length ?? 0 })}
-                </option>
-              )}
-            </select>
-          </Field>
-
-          <Field label={t('cvShowAs')}>
-            <select
-              className="paper-input"
-              aria-label={t('cvShowAs')}
-              value={form.transparency}
-              onChange={(e) =>
-                setForm({ ...form, transparency: e.target.value as EventForm['transparency'] })
-              }
-            >
-              <option value="OPAQUE">{t('cvBusy')}</option>
-              <option value="TRANSPARENT">{t('cvFree')}</option>
-            </select>
-          </Field>
-
-          <Field label={t('cvLocation')}>
-            <input
-              type="text"
-              className="paper-input"
-              aria-label={t('cvLocation')}
-              value={form.location}
-              onChange={(e) => setForm({ ...form, location: e.target.value })}
-            />
-          </Field>
-
-          <Field label={t('cvDescription')}>
-            <textarea
-              className="paper-input"
-              style={{
-                minHeight: 84,
-                resize: 'vertical',
-                font: '400 var(--fs-sm)/1.5 var(--serif)'
-              }}
-              aria-label={t('cvDescription')}
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-            />
-          </Field>
         </fieldset>
 
         {(organizerIsMe
           ? !readOnly || attendees.length > 0
           : attendees.length > 0 || !!organizer) && (
-          <Field label={t('cvAttendees')}>
-            <AttendeesSection
-              attendees={attendees}
-              baseline={baseAttendees}
-              organizer={organizer}
-              mine={mine}
-              editable={editableAttendees}
-              onChange={setAttendees}
-              invitation={info?.invitation ?? null}
-              myState={myState}
-              onAnswered={(p) => {
-                setAnswered(p)
-                if (p === 'DECLINED') closeEditor()
-              }}
-            />
-            {organizerIsMe && !readOnly && hasAttendees && (
-              <div style={{ marginTop: 8 }}>
-                {serverSends ? (
-                  <div className="mmeta" style={{ color: 'var(--faint)' }}>
-                    {t('cvNotifyServer')}
-                  </div>
-                ) : (
-                  <label
-                    className="flex items-start gap-2"
-                    style={{ font: '400 var(--fs-sm) var(--serif)' }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={notify}
-                      disabled={busy}
-                      style={{ marginTop: 3 }}
-                      onChange={(e) => setNotify(e.target.checked)}
-                    />
-                    <span>{t('cvNotify')}</span>
-                  </label>
-                )}
-                {notify && !serverSends && (diff.added.length > 0 || diff.removed.length > 0) && (
-                  <div className="mmeta" style={{ marginTop: 3, color: 'var(--faint)' }}>
-                    {[
-                      diff.added.length > 0 ? t('cvDiffAdded', { n: diff.added.length }) : null,
-                      diff.removed.length > 0
-                        ? t('cvDiffRemoved', { n: diff.removed.length })
-                        : null
-                    ]
-                      .filter(Boolean)
-                      .join(', ')}
-                  </div>
-                )}
-              </div>
-            )}
-          </Field>
+          <AttendeesSection
+            attendees={attendees}
+            baseline={baseAttendees}
+            organizer={organizer}
+            mine={mine}
+            editable={editableAttendees}
+            onChange={setAttendees}
+            invitation={info?.invitation ?? null}
+            myState={myState}
+            delivery={info?.delivery ?? []}
+            sendWaiting={info?.sendWaiting ?? false}
+            onAnswered={(p) => {
+              setAnswered(p)
+              if (p === 'DECLINED') closeEditor()
+            }}
+          />
         )}
 
         {info && attendees.some((a) => !mine.has(a.email.toLowerCase())) && (
-          <div style={{ marginTop: 14 }}>
+          <div style={{ marginTop: 10 }}>
             <AvailabilityStrip
               form={form}
               attendees={attendees}
@@ -580,6 +395,95 @@ function EditorForm({
             />
           </div>
         )}
+
+        {sending && !silent && (
+          <GuestMessage value={message} onChange={setMessage} disabled={busy} />
+        )}
+
+        <fieldset disabled={readOnly || busy} className="cal-fieldset">
+          <Field label={t('cvLocation')} changed={changed('place') || changed('link')}>
+            <input
+              type="text"
+              className="paper-input"
+              aria-label={t('cvLocation')}
+              value={form.location}
+              onChange={(e) => setForm({ ...form, location: e.target.value })}
+            />
+            {(canOrganize || form.conference !== '') && (
+              <VideoCallField
+                value={form.conference}
+                onChange={(conference) => setForm({ ...form, conference })}
+                hasRoom={form.location.trim() !== ''}
+                rooms={settings.rooms}
+                jitsiServer={settings.jitsiServer}
+                disabled={!canOrganize || busy}
+                onSettings={openInviteSettings}
+              />
+            )}
+          </Field>
+
+          <Field label={t('cvDescription')} changed={changed('notes')}>
+            <textarea
+              className="paper-input"
+              style={{
+                minHeight: 84,
+                resize: 'vertical',
+                font: '400 var(--fs-sm)/1.5 var(--serif)'
+              }}
+              aria-label={t('cvDescription')}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+            />
+          </Field>
+
+          <div className="iv-details" style={{ marginTop: 14 }}>
+            <div className="iv-details-row">
+              <label>
+                <span className="mlabel block" style={{ color: 'var(--muted)', marginBottom: 5 }}>
+                  {t('cvRepeat')}
+                </span>
+                <RepeatSelect form={form} onChange={setForm} />
+              </label>
+              <label>
+                <span className="mlabel block" style={{ color: 'var(--muted)', marginBottom: 5 }}>
+                  {t('cvAlarm')}
+                </span>
+                <select
+                  className="paper-input"
+                  value={form.alarm}
+                  onChange={(e) => setForm({ ...form, alarm: e.target.value as AlarmChoice })}
+                >
+                  {ALARM_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {t(ALARM_KEYS[p.id])}
+                    </option>
+                  ))}
+                  {form.alarm === 'custom' && (
+                    <option value="custom">
+                      {t('cvAlarmCustom', { n: baseline?.alarms.length ?? 0 })}
+                    </option>
+                  )}
+                </select>
+              </label>
+              <label>
+                <span className="mlabel block" style={{ color: 'var(--muted)', marginBottom: 5 }}>
+                  {t('cvShowAs')}
+                </span>
+                <select
+                  className="paper-input"
+                  value={form.transparency}
+                  onChange={(e) =>
+                    setForm({ ...form, transparency: e.target.value as EventForm['transparency'] })
+                  }
+                >
+                  <option value="OPAQUE">{t('cvBusy')}</option>
+                  <option value="TRANSPARENT">{t('cvFree')}</option>
+                </select>
+              </label>
+            </div>
+            <RepeatDetails form={form} onChange={setForm} customText={form.recCustom} />
+          </div>
+        </fieldset>
       </div>
 
       <div className="flex-none border-t border-hairline" style={{ padding: '10px 18px 12px' }}>
@@ -594,45 +498,59 @@ function EditorForm({
                 : t('cvErrTime')}
           </div>
         )}
-        {prompt === 'save' && (
+        {prompt?.kind === 'save-scope' && (
           <ScopeChoice
             kind="edit"
             busy={busy}
-            onChoose={(scope) => void runSave(scope)}
+            onChoose={saveWithScope}
             onCancel={() => setPrompt(null)}
           />
         )}
-        {prompt === 'delete' && organizerIsMe && !serverSends && baseAttendees.length > 0 && (
-          <label
-            className="flex items-start gap-2"
-            style={{ font: '400 var(--fs-sm) var(--serif)', marginBottom: 8 }}
-          >
-            <input
-              type="checkbox"
-              checked={notify}
-              style={{ marginTop: 3 }}
-              onChange={(e) => setNotify(e.target.checked)}
-            />
-            <span>{t('cvNotifyDelete')}</span>
-          </label>
+        {prompt?.kind === 'ask' && preview.kind === 'ask' && (
+          <SendUpdatePrompt
+            fields={preview.fields}
+            guests={preview.to}
+            names={names}
+            busy={busy}
+            onSend={() => void runSave(prompt.scope, true)}
+            onSilent={() => void runSave(prompt.scope, false)}
+            onCancel={closePrompt}
+            onSettings={openInviteSettings}
+          />
         )}
-        {prompt === 'delete' && recurring && (
+        {prompt?.kind === 'delete-scope' && (
           <ScopeChoice
             kind="delete"
             busy={busy}
-            onChoose={(scope) => void runDelete(scope)}
+            onChoose={deleteWithScope}
             onCancel={() => setPrompt(null)}
           />
         )}
-        {prompt === 'delete' && !recurring && (
+        {prompt?.kind === 'cancel' && (
+          <CancelPrompt
+            guests={cancelGuests}
+            names={names}
+            scope={effectiveScope({ recurring }, prompt.scope)}
+            serverSends={serverSends}
+            busy={busy}
+            onNotify={(note) =>
+              void runDelete(
+                prompt.scope,
+                serverSends ? {} : { notifyAttendees: true, message: note }
+              )
+            }
+            onSilent={() => void runDelete(prompt.scope, { notifyAttendees: false })}
+            onKeep={closePrompt}
+          />
+        )}
+        {prompt?.kind === 'delete-confirm' && (
           <div className="flex items-center gap-3">
             <span style={{ font: '400 var(--fs-sm) var(--serif)', fontStyle: 'italic' }}>
               {t('cvDeleteConfirm')}
             </span>
             <button
               type="button"
-              className="ink-btn"
-              style={{ background: 'var(--ac)', borderColor: 'var(--ac)' }}
+              className="ink-btn iv-danger-btn"
               disabled={busy}
               onClick={() => void runDelete(null)}
             >
@@ -644,28 +562,51 @@ function EditorForm({
           </div>
         )}
         {prompt === null && (
-          <div className="flex items-center gap-3">
+          <>
+            {!readOnly && sending && !silent && requireEncryption && <EncryptionNotice />}
             {!readOnly && (
-              <button type="button" className="ink-btn" disabled={!canSave} onClick={onSaveClick}>
-                {t('cvSave')}
-                <span style={{ opacity: 0.6 }}>⌘↵</span>
-              </button>
+              <SendPreviewLine
+                preview={preview}
+                names={names}
+                from={organizer?.email ?? info?.ownAddress ?? null}
+                serverHost={info?.serverHost ?? ''}
+                existing={!!detail}
+                silent={silent}
+                canSilence={sending && preview.kind !== 'ask'}
+                onSilent={setSilent}
+              />
             )}
-            <button type="button" className="text-btn" onClick={closeEditor}>
-              {readOnly ? t('cvClose') : t('cancel')}
-            </button>
-            {detail && !readOnly && (
-              <button
-                type="button"
-                className="text-btn"
-                style={{ marginLeft: 'auto', color: 'var(--ac)' }}
-                disabled={busy}
-                onClick={() => setPrompt('delete')}
-              >
-                {t('cvDelete')}
+            <div className="flex flex-wrap items-center gap-3">
+              {!readOnly && (
+                <button
+                  ref={saveRef}
+                  type="button"
+                  className="ink-btn"
+                  disabled={!canSave}
+                  onClick={onSaveClick}
+                >
+                  {t(saveLabelKey(saveAction(preview)))}
+                  <span style={{ opacity: 0.6 }}>⌘↵</span>
+                </button>
+              )}
+              <button type="button" className="text-btn" onClick={closeEditor}>
+                {readOnly ? t('cvClose') : t('cancel')}
               </button>
-            )}
-          </div>
+              {detail && !readOnly && (
+                <button
+                  type="button"
+                  className="text-btn"
+                  style={{ marginLeft: 'auto', color: 'var(--danger)' }}
+                  disabled={busy}
+                  onClick={() =>
+                    recurring ? setPrompt({ kind: 'delete-scope' }) : deleteWithScope(null)
+                  }
+                >
+                  {t('cvDelete')}
+                </button>
+              )}
+            </div>
+          </>
         )}
       </div>
     </div>
