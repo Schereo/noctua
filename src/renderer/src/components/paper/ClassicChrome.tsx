@@ -177,13 +177,15 @@ const CMD_ICONS = {
   notJunk: 'M2.5 8.5 6 12l7.5-8',
   forward: 'M9.5 4l4 4-4 4 M13.5 8h-7a4 4 0 0 0-4 4v1',
   unread: 'M2 4h12v8H2z M2 4l6 5 6-5',
-  flag: 'M3.5 14V2.5 M3.5 3h8l-2 3 2 3h-8'
+  flag: 'M3.5 14V2.5 M3.5 3h8l-2 3 2 3h-8',
+  meeting: 'M2.5 3.5h11v10h-11z M2.5 6.5h11 M5.5 2v3 M10.5 2v3 M8 8.5v3 M6.5 10h3'
 } as const
 
 type CmdAction =
   | 'reply'
   | 'replyAll'
   | 'forward'
+  | 'scheduleMeeting'
   | 'dictate'
   | 'file'
   | 'delete'
@@ -225,6 +227,7 @@ export function ClassicCommandBar(): React.JSX.Element {
           { action: 'reply', icon: 'reply', label: 'barReply', kbd: 'r' },
           { action: 'replyAll', icon: 'replyAll', label: 'barReplyAll', kbd: 'a' },
           { action: 'forward', icon: 'forward', label: 'mailActForward', kbd: 'f' },
+          { action: 'scheduleMeeting', icon: 'meeting', label: 'otSchedule' },
           { action: 'dictate', icon: 'dictate', label: 'barDictate', kbd: '⌘D' },
           { action: 'file', icon: 'archive', label: 'barArchive', kbd: 'e' },
           { action: 'delete', icon: 'delete', label: 'barDelete', kbd: '⌫' },
@@ -239,6 +242,7 @@ export function ClassicCommandBar(): React.JSX.Element {
           ]
         : [
             { action: 'forward', icon: 'forward', label: 'mailActForward', kbd: 'f' },
+            { action: 'scheduleMeeting', icon: 'meeting', label: 'otSchedule' },
             { action: 'delete', icon: 'delete', label: 'barDelete', kbd: '⌫' },
             ...readFlagItems
           ]

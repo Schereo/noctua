@@ -26,6 +26,10 @@ export type IconName =
   | 'lock-open'
   | 'chevron'
   | 'trash'
+  | 'bell'
+  | 'comment'
+  | 'swap'
+  | 'calendar'
 
 const PATHS: Record<IconName, React.JSX.Element> = {
   mail: (
@@ -77,6 +81,20 @@ const PATHS: Record<IconName, React.JSX.Element> = {
     <>
       <path d="M2.5 4.5h11M6 4.5V2.8h4v1.7M4 4.5l.7 9h6.6l.7-9" />
       <path d="M6.7 7v4M9.3 7v4" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1.2 1.2H2.8z" />
+      <path d="M6.6 14.2a1.5 1.5 0 0 0 2.8 0" />
+    </>
+  ),
+  comment: <path d="M2.5 3h11v7.5H7l-3 2.5v-2.5H2.5z" />,
+  swap: <path d="M2.5 5.5h10l-2.5-2.5M13.5 10.5h-10l2.5 2.5" />,
+  calendar: (
+    <>
+      <rect x="2" y="3" width="12" height="11" />
+      <path d="M2 6.5h12M5 1.5v3M11 1.5v3" />
     </>
   )
 }

@@ -4,6 +4,7 @@ import { CALENDAR_STRINGS } from '@renderer/i18n/domains/calendar'
 import { INVITATION_STRINGS } from '@renderer/i18n/domains/invitations'
 import { MAIL_STRINGS } from '@renderer/i18n/domains/mail'
 import { ONBOARDING_STRINGS } from '@renderer/i18n/domains/onboarding'
+import { ORGANIZER_TOOL_STRINGS } from '@renderer/i18n/domains/organizer-tools'
 import { OWL_STRINGS } from '@renderer/i18n/domains/owl'
 import { SECURITY_STRINGS } from '@renderer/i18n/domains/security'
 import { SETTINGS_STRINGS } from '@renderer/i18n/domains/settings'
@@ -29,6 +30,7 @@ describe('String-Tabelle: Vollständigkeit', () => {
       ['mail', MAIL_STRINGS],
       ['calendar', CALENDAR_STRINGS],
       ['invitations', INVITATION_STRINGS],
+      ['organizer-tools', ORGANIZER_TOOL_STRINGS],
       ['owl', OWL_STRINGS],
       ['onboarding', ONBOARDING_STRINGS],
       ['settings', SETTINGS_STRINGS],

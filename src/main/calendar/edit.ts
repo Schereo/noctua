@@ -495,9 +495,10 @@ export function updateIcs(
     )
     ov.addProperty(makeTimeProp('dtend', masterTimes.start.allDay, endWall, masterTimes.start.tzid))
     ov.addProperty(ridProp('recurrence-id', rid, masterTimes.start))
-    ov.updatePropertyWithValue('sequence', 0)
+    // A change to one meeting is a new revision of it: one above the series it
+    // comes from (cloned with the master's SEQUENCE), as an existing exception gets
     applyFields(ov, root, patch, { allowRule: false })
-    stampNow(ov, ctx, false)
+    stampNow(ov, ctx, true)
     root.addSubcomponent(ov)
     return { ics: serializeCalendar(root), created: null }
   }
@@ -599,7 +600,12 @@ export type DeleteResult = { kind: 'delete' } | { kind: 'update'; ics: string }
 
 export function deleteFromIcs(
   ics: string,
-  args: { scope: CalendarEditScope; recurrenceId: string | null },
+  args: {
+    scope: CalendarEditScope
+    recurrenceId: string | null
+    /** A guest declining one meeting: the organizer's revision (SEQUENCE) stays */
+    asGuest?: boolean
+  },
   ctx: EditContext = defaultEditContext()
 ): DeleteResult {
   const root = parseCalendar(ics)
@@ -621,7 +627,7 @@ export function deleteFromIcs(
     if (existing) root.removeSubcomponent(existing)
     const ex = ridProp('exdate', rid, masterTimes.start)
     master.addProperty(ex)
-    stampNow(master, ctx, true)
+    stampNow(master, ctx, args.asGuest !== true)
     return { kind: 'update', ics: serializeCalendar(root) }
   }
 

@@ -150,6 +150,14 @@ export function EmailSheet(): React.JSX.Element {
         <button type="button" className="mail-actions__btn" onClick={actions.forward}>
           {t('mailActForward')} <kbd>F</kbd>
         </button>
+        <button
+          type="button"
+          className="mail-actions__btn"
+          data-testid="schedule-meeting"
+          onClick={actions.scheduleMeeting}
+        >
+          {t('otSchedule')}
+        </button>
         <span className="mail-actions__gap" aria-hidden="true" />
         {mbox === 'inbox' && (
           <button type="button" className="mail-actions__btn" onClick={actions.archive}>

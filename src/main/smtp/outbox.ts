@@ -273,10 +273,13 @@ class OutboxWorker {
       // state but never got to see it so far (QA finding).
       this.push('outbox:changed', { outboxId: row.id, state: 'sending' })
 
+      // An invitation mail has no draft to go back to: the renderer words its failure differently
+      let invitation = false
       try {
         const payload = JSON.parse(row.payload_json) as Omit<OutboxPayload, 'bcc'> & {
           bcc?: string[]
         }
+        invitation = payload.icalEvent !== undefined
         const mail: OutgoingMail = {
           accountId: row.account_id,
           ...payload,
@@ -333,7 +336,11 @@ class OutboxWorker {
           message,
           row.id
         )
-        this.push('outbox:changed', { outboxId: row.id, state })
+        this.push('outbox:changed', {
+          outboxId: row.id,
+          state,
+          ...(invitation ? { invitation } : {})
+        })
         this.reportOutcome(row.id, { state, message, rejected: rejectedRecipients(error) })
         console.warn(`[outbox] Versand fehlgeschlagen (#${row.id}): ${message}`)
       }

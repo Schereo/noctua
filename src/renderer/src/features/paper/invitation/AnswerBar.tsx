@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { CalendarSummary } from '@shared/calendar-types'
 import type { InvitationView } from '@shared/invitation-types'
-import { useT } from '@renderer/lib/i18n'
+import { useI18n, useT } from '@renderer/lib/i18n'
 import { Icon } from '@renderer/features/calendar/invite/Icons'
-import type { Answer, AnswerOptions } from './card-text'
+import { meetingDay, type Answer, type AnswerOptions } from './card-text'
 
 interface MenuEntry {
   key: string
@@ -14,19 +14,16 @@ interface MenuEntry {
   disabled?: boolean
   /** A rule above the entry */
   separated?: boolean
+  /** A group title above the entry (first entry of a group) */
+  heading?: string
   run: () => void
 }
 
 function MoreMenu({
   entries,
-  heading,
-  headingBefore,
   onClose
 }: {
   entries: MenuEntry[]
-  heading: string
-  /** Key of the first entry under the heading */
-  headingBefore: string | null
   onClose: () => void
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
@@ -71,9 +68,9 @@ function MoreMenu({
     <div ref={ref} className="inv-menu" role="menu" onKeyDown={onKeyDown}>
       {entries.map((entry) => (
         <div key={entry.key} role="none">
-          {entry.key === headingBefore && (
+          {entry.heading && (
             <div className="inv-menu-head" role="presentation">
-              {heading}
+              {entry.heading}
             </div>
           )}
           <button
@@ -108,6 +105,7 @@ export function AnswerBar({
   onOptions,
   onAnswer,
   onOpenEvent,
+  onPropose,
   busy,
   focusFirst
 }: {
@@ -119,11 +117,14 @@ export function AnswerBar({
   onOptions: (next: AnswerOptions) => void
   onAnswer: (answer: Answer) => void
   onOpenEvent: (() => void) | null
+  /** "Propose a new time"; null where it cannot be done (see InvitationView.canPropose) */
+  onPropose: (() => void) | null
   busy: boolean
   /** Put the focus on Accept when the bar appears (after Undo or Change answer) */
   focusFirst: boolean
 }): React.JSX.Element {
   const t = useT()
+  const lang = useI18n((s) => s.lang)
   const [menuOpen, setMenuOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const firstRef = useRef<HTMLButtonElement>(null)
@@ -156,11 +157,27 @@ export function AnswerBar({
       run: () => onOptions({ ...options, commentOpen: !options.commentOpen })
     })
   }
+  // "Answer as": only the user's own addresses, and only when Noctua sends the answer
+  const as = inv.answerAs
+  if (as && as.choices.length > 1 && !inv.serverHandlesReply) {
+    const current = options.answerAs ?? as.address
+    as.choices.forEach((address, i) => {
+      entries.push({
+        key: `as-${address}`,
+        label: address,
+        heading: i === 0 ? t('icMenuAnswerAs') : undefined,
+        role: 'menuitemradio',
+        checked: address === current,
+        run: () => onOptions({ ...options, answerAs: address === as.address ? null : address })
+      })
+    })
+  }
   const pickCalendar = !inv.localEvent && calendars.length > 1
   if (pickCalendar) {
-    for (const cal of calendars) {
+    calendars.forEach((cal, i) => {
       entries.push({
         key: `cal-${cal.id}`,
+        heading: i === 0 ? t('icMenuPutIn') : undefined,
         label: cal.displayName,
         hint: cal.readOnly ? t('icMenuReadOnly') : undefined,
         role: 'menuitemradio',
@@ -168,17 +185,27 @@ export function AnswerBar({
         disabled: cal.readOnly,
         run: () => onOptions({ ...options, calendarId: cal.id })
       })
-    }
+    })
   }
-  entries.push({
-    key: 'propose',
-    label: t('icMenuPropose'),
-    hint: t('icMenuLater'),
-    role: 'menuitem',
-    disabled: true,
-    separated: true,
-    run: () => {}
-  })
+  if (inv.nextOccurrence) {
+    const rid = inv.nextOccurrence.recurrenceId
+    entries.push({
+      key: 'only',
+      label: t('icMenuOnly', { date: meetingDay(rid, lang) }),
+      role: 'menuitemcheckbox',
+      checked: options.occurrence === rid,
+      separated: true,
+      run: () => onOptions({ ...options, occurrence: options.occurrence === rid ? null : rid })
+    })
+  }
+  if (onPropose)
+    entries.push({
+      key: 'propose',
+      label: t('icMenuPropose'),
+      role: 'menuitem',
+      separated: true,
+      run: onPropose
+    })
   if (onOpenEvent)
     entries.push({ key: 'open', label: t('icOpenInCalendar'), role: 'menuitem', run: onOpenEvent })
 
@@ -212,14 +239,7 @@ export function AnswerBar({
             {t('icMore')}
             <Icon name="chevron" />
           </button>
-          {menuOpen && (
-            <MoreMenu
-              entries={entries}
-              heading={t('icMenuPutIn')}
-              headingBefore={pickCalendar ? `cal-${calendars[0].id}` : null}
-              onClose={closeMenu}
-            />
-          )}
+          {menuOpen && <MoreMenu entries={entries} onClose={closeMenu} />}
         </span>
       </div>
       {options.commentOpen && !inv.serverHandlesReply && (

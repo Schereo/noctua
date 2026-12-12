@@ -230,3 +230,58 @@ describe('event in the words of the mail', () => {
     expect(Object.keys(mailChanges(before, moved))).toEqual(['when'])
   })
 })
+
+describe('organizer tool mails', () => {
+  const when = { date: 'Thursday, 17 December 2099', time: '14:00 – 15:00 CET', zone: null }
+
+  it('marks a reminder in subject and banner, and keeps the answer instructions', () => {
+    const en = renderInviteMail({ ...invite, variant: 'reminder' }, 'en')
+    const de = renderInviteMail({ ...invite, variant: 'reminder' }, 'de')
+    expect(en.subject).toBe('Reminder: Planung <Q3> & "Budget"')
+    expect(de.subject).toBe('Erinnerung: Planung <Q3> & "Budget"')
+    expect(de.text).toContain('Diese Einladung wartet noch auf eine Antwort.')
+    expect(de.text).toContain('Zusagen, Vielleicht oder Absagen')
+  })
+
+  it('sends an event as information without asking for an answer', () => {
+    const de = renderInviteMail({ ...invite, variant: 'info', guests: [] }, 'de')
+    expect(de.subject).toBe('Zur Information: Planung <Q3> & "Budget"')
+    expect(de.text).toContain('Eine Antwort wird nicht erwartet')
+    expect(de.text).not.toContain('Zusagen, Vielleicht oder Absagen')
+  })
+
+  it('writes a proposal with the proposed and the current time', () => {
+    const mail: InviteMail = {
+      kind: 'proposal',
+      event,
+      attendee: { name: 'Jonas Weber', email: 'jonas@acme.example' },
+      proposed: when,
+      comment: 'Mornings are <blocked>'
+    }
+    const en = renderInviteMail(mail, 'en')
+    const de = renderInviteMail(mail, 'de')
+    expect(de.subject).toBe('Neue Zeit vorgeschlagen: Planung <Q3> & "Budget"')
+    expect(de.text).toContain('Jonas Weber schlägt eine neue Zeit vor.')
+    for (const part of [en.text, en.html]) {
+      expect(part).toContain('Thursday, 17 December 2099')
+      expect(part).toContain('Freitag, 25. Juni 2027')
+    }
+    expect(en.html).toContain('Mornings are &lt;blocked&gt;')
+    expect(en.html).not.toContain('<blocked>')
+  })
+
+  it('tells a guest the organizer keeps the time', () => {
+    const mail: InviteMail = {
+      kind: 'keep',
+      event,
+      organizer,
+      comment: 'Sorry, the afternoon does not work.'
+    }
+    const de = renderInviteMail(mail, 'de')
+    const en = renderInviteMail(mail, 'en')
+    expect(de.subject).toBe('Zeit bleibt: Planung <Q3> & "Budget"')
+    expect(de.text).toContain('Lena Brandt bleibt bei der Zeit.')
+    expect(en.text).toContain('Sorry, the afternoon does not work.')
+    expect(en.text).toContain('Freitag, 25. Juni 2027')
+  })
+})

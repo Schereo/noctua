@@ -4,6 +4,7 @@ import type Database from 'better-sqlite3-multiple-ciphers'
 import type { PushFn } from '@shared/ipc-contract'
 import icon from '../../resources/icon.png?asset'
 import { getSetting } from './db'
+import { openExternalSafe } from './util/links'
 
 const FRESH_WINDOW_MS = 30 * 60_000
 
@@ -115,13 +116,27 @@ export function notifyCalendarReminder(notice: {
   recurrenceId: string | null
   title: string
   body: string
+  joinUrl?: string | null
 }): void {
   if (!Notification.isSupported()) return
+  const joinUrl = notice.joinUrl ?? null
   const notification = new Notification({
     title: notice.title,
     body: notice.body,
-    ...(process.platform === 'darwin' ? {} : { icon })
+    ...(process.platform === 'darwin' ? {} : { icon }),
+    // macOS shows the button on the notification; elsewhere the click opens the event
+    ...(joinUrl && process.platform === 'darwin'
+      ? {
+          actions: [
+            {
+              type: 'button' as const,
+              text: getSetting('ui.language') === 'en' ? 'Join' : 'Beitreten'
+            }
+          ]
+        }
+      : {})
   })
+  if (joinUrl) notification.on('action', () => void openExternalSafe(joinUrl))
   notification.on('click', () => {
     const win = BrowserWindow.getAllWindows()[0]
     if (win) {

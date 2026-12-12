@@ -141,6 +141,42 @@ export function useDeclined(): UseQueryResult<DeclinedEvent[]> {
   })
 }
 
+/** "Show declined" in the calendar toolbar (calendar.showDeclined, off by default). */
+export function useShowDeclined(): { on: boolean; set: (on: boolean) => void } {
+  const queryClient = useQueryClient()
+  const key = ['settings', 'calendar.showDeclined'] as const
+  const q = useQuery({
+    queryKey: key,
+    queryFn: async () =>
+      (await invoke('settings:get', { key: 'calendar.showDeclined' })).value === '1',
+    staleTime: Infinity
+  })
+  return {
+    on: q.data === true,
+    set: (on) => {
+      queryClient.setQueryData(key, on)
+      void invoke('settings:set', { key: 'calendar.showDeclined', value: on ? '1' : '0' })
+    }
+  }
+}
+
+/** Declined events of the range as grid entries; empty while "Show declined" is off. */
+export function useDeclinedInGrid(
+  rangeStart: number,
+  rangeEnd: number,
+  enabled: boolean
+): CalendarInstances {
+  const q = useQuery({
+    queryKey: ['calendar', 'declined', 'grid', rangeStart, rangeEnd],
+    queryFn: async () =>
+      (await invoke('calendar:declined:instances', { rangeStart, rangeEnd })).events,
+    enabled,
+    placeholderData: keepPreviousData,
+    staleTime: 30_000
+  })
+  return enabled ? (q.data ?? EMPTY_EVENTS) : EMPTY_EVENTS
+}
+
 export function invalidateCalendarData(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: ['calendar', 'events'] })
   void queryClient.invalidateQueries({ queryKey: ['calendar', 'event'] })

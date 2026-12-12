@@ -98,6 +98,11 @@ export const CALENDAR_STRINGS = {
     de: 'Kalender: Termin neu · öffnen · löschen'
   },
   railAgendaHead: { en: 'Today', de: 'Heute' },
+  railAgendaJoin: { en: 'Join', de: 'Beitreten' },
+  railAgendaJoinOf: {
+    en: 'Join the video call of {title}',
+    de: 'Dem Videoanruf von {title} beitreten'
+  },
   railAgendaArrow: { en: 'calendar →', de: 'Kalender →' },
   railAgendaNone: { en: 'Nothing more on the calendar today.', de: 'Heute steht nichts mehr an.' },
   cvTomorrow: { en: 'Tomorrow', de: 'Morgen' },
@@ -109,6 +114,8 @@ export const CALENDAR_STRINGS = {
   cvPendingTip: { en: 'Not synced to the server yet', de: 'Noch nicht mit dem Server abgeglichen' },
   cvPending: { en: 'Not synced yet', de: 'Nicht abgeglichen' },
   cvNoTitle: { en: '(No title)', de: '(Ohne Titel)' },
+  cvShowDeclined: { en: 'Show declined', de: 'Abgelehnte zeigen' },
+  cvDeclined: { en: 'Declined', de: 'Abgelehnt' },
   cvAllDayShort: { en: 'All day', de: 'Ganztägig' },
   cvAllDay: { en: 'All day', de: 'Ganztägig' },
   cvNewAllDayOn: { en: 'New all-day event on {day}', de: 'Neuer ganztägiger Termin am {day}' },

@@ -8,7 +8,8 @@ import {
 import { usePaper } from '@renderer/stores/paper'
 import { useOwl } from '@renderer/stores/owl'
 import { useI18n, useT } from '@renderer/lib/i18n'
-import { invoke } from '@renderer/lib/ipc'
+import { cleanIpcError, invoke } from '@renderer/lib/ipc'
+import { scheduleMeetingFromThread } from '@renderer/features/calendar/invite/schedule-meeting'
 import { useThreads } from '@renderer/queries/threads'
 import { useFollowups } from '@renderer/queries/followups'
 import { useAccounts } from '@renderer/queries/accounts'
@@ -109,6 +110,21 @@ function PaperPaletteOpen(): React.JSX.Element {
         note: t('cmdOwlsGist'),
         key: '⇧s',
         act: () => dispatchMailAction('summarize')
+      })
+      list.push({
+        id: 'schedule-meeting',
+        label: t('otSchedule'),
+        note: t('otScheduleNote'),
+        key: '',
+        act: () => {
+          scheduleMeetingFromThread(sel.threadKey).catch((err: unknown) =>
+            toast.error(
+              t('otScheduleFailed', {
+                err: cleanIpcError(err instanceof Error ? err.message : String(err))
+              })
+            )
+          )
+        }
       })
       if (mbox === 'inbox' && sel.taskState === 'suggested') {
         list.push({

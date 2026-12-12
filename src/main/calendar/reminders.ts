@@ -1,3 +1,4 @@
+import { joinLinkOf } from './join-link'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { getSetting } from '../db'
 import { DAY_MS, expandResource, parseCalendar, propText, readAlarms, type Occurrence } from './ics'
@@ -17,6 +18,8 @@ export interface ReminderNotice {
   body: string
   startUtc: number
   allDay: boolean
+  /** Meeting address on a known service, for a Join button; null without one */
+  joinUrl: string | null
 }
 
 export type NotifyFn = (notice: ReminderNotice) => void
@@ -174,7 +177,8 @@ export class ReminderScheduler {
           title: propText(occ.comp, 'summary') ?? 'Termin',
           body: formatReminderBody(occ, now),
           startUtc: occ.startUtc,
-          allDay: occ.allDay
+          allDay: occ.allDay,
+          joinUrl: joinLinkOf(occ.comp)
         })
         fired += 1
       }

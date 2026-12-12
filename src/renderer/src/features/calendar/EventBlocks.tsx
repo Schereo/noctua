@@ -29,8 +29,24 @@ function Glyphs({ event }: { event: CalendarInstance }): React.JSX.Element | nul
   )
 }
 
-function ariaLabelOf(event: CalendarInstance, noTitle: string, pending: string): string {
-  const title = event.summary || noTitle
+/** Drawn from the Declined list ("Show declined"): not in the calendar. */
+function isDeclined(event: CalendarInstance): boolean {
+  return event.status === 'DECLINED'
+}
+
+function DeclinedWord({ event }: { event: CalendarInstance }): React.JSX.Element | null {
+  const t = useT()
+  if (!isDeclined(event)) return null
+  return <span className="cal-declined-word">{t('cvDeclined')}</span>
+}
+
+function ariaLabelOf(
+  event: CalendarInstance,
+  noTitle: string,
+  pending: string,
+  declined: string
+): string {
+  const title = `${isDeclined(event) ? `${declined}: ` : ''}${event.summary || noTitle}`
   const when = event.allDay ? '' : `, ${timeRange(event)}`
   return `${title}${when}${event.location ? `, ${event.location}` : ''}${event.pending ? `, ${pending}` : ''}`
 }
@@ -64,13 +80,14 @@ export function TimedBlock({
       data-selected={selected}
       data-pending={event.pending}
       data-cancelled={event.status === 'CANCELLED'}
+      data-declined={isDeclined(event)}
       data-readonly={event.readOnly}
       data-compact={compact}
       data-tiny={tiny}
-      title={title}
+      title={isDeclined(event) ? `${t('cvDeclined')}: ${title}` : title}
       data-glyphs={event.recurring || event.pending}
       style={{ ...style, ['--cal-c' as string]: color }}
-      aria-label={ariaLabelOf(event, t('cvNoTitle'), t('cvPendingTip'))}
+      aria-label={ariaLabelOf(event, t('cvNoTitle'), t('cvPendingTip'), t('cvDeclined'))}
       aria-pressed={selected}
       onFocus={() => onSelect(event)}
       onClick={() => onOpen(event)}
@@ -78,6 +95,7 @@ export function TimedBlock({
       <span className="cal-event__title">{title}</span>
       {!compact && !tiny && (
         <span className="cal-event__meta">
+          {isDeclined(event) ? `${t('cvDeclined')} · ` : ''}
           {dayTimeLabel(event, dayStart)}
           {event.location ? ` · ${event.location}` : ''}
         </span>
@@ -110,15 +128,17 @@ export function BannerBar({
       data-selected={selected}
       data-pending={event.pending}
       data-cancelled={event.status === 'CANCELLED'}
+      data-declined={isDeclined(event)}
       data-clip-start={clippedStart}
       data-clip-end={clippedEnd}
       style={{ ...style, ['--cal-c' as string]: color }}
-      aria-label={ariaLabelOf(event, t('cvNoTitle'), t('cvPendingTip'))}
+      aria-label={ariaLabelOf(event, t('cvNoTitle'), t('cvPendingTip'), t('cvDeclined'))}
       aria-pressed={selected}
       onFocus={() => onSelect(event)}
       onClick={() => onOpen(event)}
     >
       <span className="cal-bar__title">{event.summary || t('cvNoTitle')}</span>
+      <DeclinedWord event={event} />
       <Glyphs event={event} />
     </button>
   )
@@ -153,8 +173,9 @@ export function MonthChip({
       data-selected={selected}
       data-pending={event.pending}
       data-cancelled={event.status === 'CANCELLED'}
+      data-declined={isDeclined(event)}
       style={{ ['--cal-c' as string]: color }}
-      aria-label={ariaLabelOf(event, t('cvNoTitle'), t('cvPendingTip'))}
+      aria-label={ariaLabelOf(event, t('cvNoTitle'), t('cvPendingTip'), t('cvDeclined'))}
       aria-pressed={selected}
       title={event.summary || t('cvNoTitle')}
       onFocus={() => onSelect(event)}
@@ -165,6 +186,7 @@ export function MonthChip({
     >
       {!banner && <ChipTime label={dayTimeLabel(event, dayStart, 'start')} />}
       <span className="cal-chip__title">{event.summary || t('cvNoTitle')}</span>
+      <DeclinedWord event={event} />
       <Glyphs event={event} />
     </button>
   )

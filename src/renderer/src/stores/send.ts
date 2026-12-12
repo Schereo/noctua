@@ -245,7 +245,7 @@ export function useOutboxEchoLifecycle(): void {
   const queryClient = useQueryClient()
   useEffect(
     () =>
-      onPush('outbox:changed', ({ outboxId, state }) => {
+      onPush('outbox:changed', ({ outboxId, state, invitation }) => {
         const st = useSendState.getState()
         if (state === 'canceled') {
           st.dropEcho(outboxId)
@@ -281,7 +281,11 @@ export function useOutboxEchoLifecycle(): void {
             // resend anything — the user checks the Sent folder.
             unstageArchive(outboxId)
             dropSendToast(outboxId)
-            toast.error(t('toastSendUnknown'))
+            toast.error(t(invitation ? 'toastInviteUnknown' : 'toastSendUnknown'))
+          } else if (state === 'error' && invitation) {
+            // No draft behind an invitation mail: the event shows who was not reached
+            dropSendToast(outboxId)
+            toast.error(t('toastInviteFailed'))
           } else if (state === 'error') {
             // Mail did not go out → show the thread again; the saved
             // draft is kept and loads back on open. For replies, the

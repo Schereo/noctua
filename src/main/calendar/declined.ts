@@ -30,6 +30,9 @@ export interface DeclinedRow {
   calendar_id: number | null
   ends_utc: number | null
   declined_at: number
+  pending_restore: string | null
+  pending_until: number | null
+  restore_error: string | null
 }
 
 export interface DeclinedInput {
@@ -106,7 +109,25 @@ export function getDeclined(db: Database.Database, id: number): DeclinedRow | un
   return db.prepare('SELECT * FROM cal_declined WHERE id = ?').get(id) as DeclinedRow | undefined
 }
 
+/** The held Restore of a row: the answer chosen and the calendar, if one was named. */
+export function heldRestore(
+  row: Pick<DeclinedRow, 'pending_restore'>
+): { partstat: 'ACCEPTED' | 'TENTATIVE' | null; calendarId?: number } | null {
+  if (!row.pending_restore) return null
+  try {
+    const value = JSON.parse(row.pending_restore) as { partstat?: unknown; calendarId?: unknown }
+    return {
+      partstat:
+        value.partstat === 'ACCEPTED' || value.partstat === 'TENTATIVE' ? value.partstat : null,
+      ...(typeof value.calendarId === 'number' ? { calendarId: value.calendarId } : {})
+    }
+  } catch {
+    return null
+  }
+}
+
 function toView(row: DeclinedRow): DeclinedEvent {
+  const held = heldRestore(row)
   return {
     id: row.id,
     uid: row.uid,
@@ -120,14 +141,21 @@ function toView(row: DeclinedRow): DeclinedEvent {
     endDay: row.end_day,
     repeats: row.repeats === 1,
     declinedAt: row.declined_at,
-    removedAt: row.ends_utc === null ? null : row.ends_utc + DECLINED_KEEP_MS
+    removedAt: row.ends_utc === null ? null : row.ends_utc + DECLINED_KEEP_MS,
+    pending:
+      held && row.pending_until !== null
+        ? { partstat: held.partstat, sendsAt: row.pending_until }
+        : null,
+    restoreError: row.restore_error
   }
 }
 
 /** Removes what ended more than 30 days ago; returns how many rows went. */
 export function purgeDeclined(db: Database.Database, now = Date.now()): number {
   return db
-    .prepare('DELETE FROM cal_declined WHERE ends_utc IS NOT NULL AND ends_utc < ?')
+    .prepare(
+      'DELETE FROM cal_declined WHERE ends_utc IS NOT NULL AND ends_utc < ? AND pending_until IS NULL'
+    )
     .run(now - DECLINED_KEEP_MS).changes
 }
 

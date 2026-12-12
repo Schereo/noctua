@@ -26,13 +26,15 @@ export interface DeliveryRow {
   code: string | null
   detail: string | null
   updated_at: number
+  /** The last mail to this guest was a reminder, sent then */
+  reminded_at: number | null
 }
 
 const MAX_DETAIL = 300
 
 function upsert(
   db: Database.Database,
-  row: Omit<DeliveryRow, 'updated_at'> & { outboxId: number | null },
+  row: Omit<DeliveryRow, 'updated_at' | 'reminded_at'> & { outboxId: number | null },
   now: number
 ): void {
   db.prepare(
@@ -41,7 +43,7 @@ function upsert(
      ON CONFLICT(uid, recipient) DO UPDATE SET
        method = excluded.method, channel = excluded.channel, state = excluded.state,
        code = excluded.code, detail = excluded.detail, outbox_id = excluded.outbox_id,
-       updated_at = excluded.updated_at`
+       updated_at = excluded.updated_at, reminded_at = NULL`
   ).run(
     row.uid,
     row.recipient.toLowerCase(),
@@ -151,7 +153,10 @@ export function recordScheduleStatus(db: Database.Database, ics: string, now = D
   if (!/SCHEDULE-STATUS/i.test(ics)) return
   try {
     const root = parseCalendar(ics)
-    const found = new Map<string, Omit<DeliveryRow, 'updated_at'> & { outboxId: null }>()
+    const found = new Map<
+      string,
+      Omit<DeliveryRow, 'updated_at' | 'reminded_at'> & { outboxId: null }
+    >()
     for (const ev of root.getAllSubcomponents('vevent')) {
       const uid = ev.getFirstPropertyValue('uid')
       if (typeof uid !== 'string') continue
@@ -197,7 +202,7 @@ export function recordScheduleStatus(db: Database.Database, ics: string, now = D
 export function listDelivery(db: Database.Database, uid: string): DeliveryRow[] {
   return db
     .prepare(
-      `SELECT uid, recipient, method, channel, state, code, detail, updated_at
+      `SELECT uid, recipient, method, channel, state, code, detail, updated_at, reminded_at
          FROM cal_itip_delivery WHERE uid = ? ORDER BY recipient`
     )
     .all(uid) as DeliveryRow[]

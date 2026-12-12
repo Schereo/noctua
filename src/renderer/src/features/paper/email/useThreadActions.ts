@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { MessageDetail, ThreadListItem } from '@shared/types'
-import { invoke } from '@renderer/lib/ipc'
+import { cleanIpcError, invoke } from '@renderer/lib/ipc'
 import { removeDraft } from '@renderer/features/paper/draft-autosave'
 import { ARCHIVE_UNDO_WINDOW_MS, usePaper } from '@renderer/stores/paper'
 import { useComposer } from '@renderer/stores/composer'
@@ -10,6 +10,7 @@ import { useT } from '@renderer/lib/i18n'
 import { useUiStore } from '@renderer/stores/ui'
 import { forwardBody, forwardSubject } from '@renderer/lib/forward'
 import { forwardedAttachment } from '@renderer/lib/outgoing-attachments'
+import { scheduleMeetingFromThread } from '@renderer/features/calendar/invite/schedule-meeting'
 
 export interface ThreadActions {
   decideTask: (accept: boolean) => void
@@ -18,6 +19,7 @@ export interface ThreadActions {
   toggleRead: () => void
   toggleFlag: () => void
   forward: () => void
+  scheduleMeeting: () => void
   notSpam: () => void
   removeThread: (action: 'delete' | 'spam') => void
 }
@@ -190,6 +192,17 @@ export function useThreadActions({
     usePaper.getState().setView('compose')
   }, [messages, lang])
 
+  const scheduleMeeting = useCallback((): void => {
+    if (!threadKey) return
+    scheduleMeetingFromThread(threadKey).catch((err: unknown) =>
+      toast.error(
+        t('otScheduleFailed', {
+          err: cleanIpcError(err instanceof Error ? err.message : String(err))
+        })
+      )
+    )
+  }, [threadKey, t])
+
   const notSpam = useCallback((): void => {
     if (!threadKey || !messages) return
     void invoke('messages:action', {
@@ -265,6 +278,7 @@ export function useThreadActions({
       else if (action === 'toggleRead') toggleRead()
       else if (action === 'toggleFlag') toggleFlag()
       else if (action === 'forward') forward()
+      else if (action === 'scheduleMeeting') scheduleMeeting()
       else if (action === 'spam') removeThread('spam')
       else if (action === 'notSpam') {
         if (usePaper.getState().mbox === 'spam') notSpam()
@@ -292,6 +306,7 @@ export function useThreadActions({
       toggleRead,
       toggleFlag,
       forward,
+      scheduleMeeting,
       removeThread,
       notSpam,
       manualReply,
@@ -340,6 +355,7 @@ export function useThreadActions({
     toggleRead,
     toggleFlag,
     forward,
+    scheduleMeeting,
     notSpam,
     removeThread
   }

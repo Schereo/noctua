@@ -114,7 +114,8 @@ export interface StripBlock {
   /** Position and width in percent of the track */
   left: number
   width: number
-  kind: 'own' | 'clash' | 'this'
+  /** 'was': the time the event has now, beside a proposed time */
+  kind: 'own' | 'clash' | 'this' | 'was'
   startUtc: number
   endUtc: number
 }
@@ -150,7 +151,9 @@ export function stripModel(
   inv: Pick<InvitationView, 'day' | 'startUtc' | 'endUtc' | 'summary'>,
   thisLabel: string,
   lang: CardLang,
-  timeZone?: string
+  timeZone?: string,
+  /** A proposal: the event's time as it stands, drawn as an outline */
+  was?: { startUtc: number; endUtc: number } | null
 ): StripModel | null {
   const day = inv.day
   if (!day || inv.startUtc === null || day.endUtc <= day.startUtc) return null
@@ -170,6 +173,14 @@ export function stripModel(
     startUtc: e.startUtc,
     endUtc: e.endUtc
   }))
+  if (was && was.endUtc > day.startUtc && was.startUtc < day.endUtc)
+    blocks.push({
+      label: clockTime(lang, timeZone).format(was.startUtc),
+      ...place(was.startUtc, was.endUtc),
+      kind: 'was',
+      startUtc: was.startUtc,
+      endUtc: was.endUtc
+    })
   const end = Math.max(inv.endUtc ?? inv.startUtc, inv.startUtc)
   blocks.push({
     label: inv.summary ?? thisLabel,
@@ -208,6 +219,7 @@ export function stripLabel(
     .map((b) => {
       const time = timeRange(b.startUtc, b.endUtc, lang, timeZone)
       if (b.kind === 'this') return `${t('icDayThis')} ${time}`
+      if (b.kind === 'was') return `${t('otTimeNow')} ${time}`
       return b.kind === 'clash' ? `${b.label} ${time} ${t('icDayClashWord')}` : `${b.label} ${time}`
     })
   return `${heading}: ${parts.join(', ')}`
@@ -234,11 +246,52 @@ export interface AnswerOptions {
   commentOpen: boolean
   comment: string
   calendarId: number | null
+  /** Answer this one meeting of the series only (its RECURRENCE-ID) */
+  occurrence: string | null
+  /** "Answer as": another of the user's addresses than the one the card shows */
+  answerAs: string | null
 }
 
 export const NO_OPTIONS: AnswerOptions = {
   silent: false,
   commentOpen: false,
   comment: '',
-  calendarId: null
+  calendarId: null,
+  occurrence: null,
+  answerAs: null
+}
+
+/** The day of one meeting of a series, from its RECURRENCE-ID ("Tue 13 Oct"). */
+export function meetingDay(recurrenceId: string, lang: string): string {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(recurrenceId)
+  const at = Date.parse(day ? `${recurrenceId}T00:00:00` : recurrenceId)
+  if (!Number.isFinite(at)) return recurrenceId
+  return new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short'
+  }).format(at)
+}
+
+/**
+ * The note about the answering address: shown when the user is not among the
+ * guests (a list, an alias) or chose another address under More.
+ */
+export function answerAsText(
+  inv: Pick<InvitationView, 'answerAs' | 'serverHandlesReply'>,
+  options: Pick<AnswerOptions, 'answerAs'>,
+  t: Translate
+): string | null {
+  const as = inv.answerAs
+  if (!as || inv.serverHandlesReply) return null
+  const address = options.answerAs ?? as.address
+  if (!address) return null
+  const chosen = options.answerAs !== null && options.answerAs !== as.address
+  if (as.invited && !chosen) return null
+  const lead = chosen
+    ? t('icAsChosen', { address })
+    : as.through
+      ? t('icAsThrough', { through: as.through, address })
+      : t('icAsNotGuest', { address })
+  return as.choices.length > 1 ? `${lead} ${t('icAsChange')}` : lead
 }

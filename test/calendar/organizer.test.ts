@@ -633,3 +633,74 @@ describe('guests whose first invitation is still waiting', () => {
     ).toEqual([])
   })
 })
+
+describe('an update that is still waiting when the event is edited again', () => {
+  const later = { ...input().time, start: '2099-03-23T12:00:00', end: '2099-03-23T13:00:00' }
+  const synced = (): number => {
+    const { objectId } = createEvent(input())
+    clearOps()
+    flushItipQueue(db, calAccount)
+    sent.length = 0
+    return objectId
+  }
+
+  it('goes out with the event as it is now after a quiet edit, and names both changes', () => {
+    const id = synced()
+    updateEvent(id, 'all', null, { time: later })
+    updateEvent(id, 'all', null, { summary: 'Planung Q2' }, db, undefined, {
+      notifyAttendees: false
+    })
+    clearOps()
+    flushItipQueue(db, calAccount)
+    expect(sent).toHaveLength(1)
+    const mail = sent[0].mail
+    expect(mail.to.sort()).toEqual(['bob@partner.example.net', 'carla@partner.example.net'])
+    expect(ev(mail.ics).getFirstPropertyValue('summary')).toBe('Planung Q2')
+    expect(mail.subject).toContain('Planung Q2')
+    expect(mail.text).toContain('12:00 – 13:00')
+    expect(mail.text).toContain('09:00 – 10:00')
+    expect(mail.text).toContain('Vorher: Planung')
+    expect(validateItip(mail.ics, { method: 'REQUEST', from: 'me@mail.example.com' })).toEqual([])
+  })
+
+  it('still asks for a new answer when a later edit only changes the title', () => {
+    const id = synced()
+    updateEvent(id, 'all', null, { time: later })
+    const first = db.prepare('SELECT subject, body FROM cal_itip_queue').get() as {
+      subject: string
+      body: string
+    }
+    updateEvent(id, 'all', null, { summary: 'Planung Q2' }, db, undefined, {
+      notifyAttendees: true
+    })
+    const rows = db.prepare('SELECT subject, body, needs_answer FROM cal_itip_queue').all() as {
+      subject: string
+      body: string
+      needs_answer: number
+    }[]
+    expect(rows).toHaveLength(1)
+    expect(rows[0].needs_answer).toBe(1)
+    expect(rows[0].subject).toBe(first.subject.replace('Planung', 'Planung Q2'))
+  })
+
+  it('names what changed since the guests last heard, not since the unsent edit', () => {
+    const id = synced()
+    updateEvent(id, 'all', null, { location: 'Raum 2' }, db, undefined, { notifyAttendees: true })
+    updateEvent(id, 'all', null, { location: 'Raum 3' }, db, undefined, { notifyAttendees: true })
+    clearOps()
+    flushItipQueue(db, calAccount)
+    expect(sent).toHaveLength(1)
+    expect(sent[0].mail.text).toContain('Raum 3')
+    expect(sent[0].mail.text).toContain('Vorher: Büro')
+    expect(sent[0].mail.text).not.toContain('Raum 2')
+  })
+
+  it('a quiet edit with nothing waiting still sends nothing', () => {
+    const id = synced()
+    updateEvent(id, 'all', null, { summary: 'Planung Q2' }, db, undefined, {
+      notifyAttendees: false
+    })
+    clearOps()
+    expect(flushItipQueue(db, calAccount)).toBe(0)
+  })
+})

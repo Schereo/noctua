@@ -1,4 +1,5 @@
 import type { IpcHandlers } from '@shared/ipc-contract'
+import { meetingFromThread } from '../../calendar/meeting-from-thread'
 import type { calendarInvokeContract } from '@shared/ipc/calendar'
 import {
   addAccount as addCalendarAccount,
@@ -16,19 +17,22 @@ import {
   markEventSuggestionEditing
 } from '../../calendar/event-suggestions'
 import { deleteDeclined, emptyDeclined, listDeclined } from '../../calendar/declined'
+import { declinedInstances } from '../../calendar/declined-grid'
+import { joinLinks } from '../../calendar/join-link'
 import { queryFreeBusy, selfBusy } from '../../calendar/freebusy'
 import {
   answerInvitation,
   commitAnswer,
-  restoreDeclined,
-  undoAnswer
+  commitRestore,
+  holdRestore,
+  undoAnswer,
+  undoRestore
 } from '../../calendar/invite-answers'
-import {
-  getInvitationsForMessage,
-  removeCancelledEvent,
-  respondToInvitation,
-  schedulingInfo
-} from '../../calendar/invitations'
+import { getInvitationsForMessage, respondToInvitation } from '../../calendar/invitations'
+import { removeCancelledEvent } from '../../calendar/invite-cancel'
+import { proposeTime } from '../../calendar/invite-proposal-actions'
+import { remindGuests, resendInvitation, sendAsInformation } from '../../calendar/organizer-tools'
+import { schedulingInfo } from '../../calendar/scheduling-info'
 import {
   createEvent as createCalendarEvent,
   deleteEvent as deleteCalendarEvent,
@@ -160,9 +164,37 @@ export const calendarHandlers: CalendarHandlers = {
     return { ok: true }
   },
 
+  'calendar:invitations:propose': (input) => {
+    proposeTime(getDb(), input)
+    return { ok: true }
+  },
+
+  'calendar:meetingFromThread': ({ threadKey }) => meetingFromThread(getDb(), threadKey),
+
+  'calendar:guests:remind': (input) => remindGuests(getDb(), input),
+
+  'calendar:guests:resend': (input) => {
+    resendInvitation(getDb(), input)
+    return { ok: true }
+  },
+
+  'calendar:events:publish': (input) => sendAsInformation(getDb(), input),
+
   'calendar:declined:list': () => ({ events: listDeclined(getDb()) }),
 
-  'calendar:declined:restore': (input) => restoreDeclined(getDb(), input),
+  'calendar:declined:instances': (input) => ({ events: declinedInstances(getDb(), input) }),
+
+  'calendar:declined:restore': (input) => holdRestore(getDb(), input),
+
+  'calendar:declined:undo': ({ id }) => {
+    undoRestore(getDb(), id)
+    return { ok: true }
+  },
+
+  'calendar:declined:restoreNow': ({ id }) => {
+    commitRestore(getDb(), id)
+    return { ok: true }
+  },
 
   'calendar:declined:delete': ({ id }) => {
     deleteDeclined(getDb(), id)
@@ -173,6 +205,8 @@ export const calendarHandlers: CalendarHandlers = {
     emptyDeclined(getDb())
     return { ok: true }
   },
+
+  'calendar:joinLinks': ({ events }) => ({ links: joinLinks(getDb(), events) }),
 
   'calendar:freebusy': async (input) => ({ results: await queryFreeBusy(input) }),
 

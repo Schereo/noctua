@@ -413,7 +413,8 @@ export function getEvent(
 
 // --- Writing events -----------------------------------------------------------------------------------
 
-function writableCalendar(db: Database.Database, id: number): CalendarRow {
+/** The calendar, when events can be written to it; throws what the user needs to read. */
+export function writableCalendar(db: Database.Database, id: number): CalendarRow {
   const cal = requireCalendar(db, id)
   if (cal.read_only)
     throw new UserError('Dieser Kalender ist schreibgeschützt', 'This calendar is read-only')
@@ -549,6 +550,31 @@ export function deleteEventInTx(
     }
     enqueueUpdate(db, obj, cal, result.ics)
   }
+  return cal
+}
+
+/**
+ * A guest declines one meeting of a series: it leaves the stored series (EXDATE)
+ * without a new revision, so the organizer's invitation stays current and other
+ * meetings can still be answered. For a scheduling server this is the decline
+ * (RFC 6638 §3.2.2.2). A stored event that is only that meeting is removed.
+ * Runs inside the caller's transaction.
+ */
+export function excludeOccurrenceInTx(
+  objectId: number,
+  recurrenceId: string,
+  db: Database.Database,
+  ctx?: EditContext
+): CalendarRow {
+  const obj = getObject(db, objectId)
+  if (!obj || obj.pending_op === 'delete')
+    throw new UserError('Termin nicht gefunden', 'Event not found')
+  const cal = writableCalendar(db, obj.calendar_id)
+  const result = deleteFromIcs(obj.ics, { scope: 'this', recurrenceId, asGuest: true }, ctx)
+  // The stored event is that meeting alone: it goes as a whole
+  if (result.kind === 'delete')
+    return deleteEventInTx(objectId, 'all', null, db, ctx, { notifyAttendees: false })
+  enqueueUpdate(db, obj, cal, result.ics)
   return cal
 }
 

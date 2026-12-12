@@ -198,7 +198,7 @@ export function findMyAttendee(
 
 // --- Small ICS building blocks -----------------------------------------------------------
 
-function newCalendar(method: string | null): ICAL.Component {
+export function newCalendar(method: string | null): ICAL.Component {
   const root = new ICAL.Component(['vcalendar', [], []])
   root.addPropertyWithValue('version', '2.0')
   root.addPropertyWithValue('prodid', PRODID)
@@ -206,12 +206,12 @@ function newCalendar(method: string | null): ICAL.Component {
   return root
 }
 
-function mailto(email: string): string {
+export function mailto(email: string): string {
   return `mailto:${email}`
 }
 
 /** Time value of a source component as a UTC/date property (no VTIMEZONE needed). */
-function portableTimeProp(
+export function portableTimeProp(
   name: string,
   src: ICAL.Property | null,
   vtz: ReturnType<typeof vtimezonesOf>
@@ -243,6 +243,10 @@ export interface ReplyOptions {
   partstat: Partstat
   comment?: string | null
   now: number
+  /** Answer for this one meeting: the source's exception with this RECURRENCE-ID is used */
+  recurrenceId?: string | null
+  /** The address the mail goes out from, when it is not the ATTENDEE's (SENT-BY) */
+  sentBy?: string | null
 }
 
 /**
@@ -254,7 +258,7 @@ export interface ReplyOptions {
 export function buildReplyIcs(sourceIcs: string, opts: ReplyOptions): string {
   const src = parseCalendar(sourceIcs)
   const vtz = vtimezonesOf(src)
-  const comp = pickComponent(src)
+  const comp = pickComponent(src, opts.recurrenceId ?? null)
   if (!comp) throw new UserError('Kein VEVENT in der Einladung', 'The invitation contains no event')
   const root = newCalendar('REPLY')
   const ev = new ICAL.Component('vevent')
@@ -274,6 +278,8 @@ export function buildReplyIcs(sourceIcs: string, opts: ReplyOptions): string {
   att.setValue(mailto(opts.attendeeEmail))
   if (opts.attendeeName) att.setParameter('cn', opts.attendeeName)
   att.setParameter('partstat', opts.partstat)
+  if (opts.sentBy && opts.sentBy.toLowerCase() !== opts.attendeeEmail.toLowerCase())
+    att.setParameter('sent-by', mailto(opts.sentBy))
   ev.addProperty(att)
   const summary = comp.getFirstPropertyValue('summary')
   if (typeof summary === 'string' && summary) ev.addPropertyWithValue('summary', summary)
@@ -461,7 +467,18 @@ export function setAttendeePartstat(
     addresses.has(a.email.toLowerCase()) ? { ...a, partstat, rsvp: false } : a
   )
   const result = updateIcs(ics, { scope: 'this', recurrenceId, patch: { attendees } }, ctx)
-  return { ics: result.ics, matched: true, changed: true }
+  // A guest's answer is not a new revision: the new exception carries the organizer's
+  // SEQUENCE, so the reply built from it counts with the organizer (RFC 5546 §2.1.4)
+  const out = parseCalendar(result.ics)
+  const outZones = vtimezonesOf(out)
+  const created = out
+    .getAllSubcomponents('vevent')
+    .find((c) => c.hasProperty('recurrence-id') && ridKey(c, outZones) === recurrenceId)
+  if (created) {
+    const seq = Number(master.getFirstPropertyValue('sequence') ?? 0)
+    created.updatePropertyWithValue('sequence', Number.isFinite(seq) ? seq : 0)
+  }
+  return { ics: serializeCalendar(out), matched: true, changed: true }
 }
 
 // --- Organizer: REQUEST / CANCEL ------------------------------------------------------------------------------
@@ -469,7 +486,7 @@ export function setAttendeePartstat(
 /** Parameters that are instructions to the organizer's own server (RFC 6638 §7), not for guests. */
 const SERVER_ONLY_PARAMS = ['schedule-agent', 'schedule-status', 'schedule-force-send']
 
-function stripForSending(ev: ICAL.Component, comment?: string | null): void {
+export function stripForSending(ev: ICAL.Component, comment?: string | null): void {
   for (const alarm of ev.getAllSubcomponents('valarm')) ev.removeSubcomponent(alarm)
   for (const name of ['attendee', 'organizer']) {
     for (const p of ev.getAllProperties(name)) {
@@ -482,7 +499,7 @@ function stripForSending(ev: ICAL.Component, comment?: string | null): void {
   if (text) ev.addPropertyWithValue('comment', text.slice(0, MAX_DESCRIPTION))
 }
 
-function sendRoot(storedIcs: ParsedIcs, method: string): ICAL.Component {
+export function sendRoot(storedIcs: ParsedIcs, method: string): ICAL.Component {
   const root =
     typeof storedIcs === 'string'
       ? parseCalendar(storedIcs)

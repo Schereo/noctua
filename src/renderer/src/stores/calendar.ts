@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { dayKey, parseDayKey, shiftAnchor, type CalView } from '@renderer/features/calendar/dates'
 import type { EventForm } from '@renderer/features/calendar/event-form'
+import type { CalendarAttendee } from '@shared/calendar-types'
 import { usePaper } from './paper'
 
 // UI state of the calendar view: view, anchor day, selection and editor. The anchor day
@@ -14,6 +15,8 @@ export type EditorTarget =
       rev: number
       /** Runs only after a successful save (not on cancel/close) */
       onSaved?: () => void
+      /** Guests filled in from a mail thread ("Schedule a meeting") */
+      fromThread?: CalendarAttendee[]
     }
 
 /** Quick-create popover: time window plus the slot's screen position. */
@@ -55,7 +58,10 @@ interface CalendarState {
   shift: (dir: number) => void
   select: (key: string | null) => void
   openExisting: (objectId: number, recurrenceId: string | null) => void
-  openNew: (form: EventForm, opts?: { onSaved?: () => void }) => void
+  openNew: (
+    form: EventForm,
+    opts?: { onSaved?: () => void; fromThread?: CalendarAttendee[] }
+  ) => void
   /** Cancel/close: the new editor's onSaved lapses */
   closeEditor: () => void
   /** The editor saved successfully: close and fire the new editor's onSaved */
@@ -97,7 +103,17 @@ export const useCalendar = create<CalendarState>((set, get) => ({
       quick: null
     }),
   openNew: (form, opts) =>
-    set({ editor: { kind: 'new', form, rev: Date.now(), onSaved: opts?.onSaved }, quick: null }),
+    set({
+      editor: {
+        kind: 'new',
+        form,
+        rev: Date.now(),
+        onSaved: opts?.onSaved,
+        fromThread: opts?.fromThread
+      },
+      quick: null,
+      declinedOpen: false
+    }),
   closeEditor: () => set({ editor: null }),
   finishEditor: () => {
     const editor = get().editor

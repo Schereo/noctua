@@ -7,11 +7,11 @@ import {
   chooseRsvpPath,
   findObjectByUid,
   getInvitationsForMessage,
-  removeCancelledEvent,
   respondToInvitation,
   storeInvitations,
   type InvitationRow
 } from '@main/calendar/invitations'
+import { removeCancelledEvent } from '@main/calendar/invite-cancel'
 import { setCalendarChangedHandler, createEvent } from '@main/calendar/service'
 import { setItipMailer, type ItipMail } from '@main/calendar/mailer'
 import { listPendingOps } from '@main/calendar/repo'

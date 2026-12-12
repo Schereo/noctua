@@ -6,6 +6,7 @@ import { CALENDAR_STRINGS } from './domains/calendar'
 import { INVITATION_STRINGS } from './domains/invitations'
 import { MAIL_STRINGS } from './domains/mail'
 import { ONBOARDING_STRINGS } from './domains/onboarding'
+import { ORGANIZER_TOOL_STRINGS } from './domains/organizer-tools'
 import { OWL_STRINGS } from './domains/owl'
 import { SECURITY_STRINGS } from './domains/security'
 import { SETTINGS_STRINGS } from './domains/settings'
@@ -17,6 +18,7 @@ const table = {
   ...MAIL_STRINGS,
   ...CALENDAR_STRINGS,
   ...INVITATION_STRINGS,
+  ...ORGANIZER_TOOL_STRINGS,
   ...OWL_STRINGS,
   ...ONBOARDING_STRINGS,
   ...SETTINGS_STRINGS,

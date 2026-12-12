@@ -5,16 +5,19 @@ import { invoke } from '@renderer/lib/ipc'
 import { useI18n, useT } from '@renderer/lib/i18n'
 import { invalidateCalendarData, useCalendars } from '@renderer/queries/calendar'
 import { useCalendar } from '@renderer/stores/calendar'
+import { usePaper } from '@renderer/stores/paper'
 import { toast } from '@renderer/stores/toast'
-import { Icon } from '@renderer/features/calendar/invite/Icons'
 import { formatInvitationWhen, recurrenceSummary } from '@renderer/features/paper/invitation-format'
 import { AnswerBar } from './AnswerBar'
+import { WeekStrip } from './WeekStrip'
 import {
   cardKind,
   changeWords,
   givenAnswer,
   headerLine,
   KIND_KEYS,
+  answerAsText,
+  meetingDay,
   NO_OPTIONS,
   organizerName,
   type Answer,
@@ -22,7 +25,12 @@ import {
   type Translate
 } from './card-text'
 import { DayStrip } from './DayStrip'
-import { CardNote, DetailRows } from './DetailRows'
+import { KeptCard } from './KeptCard'
+import { ProposalCard } from './ProposalCard'
+import { ProposeForm } from './ProposeForm'
+import { proposedWhen } from '@renderer/features/calendar/invite/tracking-text'
+import { CardNote, DetailRows, StateLine } from './DetailRows'
+import { useSecondsLeft } from './useSecondsLeft'
 
 /**
  * Invitation card (iMIP) above the mail text. Content comes from the mail and
@@ -54,16 +62,6 @@ const REPLY_KEYS = {
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : ''
-}
-
-function useSecondsLeft(until: number | null): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (until === null) return
-    const id = window.setInterval(() => setNow(Date.now()), 250)
-    return () => window.clearInterval(id)
-  }, [until])
-  return until === null ? 0 : Math.max(0, Math.ceil((until - now) / 1000))
 }
 
 function openEvent(inv: InvitationView): void {
@@ -103,24 +101,6 @@ function tellLine(
   return parts.join(' ')
 }
 
-function StateLine({
-  icon,
-  children,
-  actions
-}: {
-  icon: 'check' | 'clock' | 'info'
-  children: React.ReactNode
-  actions?: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <div className="inv-state">
-      <Icon name={icon} />
-      <span className="inv-state-text">{children}</span>
-      {actions}
-    </div>
-  )
-}
-
 function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
   const t = useT()
   const lang = useI18n((s) => s.lang)
@@ -129,6 +109,8 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
   const [busy, setBusy] = useState(false)
   const [options, setOptions] = useState<AnswerOptions>(NO_OPTIONS)
   const [changing, setChanging] = useState(false)
+  // "Propose a new time": the form takes the place of the answer row
+  const [proposing, setProposing] = useState(false)
   // Where the focus goes after the card changes shape: Undo after an answer,
   // the answer buttons after Undo or Change answer
   const [focus, setFocus] = useState<'undo' | 'bar' | null>(null)
@@ -140,12 +122,13 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
   const pending = inv.pending
   const secondsLeft = useSecondsLeft(pending?.sendsAt ?? null)
   const actionable = inv.method === 'REQUEST' && !inv.outdated
-  const showBar = actionable && !pending && (!given || changing)
+  const showBar = actionable && !pending && !proposing && (!given || changing)
 
   const calendars = useCalendars(actionable)
   const eventCalendars = (calendars.data ?? []).filter((c) => c.components.includes('VEVENT'))
   const chosenCalendar = options.calendarId ?? inv.suggestedCalendarId
   const calendarName = eventCalendars.find((c) => c.id === chosenCalendar)?.displayName ?? null
+  const answerAsNote = answerAsText(inv, options, t)
   const noCalendar =
     actionable &&
     !inv.localEvent &&
@@ -210,9 +193,12 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
         partstat,
         ...(comment ? { comment } : {}),
         ...(chosenCalendar !== null && !inv.localEvent ? { calendarId: chosenCalendar } : {}),
-        ...(silent ? { silent: true } : {})
+        ...(silent ? { silent: true } : {}),
+        ...(options.occurrence ? { occurrence: options.occurrence } : {}),
+        ...(options.answerAs ? { answerAs: options.answerAs } : {})
       })
       setChanging(false)
+      setOptions((o) => ({ ...o, occurrence: null }))
       setFocus('undo')
       const title = inv.summary ?? t('icUntitled')
       toastId.current = toast.countdown({
@@ -287,7 +273,10 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
 
       <DetailRows inv={inv} when={when} repeats={repeats} />
 
-      {actionable && !pending && (showBar || inv.needsNewAnswer) && <DayStrip inv={inv} />}
+      {actionable &&
+        !pending &&
+        (showBar || inv.needsNewAnswer) &&
+        (inv.week ? <WeekStrip inv={inv} /> : <DayStrip inv={inv} />)}
 
       {!inv.timeZoneKnown && <CardNote warn>{t('icZoneUnknown')}</CardNote>}
       {inv.senderMismatch && <CardNote warn>{t('icMismatch', { organizer })}</CardNote>}
@@ -300,7 +289,19 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
         </CardNote>
       )}
       {inv.outdated && inv.method === 'REQUEST' && (
-        <CardNote>
+        <CardNote
+          action={
+            inv.newer ? (
+              <button
+                type="button"
+                className="inv-link"
+                onClick={() => usePaper.getState().setSelThreadKey(inv.newer!.threadKey)}
+              >
+                {t('icGoToNewer')}
+              </button>
+            ) : undefined
+          }
+        >
           {inv.newer?.receivedAt
             ? t('icOutdated', {
                 date: new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', {
@@ -308,6 +309,14 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
                 }).format(inv.newer.receivedAt)
               })
             : t('icOutdatedPlain')}
+        </CardNote>
+      )}
+      {inv.occurrenceAnswers.length > 0 && !pending && (
+        <CardNote>
+          {t('icOtherAnswers')}{' '}
+          {inv.occurrenceAnswers
+            .map((o) => `${meetingDay(o.recurrenceId, lang)}: ${t(HELD_KEYS[o.partstat])}`)
+            .join(' · ')}
         </CardNote>
       )}
       {inv.answerError && !pending && (
@@ -331,7 +340,36 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
         </CardNote>
       )}
       {noCalendar && <CardNote warn>{t('icNoCalendar')}</CardNote>}
-      {inv.method === 'COUNTER' && <CardNote>{t('icProposalNote')}</CardNote>}
+      {inv.myProposal && !proposing && !pending && (
+        <StateLine icon="clock">
+          <b>
+            {t('otProposedLabel', {
+              time: proposedWhen(inv.myProposal.startUtc, inv.myProposal.endUtc, lang)
+            })}
+          </b>
+          {' · '}
+          {t('otProposalSent', {
+            name: organizer,
+            date: new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', {
+              dateStyle: 'medium',
+              timeStyle: 'short'
+            }).format(inv.myProposal.at)
+          })}
+        </StateLine>
+      )}
+
+      {proposing && (
+        <ProposeForm
+          inv={inv}
+          organizer={organizer}
+          answerAs={options.answerAs}
+          calendarId={chosenCalendar !== null && !inv.localEvent ? chosenCalendar : null}
+          onDone={() => {
+            setProposing(false)
+            refresh()
+          }}
+        />
+      )}
 
       {pending && (
         <StateLine
@@ -354,6 +392,8 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
           }
         >
           <b>{t(HELD_KEYS[pending.partstat])}</b>
+          {pending.occurrence &&
+            ` · ${t('icOnlyDate', { date: meetingDay(pending.occurrence, lang) })}`}
           {' · '}
           {t(options.silent || inv.serverHandlesReply ? 'icHeldApplies' : 'icHeldGoes', {
             s: secondsLeft
@@ -371,9 +411,26 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
             onOptions={setOptions}
             onAnswer={answer}
             onOpenEvent={inv.localEvent ? () => openEvent(inv) : null}
+            onPropose={inv.canPropose ? () => setProposing(true) : null}
             busy={busy}
             focusFirst={focus === 'bar'}
           />
+          {options.occurrence && (
+            <CardNote
+              action={
+                <button
+                  type="button"
+                  className="inv-link"
+                  onClick={() => setOptions({ ...options, occurrence: null })}
+                >
+                  {t('icWholeSeries')}
+                </button>
+              }
+            >
+              {t('icOnlyNote', { date: meetingDay(options.occurrence, lang) })}
+            </CardNote>
+          )}
+          {answerAsNote && <CardNote>{answerAsNote}</CardNote>}
           <div className="inv-tell">
             {tellLine(inv, organizer, calendarName, options, t)}
             {changing && (
@@ -388,7 +445,7 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
         </>
       )}
 
-      {actionable && given && !pending && !changing && (
+      {actionable && given && !pending && !changing && !proposing && (
         <StateLine
           icon="check"
           actions={
@@ -418,6 +475,11 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
               >
                 {t('icChangeAnswer')}
               </button>
+              {inv.canPropose && (
+                <button type="button" className="inv-link" onClick={() => setProposing(true)}>
+                  {t('otPropose')}
+                </button>
+              )}
             </>
           }
         >
@@ -485,9 +547,15 @@ export function InvitationCards({ messageId }: { messageId: number }): React.JSX
   if (list.length === 0) return null
   return (
     <div className="inv-list">
-      {list.map((inv) => (
-        <Card key={inv.id} inv={inv} />
-      ))}
+      {list.map((inv) =>
+        inv.method === 'COUNTER' && inv.counter ? (
+          <ProposalCard key={inv.id} inv={inv} counter={inv.counter} />
+        ) : inv.method === 'DECLINECOUNTER' && inv.kept ? (
+          <KeptCard key={inv.id} inv={inv} kept={inv.kept} />
+        ) : (
+          <Card key={inv.id} inv={inv} />
+        )
+      )}
     </div>
   )
 }

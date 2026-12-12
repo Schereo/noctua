@@ -63,16 +63,44 @@ function RestoreMenu({
   )
 }
 
+/** Seconds until `until`; calls `onElapsed` shortly after it has passed. */
+function useSecondsLeft(until: number | null, onElapsed: () => void): number {
+  const [now, setNow] = useState(() => Date.now())
+  const elapsed = useRef(onElapsed)
+  useEffect(() => {
+    elapsed.current = onElapsed
+  })
+  useEffect(() => {
+    if (until === null) return
+    const id = window.setInterval(() => {
+      setNow(Date.now())
+      if (Date.now() > until + 400) {
+        window.clearInterval(id)
+        elapsed.current()
+      }
+    }, 250)
+    return () => window.clearInterval(id)
+  }, [until])
+  return until === null ? 0 : Math.max(0, Math.ceil((until - now) / 1000))
+}
+
 function Row({
   event,
   busy,
   onRestore,
-  onDelete
+  onUndo,
+  onRestoreNow,
+  onDelete,
+  onElapsed
 }: {
   event: DeclinedEvent
   busy: boolean
   onRestore: (answer: RestoreAnswer) => void
+  onUndo: () => void
+  onRestoreNow: () => void
   onDelete: () => void
+  /** The undo window is over: the list is read again */
+  onElapsed: () => void
 }): React.JSX.Element {
   const t = useT()
   const lang = useI18n((s) => s.lang)
@@ -80,11 +108,42 @@ function Row({
   const restoreRef = useRef<HTMLButtonElement>(null)
   const organizer = event.organizer?.name?.trim() || event.organizer?.email || t('icSomeone')
   const day = new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'medium' })
+  const pending = event.pending
+  const secondsLeft = useSecondsLeft(pending?.sendsAt ?? null, onElapsed)
+  if (pending)
+    return (
+      <tr>
+        <td className="dc-title">{event.summary ?? t('icUntitled')}</td>
+        <td colSpan={3} role="status">
+          {t(
+            pending.partstat === 'ACCEPTED'
+              ? 'dcHeldAccept'
+              : pending.partstat === 'TENTATIVE'
+                ? 'dcHeldMaybe'
+                : 'dcHeldSilent',
+            { s: secondsLeft, organizer }
+          )}
+        </td>
+        <td className="dc-actions">
+          <button type="button" className="inv-btn" autoFocus disabled={busy} onClick={onUndo}>
+            {t('icUndo')}
+          </button>
+          <button type="button" className="inv-link" disabled={busy} onClick={onRestoreNow}>
+            {t('dcRestoreNow')}
+          </button>
+        </td>
+      </tr>
+    )
   return (
     <tr>
       <td className="dc-title">
         {event.summary ?? t('icUntitled')}
         {event.repeats && <span className="dc-chip">{t('dcSeries')}</span>}
+        {event.restoreError && (
+          <span className="dc-error" role="alert">
+            {t('dcRestoreFailed', { reason: event.restoreError })}
+          </span>
+        )}
       </td>
       <td>{formatInvitationWhen(event, lang)}</td>
       <td>{organizer}</td>
@@ -150,6 +209,12 @@ export function DeclinedList(): React.JSX.Element {
     }
   }
 
+  const refresh = (): void => {
+    void queryClient.invalidateQueries({ queryKey: ['calendar', 'declined'] })
+    void queryClient.invalidateQueries({ queryKey: ['invitations'] })
+    invalidateCalendarData(queryClient)
+  }
+
   return (
     <div className="dc" data-testid="declined-list">
       <div className="dc-head">
@@ -209,11 +274,16 @@ export function DeclinedList(): React.JSX.Element {
                   event={event}
                   busy={busy}
                   onRestore={(partstat) =>
+                    void run(() => invoke('calendar:declined:restore', { id: event.id, partstat }))
+                  }
+                  onUndo={() => void run(() => invoke('calendar:declined:undo', { id: event.id }))}
+                  onRestoreNow={() =>
                     void run(
-                      () => invoke('calendar:declined:restore', { id: event.id, partstat }),
+                      () => invoke('calendar:declined:restoreNow', { id: event.id }),
                       t('dcRestored')
                     )
                   }
+                  onElapsed={refresh}
                   onDelete={() =>
                     void run(() => invoke('calendar:declined:delete', { id: event.id }))
                   }

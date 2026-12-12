@@ -1,0 +1,315 @@
+/* Organizer tools: who answered (editor Guests section), the remind and
+   "send as information" prompts, and the proposal cards. Letterpress is the
+   base, Classic overrides sit at the end. Type only through --fs-* tokens. */
+
+/* ── Tally ──────────────────────────────────────────────────────────────── */
+
+.ot-tally {
+  margin: 2px 0 6px;
+}
+
+.ot-tally-bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+
+.ot-tally-bar > span {
+  min-width: 6px;
+  background: var(--hairline);
+}
+
+.ot-tally-bar > [data-kind='ok'] {
+  background: var(--ok);
+}
+
+.ot-tally-bar > [data-kind='maybe'] {
+  background: var(--muted);
+}
+
+.ot-tally-bar > [data-kind='no'],
+.ot-tally-bar > [data-kind='failed'] {
+  background: var(--danger);
+}
+
+.ot-tally-words {
+  margin-top: 5px;
+  color: var(--muted);
+  font: 400 var(--fs-xs) var(--mono);
+}
+
+.ot-remind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 8px;
+}
+
+.ot-hint {
+  margin: 2px 0 8px;
+  color: var(--muted);
+  font: 400 var(--fs-xs) / 1.45 var(--serif);
+}
+
+/* ── Guest rows ─────────────────────────────────────────────────────────── */
+
+.ot-guest-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ot-guest-toggle:hover .iv-guest-name,
+.iv-guest[data-open] .iv-guest-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ot-quote,
+.ot-proposal {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: flex-start;
+  gap: 5px;
+  color: var(--body-text);
+  font: 400 var(--fs-xs) / 1.45 var(--serif);
+}
+
+.ot-quote .iv-icon,
+.ot-proposal .iv-icon {
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.ot-quote q {
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.ot-proposal b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ot-actions {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 2px;
+  font: 400 var(--fs-xs) var(--mono);
+}
+
+.ot-chip-proposes {
+  background: var(--highlight);
+  color: var(--ac);
+}
+
+/* ── Send as information ────────────────────────────────────────────────── */
+
+.ot-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.ot-addr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 2px 1px 7px;
+  border: 1px solid var(--hairline);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--fs-xs) var(--mono);
+}
+
+.ot-addr-chip button {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--muted);
+  font: 500 var(--fs-sm) / 1 var(--mono);
+}
+
+.ot-addr-chip button:hover {
+  color: var(--ink);
+}
+
+/* ── Classic ────────────────────────────────────────────────────────────── */
+
+[data-layout='classic'] .ot-tally-bar > span {
+  border-radius: 3px;
+}
+
+[data-layout='classic'] .ot-chip-proposes,
+[data-layout='classic'] .ot-addr-chip {
+  border-radius: 4px;
+}
+
+[data-layout='classic'] .ot-chip-proposes {
+  color: var(--classic-accent);
+}
+
+[data-layout='classic'] .ot-actions .iv-link {
+  color: var(--classic-accent);
+  text-decoration: none;
+}
+
+/* ── Day strip beside a proposal ────────────────────────────────────────── */
+
+.inv-ev-was {
+  border: 1px dashed var(--muted);
+  background: transparent;
+  color: var(--muted);
+  line-height: 18px;
+  z-index: 1;
+}
+
+.inv-day-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 2px;
+  color: var(--muted);
+  font: 400 var(--fs-xs) var(--serif);
+}
+
+.inv-day-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.inv-key {
+  display: inline-block;
+  width: 14px;
+  height: 9px;
+}
+
+.inv-key-was {
+  border: 1px dashed var(--muted);
+}
+
+.inv-key-this {
+  border: 2px solid var(--ink);
+}
+
+[data-layout='classic'] .inv-key-this {
+  border-color: var(--ac);
+  background: var(--highlight);
+}
+
+/* ── Proposal cards ─────────────────────────────────────────────────────── */
+
+.ot-kicker {
+  margin-bottom: 2px;
+  color: var(--ac);
+  font: 500 var(--fs-xs) var(--serif);
+}
+
+.ot-card-quote {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0 16px 10px;
+  color: var(--body-text);
+  font: 400 var(--fs-sm) / 1.45 var(--serif);
+}
+
+.ot-card-quote .iv-icon {
+  margin-top: 3px;
+  color: var(--muted);
+}
+
+.ot-card-quote q {
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.inv-btn-pri,
+[data-layout='classic'] .inv-btn-pri {
+  border-color: var(--inv-pri);
+  background: var(--inv-pri);
+  color: var(--inv-on-pri);
+}
+
+.inv-btn-pri:hover:not(:disabled),
+[data-layout='classic'] .inv-btn-pri:hover:not(:disabled) {
+  background: var(--inv-pri);
+  opacity: 0.9;
+}
+
+/* "Time kept" card: the answer that stands */
+.inv-answer[aria-pressed='true'],
+[data-layout='classic'] .inv-answer[aria-pressed='true'] {
+  border-color: var(--inv-pri);
+  background: var(--inv-pri);
+  color: var(--inv-on-pri);
+}
+
+.ot-propose {
+  border-top: 1px solid var(--hairline);
+  padding-top: 10px;
+}
+
+.ot-propose-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px 10px;
+}
+
+.ot-propose-when input[type='date'] {
+  flex: 1 1 calc(150px * var(--fs-scale));
+  width: auto;
+}
+
+.ot-time {
+  width: calc(64px * var(--fs-scale));
+  text-align: center;
+}
+
+.ot-answer-select {
+  width: auto;
+  max-width: calc(220px * var(--fs-scale));
+}
+
+.ot-propose .inv-day {
+  margin: 0 16px 10px;
+}
+
+[data-layout='classic'] .ot-kicker {
+  color: var(--classic-accent);
+  font-weight: 600;
+}
+
+/* ── Schedule a meeting: "filled in from the thread" note ───────────────── */
+
+.ot-filled {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 6px 0 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--hairline);
+  background: var(--card-tint);
+  color: var(--body-text);
+  font: 400 var(--fs-sm) / 1.45 var(--serif);
+}
+
+.ot-filled .iv-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+[data-layout='classic'] .ot-filled {
+  border-radius: 4px;
+}

@@ -27,6 +27,25 @@ export function CardNote({
   )
 }
 
+/** A line at the card's foot: where the answer stands, with its actions. */
+export function StateLine({
+  icon,
+  children,
+  actions
+}: {
+  icon: 'check' | 'clock' | 'info'
+  children: React.ReactNode
+  actions?: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <div className="inv-state">
+      <Icon name={icon} />
+      <span className="inv-state-text">{children}</span>
+      {actions}
+    </div>
+  )
+}
+
 /** Old value struck through, new value marked; both announced as "was" and "now". */
 function Changed({
   old,
