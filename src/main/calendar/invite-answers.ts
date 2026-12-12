@@ -197,6 +197,14 @@ export function restoreDeclined(
     )
   const mailAccountId = declined.mail_account_id
   const recurrenceId = declined.recurrence_id === '' ? null : declined.recurrence_id
+  // The original mail may have been deleted. Check the revision saved in
+  // Declined before writing anything or marking later invitations answered.
+  const obj = findObjectByUid(db, declined.uid)
+  if (isOutdated(db, { ...parsed, recurrence_id: recurrenceId }, obj))
+    throw new UserError(
+      'Diese Einladung ist nicht mehr aktuell. Öffne die neueste Nachricht zum Termin.',
+      'This invitation is out of date. Open the latest message about this event.'
+    )
   const objectId = placeInCalendar(
     db,
     { uid: declined.uid, ics: declined.ics, mailAccountId, myAddress },

@@ -1,8 +1,8 @@
 import ICAL from 'ical.js'
 import { detectConference, withoutConferenceText, type ConferenceLink } from '@shared/conference'
-import { conferenceFieldsOf, readAttendees } from './ics'
+import { conferenceFieldsOf, readAttendees, recurrenceIdToUtcMs } from './ics'
 import type { MailChanges, MailEvent, MailLang, MailWhen } from './invite-mail'
-import { extractItipFields, type ItipSummaryFields, type ParsedIcs } from './itip'
+import { extractItipFields, pickComponent, type ItipSummaryFields, type ParsedIcs } from './itip'
 
 /**
  * Reads an event into the words of the invitation mail: date and time in the
@@ -133,9 +133,11 @@ export function describeRepeat(rrule: string | null, lang: MailLang): string | n
   return text
 }
 
-function mainEvent(root: ICAL.Component): ICAL.Component | null {
-  const events = root.getAllSubcomponents('vevent')
-  return events.find((e) => !e.hasProperty('recurrence-id')) ?? events[0] ?? null
+/** The time of one occurrence of a series: its own start, the series' length. */
+function occurrenceTime(series: WhenFields, startUtc: number): WhenFields {
+  const length =
+    series.startUtc !== null && series.endUtc !== null ? series.endUtc - series.startUtc : null
+  return { ...series, startUtc, endUtc: length === null ? null : startUtc + length }
 }
 
 export interface EventForMail {
@@ -149,11 +151,15 @@ export interface EventForMail {
 }
 
 /** The event of a calendar object in the words of the mail. null if it has no usable event. */
-export function eventForMail(ics: ParsedIcs, lang: MailLang): EventForMail | null {
-  const fields = extractItipFields(ics, 'PUBLISH')
+export function eventForMail(
+  ics: ParsedIcs,
+  lang: MailLang,
+  recurrenceId: string | null = null
+): EventForMail | null {
+  const fields = extractItipFields(ics, 'PUBLISH', recurrenceId)
   if (!fields) return null
   const root = typeof ics === 'string' ? new ICAL.Component(ICAL.parse(ics)) : ics
-  const comp = mainEvent(root)
+  const comp = pickComponent(root, recurrenceId)
   if (!comp) return null
   const conference = detectConference(conferenceFieldsOf(comp))
   // Noctua repeats the address in LOCATION and DESCRIPTION; the mail shows it once, in its own row
@@ -167,13 +173,22 @@ export function eventForMail(ics: ParsedIcs, lang: MailLang): EventForMail | nul
     .slice(0, MAX_GUESTS_LISTED)
     .map((a) => `${a.name?.trim() || a.email}${a.role === 'OPT-PARTICIPANT' ? ' (optional)' : ''}`)
   if (invited.length > MAX_GUESTS_LISTED) guests.push(`+${invited.length - MAX_GUESTS_LISTED}`)
+  // One occurrence that has no exception yet: the series supplies the details,
+  // the occurrence its own time. Otherwise the series' first date would read
+  // as the time "before" in the update.
+  const standsIn = recurrenceId !== null && fields.recurrenceId !== recurrenceId
+  const when =
+    standsIn && fields.startUtc !== null
+      ? occurrenceTime(fields, recurrenceIdToUtcMs(recurrenceId))
+      : fields
   return {
     event: {
       title: fields.summary,
-      when: mailWhen(lang, fields),
+      when: mailWhen(lang, when),
       location: text.location,
       link: conference?.url ?? null,
-      repeats: describeRepeat(fields.rrule, lang)
+      // A single occurrence does not repeat, whether it has an exception or not
+      repeats: recurrenceId === null ? describeRepeat(fields.rrule, lang) : null
     },
     guests,
     notes: text.description,

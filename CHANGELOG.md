@@ -27,6 +27,13 @@ and versioning follows [SemVer](https://semver.org/).
 
 ### Fixed
 
+- Editing an event again before its invitations went out no longer drops the invitation for guests the second edit did not concern.
+- A guest whose invitation has not gone out yet gets the invitation as the event is now, with your message, instead of an "update" to something they never received. Removing such a guest, or deleting the event, sends them nothing.
+- Switching an account back to "the calendar server sends" now also takes effect for events Noctua had sent itself.
+- An update for one meeting of a series describes that meeting: every later edit reaches the guests, and the email no longer names the first date of the series as the time before.
+- An update from the organizer, or answering again, keeps the reminders you set on the event.
+- An answer "without telling the organizer" is not carried out when the calendar server would tell the organizer anyway; the card says so.
+- Restoring a declined event is refused when a newer invitation or a cancellation for it has arrived since.
 - Changing your answer to an invitation you had answered by email, in an account whose calendar server normally sends answers, now tells the organizer again. Before, only your own calendar changed.
 - Accepting one meeting of a series you had declined before brings that meeting back; it stayed hidden.
 - Moving a single meeting of a series you organize asks its guests to answer again, as the standard requires.

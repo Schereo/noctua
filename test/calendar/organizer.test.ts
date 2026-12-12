@@ -426,3 +426,210 @@ describe('who sends invitations', () => {
     expect(flushItipQueue(db, calAccount)).toBe(0)
   })
 })
+
+it('sends to all still-invited guests after two offline saves', () => {
+  const { objectId } = createEvent(input())
+  updateEvent(objectId, 'all', null, {
+    attendees: [...input().attendees, attendee('dora@partner.example.net')]
+  })
+  clearOps()
+  flushItipQueue(db, calAccount)
+  expect(sent.flatMap((s) => s.mail.to).sort()).toEqual([
+    'bob@partner.example.net',
+    'carla@partner.example.net',
+    'dora@partner.example.net'
+  ])
+})
+
+it('keeps unsent invitations only for remaining guests and avoids duplicates after rescheduling', () => {
+  const { objectId } = createEvent(input())
+  updateEvent(objectId, 'all', null, { attendees: [attendee('bob@partner.example.net')] })
+  clearOps()
+  flushItipQueue(db, calAccount)
+  expect(sent.filter((s) => s.mail.method === 'REQUEST').flatMap((s) => s.mail.to)).toEqual([
+    'bob@partner.example.net'
+  ])
+  sent.length = 0
+  updateEvent(objectId, 'all', null, { attendees: input().attendees })
+  updateEvent(objectId, 'all', null, {
+    time: { ...input().time, start: '2099-03-23T12:00:00', end: '2099-03-23T13:00:00' }
+  })
+  clearOps()
+  flushItipQueue(db, calAccount)
+  expect(sent.flatMap((s) => s.mail.to).sort()).toEqual([
+    'bob@partner.example.net',
+    'carla@partner.example.net'
+  ])
+})
+
+it.each([true, false])(
+  'can switch existing events back to server scheduling (synced=%s)',
+  (synced) => {
+    db.prepare("UPDATE cal_accounts SET auto_schedule=1,itip_sender='noctua'").run()
+    const { objectId } = createEvent(input())
+    if (synced) {
+      clearOps()
+      flushItipQueue(db, calAccount)
+    }
+    db.prepare("UPDATE cal_accounts SET itip_sender='server'").run()
+    updateEvent(objectId, 'all', null, {
+      time: { ...input().time, start: '2099-03-23T12:00:00', end: '2099-03-23T13:00:00' }
+    })
+    clearOps()
+    expect(flushItipQueue(db, calAccount)).toBe(0)
+    expect(
+      ev((db.prepare('SELECT ics FROM cal_objects').get() as { ics: string }).ics)
+        .getFirstProperty('attendee')!
+        .getParameter('schedule-agent')
+    ).not.toBe('CLIENT')
+  }
+)
+
+it('sends an update for a second edit to one occurrence', () => {
+  const { objectId } = createEvent(input({ rrule: 'FREQ=WEEKLY;COUNT=4' }))
+  clearOps()
+  flushItipQueue(db, calAccount)
+  updateEvent(objectId, 'this', '2099-03-30T07:00:00Z', { summary: 'Title B' }, db, undefined, {
+    notifyAttendees: true
+  })
+  clearOps()
+  expect(flushItipQueue(db, calAccount)).toBe(1)
+  updateEvent(objectId, 'this', '2099-03-30T07:00:00Z', { summary: 'Title C' }, db, undefined, {
+    notifyAttendees: true
+  })
+  clearOps()
+  expect(flushItipQueue(db, calAccount)).toBe(1)
+  expect(sent.at(-1)?.mail.subject).toContain('Title C')
+  expect(sent.at(-1)?.mail.text).toContain('Title B')
+})
+
+it('does not report a new time when only the title of one occurrence changes', () => {
+  const { objectId } = createEvent(input({ rrule: 'FREQ=WEEKLY;COUNT=4' }))
+  clearOps()
+  flushItipQueue(db, calAccount)
+  sent.length = 0
+  updateEvent(objectId, 'this', '2099-03-30T07:00:00Z', { summary: 'Title B' }, db, undefined, {
+    notifyAttendees: true
+  })
+  clearOps()
+  expect(flushItipQueue(db, calAccount)).toBe(1)
+  const first = sent.at(-1)!.mail.text
+  expect(first).toContain('Vorher: Planung')
+  expect(first).toContain('Montag, 30. März 2099, 09:00 – 10:00')
+  expect(first).not.toContain('23. März')
+  expect(first).not.toContain('Zeit und Titel')
+  expect(first).not.toContain('Vorher: Montag')
+  // The second edit compares against the exception the first one created
+  updateEvent(objectId, 'this', '2099-03-30T07:00:00Z', { location: 'Raum 2' }, db, undefined, {
+    notifyAttendees: true
+  })
+  clearOps()
+  flushItipQueue(db, calAccount)
+  const second = sent.at(-1)!.mail.text
+  expect(second).toContain('Vorher: Büro')
+  expect(second).not.toContain('Vorher: Planung')
+  expect(second).not.toContain('23. März')
+})
+
+describe('guests whose first invitation is still waiting', () => {
+  const later = { ...input().time, start: '2099-03-23T12:00:00', end: '2099-03-23T13:00:00' }
+
+  it('sends them the invitation as the event is now, not an update', () => {
+    const { objectId } = createEvent(input(), db, undefined, { message: 'Bitte pünktlich.' })
+    updateEvent(objectId, 'all', null, { time: later })
+    clearOps()
+    flushItipQueue(db, calAccount)
+    expect(sent).toHaveLength(1)
+    const mail = sent[0].mail
+    expect(mail.to.sort()).toEqual(['bob@partner.example.net', 'carla@partner.example.net'])
+    expect(mail.subject).toBe('Einladung: Planung')
+    expect(mail.text).toContain('12:00 – 13:00')
+    expect(mail.text).not.toContain('Vorher')
+    // The message written for the invitation still goes with it
+    expect(mail.text).toContain('Bitte pünktlich.')
+    expect(ev(mail.ics).getFirstPropertyValue('comment')).toBe('Bitte pünktlich.')
+    expect(validateItip(mail.ics, { method: 'REQUEST', from: 'me@mail.example.com' })).toEqual([])
+  })
+
+  it('sends no cancellation to a guest who was removed before the invitation went out', () => {
+    const { objectId } = createEvent(input())
+    updateEvent(objectId, 'all', null, { attendees: [attendee('bob@partner.example.net')] })
+    clearOps()
+    flushItipQueue(db, calAccount)
+    expect(sent.map((s) => [s.mail.method, s.mail.to])).toEqual([
+      ['REQUEST', ['bob@partner.example.net']]
+    ])
+    expect(sent[0].mail.ics).not.toContain('carla@')
+  })
+
+  it('still cancels for a guest who had the invitation', () => {
+    const { objectId } = createEvent(input())
+    clearOps()
+    flushItipQueue(db, calAccount)
+    sent.length = 0
+    updateEvent(objectId, 'all', null, { attendees: [attendee('bob@partner.example.net')] })
+    clearOps()
+    flushItipQueue(db, calAccount)
+    expect(sent.map((s) => [s.mail.method, s.mail.to])).toEqual([
+      ['CANCEL', ['carla@partner.example.net']]
+    ])
+  })
+
+  it('a quiet edit still brings the waiting invitation up to date, and drops a removed guest', () => {
+    const { objectId } = createEvent(input())
+    updateEvent(
+      objectId,
+      'all',
+      null,
+      { summary: 'Planung Q2', attendees: [attendee('bob@partner.example.net')] },
+      db,
+      undefined,
+      { notifyAttendees: false }
+    )
+    clearOps()
+    flushItipQueue(db, calAccount)
+    expect(sent.map((s) => [s.mail.method, s.mail.to, s.mail.subject])).toEqual([
+      ['REQUEST', ['bob@partner.example.net'], 'Einladung: Planung Q2']
+    ])
+  })
+
+  it('describes the whole series after an edit of one occurrence', () => {
+    const { objectId } = createEvent(input({ rrule: 'FREQ=WEEKLY;COUNT=4' }))
+    updateEvent(objectId, 'this', '2099-03-30T07:00:00Z', { summary: 'Planung (lang)' })
+    clearOps()
+    flushItipQueue(db, calAccount)
+    expect(sent).toHaveLength(1)
+    expect(sent[0].mail.subject).toBe('Einladung: Planung')
+    expect(sent[0].mail.text).toContain('23. März 2099')
+    expect(sent[0].mail.ics).toContain('Planung (lang)')
+  })
+
+  it('deleting the event before the invitation went out sends nothing', () => {
+    const { objectId } = createEvent(input())
+    clearOps()
+    deleteEvent(objectId, 'all', null, db, undefined, { notifyAttendees: false })
+    clearOps()
+    flushItipQueue(db, calAccount)
+    expect(sent).toHaveLength(0)
+  })
+
+  it('cancels only for guests who had the invitation', () => {
+    const { objectId } = createEvent(input())
+    clearOps()
+    flushItipQueue(db, calAccount)
+    sent.length = 0
+    updateEvent(objectId, 'all', null, {
+      attendees: [...input().attendees, attendee('dora@partner.example.net')]
+    })
+    deleteEvent(objectId, 'all', null)
+    clearOps()
+    flushItipQueue(db, calAccount)
+    expect(sent).toHaveLength(1)
+    expect(sent[0].mail.method).toBe('CANCEL')
+    expect(sent[0].mail.to.sort()).toEqual(['bob@partner.example.net', 'carla@partner.example.net'])
+    expect(sent[0].mail.ics).not.toContain('dora@')
+    expect(
+      validateItip(sent[0].mail.ics, { method: 'CANCEL', from: 'me@mail.example.com' })
+    ).toEqual([])
+  })
+})

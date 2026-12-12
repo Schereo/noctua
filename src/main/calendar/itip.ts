@@ -87,9 +87,17 @@ function str(comp: ICAL.Component, name: string, max: number): string | null {
   return t === '' ? null : t.slice(0, max)
 }
 
-/** Component describing the invitation: the master, otherwise the first exception. */
-function pickComponent(root: ICAL.Component): ICAL.Component | null {
+/** For single edits use the matching exception. Before its first edit the master supplies the details. */
+export function pickComponent(
+  root: ICAL.Component,
+  recurrenceId: string | null = null
+): ICAL.Component | null {
   const { master, overrides } = splitComponents(root, 'vevent')
+  if (recurrenceId) {
+    const zones = vtimezonesOf(root)
+    const match = overrides.find((ev) => ridKey(ev, zones) === recurrenceId)
+    if (match) return match
+  }
   return master ?? overrides[0] ?? null
 }
 
@@ -105,7 +113,8 @@ export type ItipSummaryFields = Omit<ItipMessage, 'ics'>
 
 export function extractItipFields(
   ics: ParsedIcs,
-  methodHint?: string | null
+  methodHint?: string | null,
+  recurrenceId: string | null = null
 ): ItipSummaryFields | null {
   let root: ICAL.Component
   try {
@@ -114,7 +123,7 @@ export function extractItipFields(
     return null
   }
   try {
-    const comp = pickComponent(root)
+    const comp = pickComponent(root, recurrenceId)
     if (!comp) return null
     const uid = str(comp, 'uid', 500)
     if (!uid) return null
@@ -353,10 +362,20 @@ export function mergeInvitation(existingIcs: string | null, incomingIcs: string)
   if (!existingIcs) return incomingIcs
   const incoming = parseCalendar(incomingIcs)
   const { master } = splitComponents(incoming, 'vevent')
-  if (master) return incomingIcs
   const target = parseCalendar(existingIcs)
   const tVtz = vtimezonesOf(target)
   const iVtz = vtimezonesOf(incoming)
+  // buildStoredCopy strips untrusted alarms. Keep the user's own reminders
+  // on the corresponding master or exception, including after a new RSVP.
+  const alarms = new Map(
+    target
+      .getAllSubcomponents('vevent')
+      .map((ev) => [ridKey(ev, tVtz), ev.getAllSubcomponents('valarm')])
+  )
+  for (const ev of incoming.getAllSubcomponents('vevent')) {
+    for (const alarm of alarms.get(ridKey(ev, iVtz)) ?? []) ev.addSubcomponent(cloneComp(alarm))
+  }
+  if (master) return serializeCalendar(incoming)
   for (const [tzid, vtz] of iVtz) {
     if (!tVtz.has(tzid)) target.addSubcomponent(cloneComp(vtz))
   }

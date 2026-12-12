@@ -19,7 +19,12 @@ import { applyOrganizerUpdates } from '@main/calendar/invite-updates'
 import { DECLINED_KEEP_MS, listDeclined, purgeDeclined } from '@main/calendar/declined'
 import { myPartstatIn } from '@main/calendar/itip'
 import { myAddresses } from '@main/calendar/identity'
-import { createEvent, setCalendarChangedHandler } from '@main/calendar/service'
+import {
+  createEvent,
+  createObjectFromIcs,
+  setCalendarChangedHandler,
+  updateEvent
+} from '@main/calendar/service'
 import { setItipMailer, type ItipMail } from '@main/calendar/mailer'
 import { closeTestDb, createTestDb, makeEnvelope, seedAccount, seedFolder } from '../helpers/db'
 import { googleRequest, nextcloudRequest, rawInviteMail } from './invite-fixtures'
@@ -388,4 +393,61 @@ describe('what the card shows', () => {
     respondToInvitation(db, { invitationId: view(messageId).id, partstat: 'ACCEPTED' })
     expect(view(messageId).day?.events).toEqual([])
   })
+})
+
+it('preserves reminders after organizer moves the meeting', async () => {
+  const id = view(await ingest(nextcloudRequest, ALICE, true)).id
+  respondToInvitation(db, { invitationId: id, partstat: 'ACCEPTED' })
+  updateEvent(findObjectByUid(db, UID)!.id, 'all', null, {
+    alarms: [
+      {
+        action: 'DISPLAY',
+        relativeTo: 'START',
+        absoluteUtc: null,
+        offsetSeconds: -900,
+        description: 'Reminder'
+      }
+    ]
+  })
+  expect(findObjectByUid(db, UID)!.ics).toContain('BEGIN:VALARM')
+  const changed = await ingest(nextVersion('time').replace('SEQUENCE:1', 'SEQUENCE:2'), ALICE, true)
+  expect(view(changed).autoApplied).toBe(true)
+  expect(findObjectByUid(db, UID)!.ics).toContain('BEGIN:VALARM')
+})
+
+it('preserves silent choice when server event arrives during undo', async () => {
+  db.prepare('UPDATE cal_accounts SET auto_schedule=1').run()
+  const msg = await ingest(nextcloudRequest, ALICE, true)
+  const id = view(msg).id
+  expect(view(msg).serverHandlesReply).toBe(false)
+  answerInvitation(db, { invitationId: id, partstat: 'ACCEPTED', silent: true })
+  // Simulate CalDAV sync adding the server-managed event during the hold.
+  createObjectFromIcs(calId, UID, nextcloudRequest.replace('METHOD:REQUEST\r\n', ''), db)
+  db.prepare('DELETE FROM cal_pending_ops').run()
+  db.prepare("UPDATE cal_objects SET pending_op=NULL,etag='known'").run()
+  expect(view(msg).serverHandlesReply).toBe(true)
+  commitAnswer(db, id)
+  expect(db.prepare('SELECT count(*) as ops FROM cal_pending_ops').get()).toEqual({ ops: 0 })
+  expect(view(msg)).toMatchObject({ state: 'new', pending: null, answerError: expect.any(String) })
+  expect(sent).toHaveLength(0)
+})
+
+it.each(['REQUEST', 'CANCEL'])('blocks restore after a newer %s', async (method) => {
+  const id = view(await ingest(nextcloudRequest, ALICE, true)).id
+  respondToInvitation(db, { invitationId: id, partstat: 'DECLINED' })
+  const [entry] = listDeclined(db, Date.UTC(2026, 9, 1))
+  sent.length = 0
+  const changed = await ingest(
+    nextVersion('time').replace('METHOD:REQUEST', 'METHOD:' + method),
+    ALICE,
+    true
+  )
+  expect(view(changed).method).toBe(method)
+  for (const partstat of ['ACCEPTED', null] as const) {
+    expect(() => restoreDeclined(db, { id: entry.id, partstat })).toThrow(/nicht mehr aktuell/)
+  }
+  expect(sent).toHaveLength(0)
+  expect(findObjectByUid(db, UID)).toBeUndefined()
+  expect(view(changed).state).toBe('new')
+  expect(listDeclined(db, Date.UTC(2026, 9, 1))).toEqual([entry])
 })

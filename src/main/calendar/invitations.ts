@@ -326,20 +326,23 @@ function parseAttendeesJson(json: string): CalendarAttendee[] {
 
 export function isOutdated(
   db: Database.Database,
-  row: InvitationRow,
+  row: Pick<InvitationRow, 'uid' | 'method' | 'recurrence_id' | 'sequence' | 'dtstamp'>,
   obj: CalObjectRow | undefined
 ): boolean {
   if (row.method !== 'REQUEST' && row.method !== 'CANCEL') return false
   if (obj && row.recurrence_id === null && obj.sequence > row.sequence) return true
   const others = db
     .prepare(
-      `SELECT sequence, dtstamp FROM invitations
-        WHERE uid = ? AND recurrence_id IS ? AND method IN ('REQUEST', 'CANCEL') AND id != ?`
+      `SELECT method, sequence, dtstamp FROM invitations
+        WHERE uid = ? AND recurrence_id IS ? AND method IN ('REQUEST', 'CANCEL')`
     )
-    .all(row.uid, row.recurrence_id, row.id) as Array<{ sequence: number; dtstamp: number | null }>
-  return others.some(
-    (o) => compareRevision(o, { sequence: row.sequence, dtstamp: row.dtstamp }) > 0
-  )
+    .all(row.uid, row.recurrence_id) as Array<
+    Pick<InvitationRow, 'method' | 'sequence' | 'dtstamp'>
+  >
+  return others.some((other) => {
+    const revision = compareRevision(other, row)
+    return revision > 0 || (revision === 0 && other.method === 'CANCEL' && row.method === 'REQUEST')
+  })
 }
 
 /** Whether the invitation's time is tied to a zone, or only assumed to be in the system zone. */
@@ -738,8 +741,14 @@ export function respondToInvitation(
   const partstat: RsvpPartstat = input.partstat
   const comment = input.comment?.trim() || undefined
   const path = chooseRsvpPath(db, row)
-  // On a scheduling server the server tells the organizer; that cannot be held back
-  const silent = input.silent === true && path === 'imip'
+  // Sync can add a server-managed copy during the undo window. Never turn
+  // an explicit silent answer into a PUT or DELETE that notifies the organizer.
+  const silent = input.silent === true
+  if (silent && path === 'server')
+    throw new UserError(
+      'Der Kalenderserver würde den Organisator benachrichtigen',
+      'The calendar server would notify the organizer'
+    )
 
   // Avoid double sending: the same answer again is only sent with a new
   // comment, or when the last reply did not get through

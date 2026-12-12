@@ -487,7 +487,16 @@ export function updateEvent(
   db.transaction(() => {
     // Organizer with attendees: maintain SEQUENCE/PARTSTAT per RFC 5546, queue mails
     const plan = account
-      ? planUpdate(db, account, obj.uid, obj.ics, result.ics, scheduling, ctx?.now)
+      ? planUpdate(
+          db,
+          account,
+          obj.uid,
+          obj.ics,
+          result.ics,
+          scheduling,
+          ctx?.now,
+          scope === 'this' ? recurrenceId : null
+        )
       : { ics: result.ics }
     enqueueUpdate(db, obj, cal, plan.ics)
     if (result.created) {
