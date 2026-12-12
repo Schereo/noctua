@@ -599,7 +599,12 @@ export type DeleteResult = { kind: 'delete' } | { kind: 'update'; ics: string }
 
 export function deleteFromIcs(
   ics: string,
-  args: { scope: CalendarEditScope; recurrenceId: string | null },
+  args: {
+    scope: CalendarEditScope
+    recurrenceId: string | null
+    /** A guest declining one meeting: the organizer's revision (SEQUENCE) stays */
+    asGuest?: boolean
+  },
   ctx: EditContext = defaultEditContext()
 ): DeleteResult {
   const root = parseCalendar(ics)
@@ -621,7 +626,7 @@ export function deleteFromIcs(
     if (existing) root.removeSubcomponent(existing)
     const ex = ridProp('exdate', rid, masterTimes.start)
     master.addProperty(ex)
-    stampNow(master, ctx, true)
+    stampNow(master, ctx, args.asGuest !== true)
     return { kind: 'update', ics: serializeCalendar(root) }
   }
 

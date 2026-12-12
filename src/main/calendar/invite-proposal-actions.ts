@@ -7,9 +7,10 @@ import { myAddresses, mailAccountForAddress } from './identity'
 import { parseCalendar, readTime, vtimezonesOf, wallToIso } from './ics'
 import { renderInviteMail, type MailLang } from './invite-mail'
 import { mailWhen } from './invite-mail-model'
-import { replySender } from './invite-identity'
+import { chosenAnswerAs, replySender } from './invite-identity'
 import {
   canProposeFor,
+  counterScopeOk,
   counterTrusted,
   eventTimeOf,
   type ProposalRow,
@@ -30,7 +31,7 @@ import { organizerOf, pickComponent } from './itip'
 import { sendItipMail } from './mailer'
 import { organizerPerson } from './organizer'
 import { getCalAccount, getCalendar, type CalObjectRow } from './repo'
-import { updateEvent } from './service'
+import { updateEvent, writableCalendar } from './service'
 import { isValidIana, utcToWallIana } from './tz'
 
 /**
@@ -90,9 +91,22 @@ export function proposeTime(
     throw new UserError('Das Ende liegt nicht nach dem Beginn', 'The end is not after the start')
 
   const mailAccountId = receivingAccount(db, row)
+  // The address and calendar chosen on the card, checked before anything goes out
+  const answerAs = input.answerAs ? chosenAnswerAs(db, row, mailAccountId, input.answerAs) : null
+  if (input.calendarId !== undefined && !obj) writableCalendar(db, input.calendarId)
+  const newAddress = answerAs !== null && answerAs !== (row.my_address ?? '').toLowerCase()
   // The answer for now: only when it differs from the one the organizer has
-  if (row.state !== 'responded' || row.responded_partstat !== input.partstat) {
-    respondToInvitation(db, { invitationId: row.id, partstat: input.partstat }, ctx)
+  if (row.state !== 'responded' || row.responded_partstat !== input.partstat || newAddress) {
+    respondToInvitation(
+      db,
+      {
+        invitationId: row.id,
+        partstat: input.partstat,
+        ...(answerAs ? { answerAs } : {}),
+        ...(input.calendarId !== undefined ? { calendarId: input.calendarId } : {})
+      },
+      ctx
+    )
   }
   const fresh = requireInvitation(db, row.id)
   const myAddress = (fresh.my_address ?? '').toLowerCase()
@@ -176,6 +190,11 @@ export function openCounter(db: Database.Database, invitationId: number): OpenCo
     throw new UserError(
       'Der Vorschlag gilt für eine ältere Fassung des Termins',
       'The proposal is for an older version of the event'
+    )
+  if (!counterScopeOk(obj, row.recurrence_id))
+    throw new UserError(
+      'Der Vorschlag nennt keinen einzelnen Termin der Serie',
+      'The proposal names no single meeting of the series'
     )
   return { row, obj }
 }

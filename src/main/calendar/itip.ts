@@ -467,7 +467,18 @@ export function setAttendeePartstat(
     addresses.has(a.email.toLowerCase()) ? { ...a, partstat, rsvp: false } : a
   )
   const result = updateIcs(ics, { scope: 'this', recurrenceId, patch: { attendees } }, ctx)
-  return { ics: result.ics, matched: true, changed: true }
+  // A guest's answer is not a new revision: the new exception carries the organizer's
+  // SEQUENCE, so the reply built from it counts with the organizer (RFC 5546 §2.1.4)
+  const out = parseCalendar(result.ics)
+  const outZones = vtimezonesOf(out)
+  const created = out
+    .getAllSubcomponents('vevent')
+    .find((c) => c.hasProperty('recurrence-id') && ridKey(c, outZones) === recurrenceId)
+  if (created) {
+    const seq = Number(master.getFirstPropertyValue('sequence') ?? 0)
+    created.updatePropertyWithValue('sequence', Number.isFinite(seq) ? seq : 0)
+  }
+  return { ics: serializeCalendar(out), matched: true, changed: true }
 }
 
 // --- Organizer: REQUEST / CANCEL ------------------------------------------------------------------------------

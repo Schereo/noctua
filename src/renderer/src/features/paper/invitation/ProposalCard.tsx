@@ -140,7 +140,8 @@ export function ProposalCard({
             ? t('otPropFrom', { name })
             : t('otPropFromPast', { name })
   const open = counter.status === 'open'
-  const showTimes = counter.status !== 'untrusted' && counter.status !== 'outdated'
+  const showTimes =
+    counter.status !== 'untrusted' && counter.status !== 'outdated' && counter.status !== 'series'
 
   return (
     <section
@@ -196,6 +197,7 @@ export function ProposalCard({
       {open && !pending && !keeping && inv.day && <DayStrip inv={inv} was={counter.current} />}
 
       {counter.status === 'untrusted' && <CardNote warn>{t('otPropUntrusted')}</CardNote>}
+      {counter.status === 'series' && <CardNote warn>{t('otPropSeries', { name })}</CardNote>}
       {counter.status === 'outdated' && (
         <CardNote
           action={

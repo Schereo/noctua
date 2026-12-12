@@ -362,6 +362,8 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
         <ProposeForm
           inv={inv}
           organizer={organizer}
+          answerAs={options.answerAs}
+          calendarId={chosenCalendar !== null && !inv.localEvent ? chosenCalendar : null}
           onDone={() => {
             setProposing(false)
             refresh()

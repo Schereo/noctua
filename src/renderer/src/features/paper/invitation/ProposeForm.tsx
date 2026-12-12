@@ -22,10 +22,16 @@ function errorText(error: unknown): string {
 export function ProposeForm({
   inv,
   organizer,
+  answerAs,
+  calendarId,
   onDone
 }: {
   inv: InvitationView
   organizer: string
+  /** "Answer as" chosen on the card: answer and proposal go out with it */
+  answerAs: string | null
+  /** Calendar chosen on the card, for an invitation not yet in the calendar */
+  calendarId: number | null
   onDone: () => void
 }): React.JSX.Element {
   const t = useT()
@@ -93,7 +99,9 @@ export function ProposeForm({
       invitationId: inv.id,
       proposed: range,
       partstat: answer,
-      ...(message.trim() ? { comment: message.trim() } : {})
+      ...(message.trim() ? { comment: message.trim() } : {}),
+      ...(answerAs ? { answerAs } : {}),
+      ...(calendarId !== null ? { calendarId } : {})
     })
       .then(() => {
         toast.info(t('otProposalToast', { name: organizer }))

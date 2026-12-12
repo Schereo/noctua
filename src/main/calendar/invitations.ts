@@ -35,7 +35,12 @@ import {
   scheduleDiffers
 } from './invite-view'
 import { mailWhen } from './invite-mail-model'
-import { answerOneMeeting, nextOccurrence, occurrenceAnswers } from './invite-occurrence'
+import {
+  answerOneMeeting,
+  nextOccurrence,
+  occurrenceAnswers,
+  occurrenceOf
+} from './invite-occurrence'
 import { answerAsOf, chosenAnswerAs, replySender } from './invite-identity'
 import { daysAround } from './invite-week'
 import {
@@ -57,6 +62,7 @@ import {
   applyIcsToObject,
   createObjectFromIcs,
   deleteEventInTx,
+  excludeOccurrenceInTx,
   notifyCalendarWrite
 } from './service'
 
@@ -757,9 +763,9 @@ function declineEvent(
       calendarId: obj?.calendar_id ?? null
     })
     if (!remove || !obj) return null
-    return deleteEventInTx(obj.id, row.recurrence_id ? 'this' : 'all', row.recurrence_id, db, ctx, {
-      notifyAttendees: false
-    })
+    return row.recurrence_id
+      ? excludeOccurrenceInTx(obj.id, row.recurrence_id, db, ctx)
+      : deleteEventInTx(obj.id, 'all', null, db, ctx, { notifyAttendees: false })
   })()
   if (cal) notifyCalendarWrite(cal)
 }
@@ -803,6 +809,18 @@ export function respondToInvitation(
       'The calendar server would notify the organizer'
     )
 
+  // One meeting of a series: compared with that meeting's own answer, not the series'
+  if (input.occurrence)
+    return respondForOneMeeting(db, row, input.occurrence, {
+      partstat,
+      comment,
+      silent,
+      otherAddress,
+      path,
+      mailAccountId: msg.account_id,
+      ctx
+    })
+
   // Avoid double sending: the same answer again is only sent with a new
   // comment, or when the last reply did not get through
   if (
@@ -815,16 +833,6 @@ export function respondToInvitation(
   ) {
     return { path, objectId: obj?.id ?? null, mailQueued: false }
   }
-
-  if (input.occurrence)
-    return respondForOneMeeting(db, row, input.occurrence, {
-      partstat,
-      comment,
-      silent,
-      path,
-      mailAccountId: msg.account_id,
-      ctx
-    })
 
   if (path === 'server' && obj) {
     // Server scheduling: change the server copy (PUT/DELETE via the sync op); the
@@ -903,6 +911,8 @@ function respondForOneMeeting(
     partstat: RsvpPartstat
     comment: string | undefined
     silent: boolean
+    /** "Answer as" changed the answering address: the answer goes out again */
+    otherAddress: boolean
     path: RespondResult['path']
     mailAccountId: number
     ctx: EditContext
@@ -929,6 +939,12 @@ function respondForOneMeeting(
       'Die Einladung nennt keinen Organisator',
       'The invitation names no organizer'
     )
+  // The same answer for this meeting again: nothing to do (no new comment or address)
+  const resultPath = opts.path === 'server' ? 'server' : opts.silent ? 'local' : 'imip'
+  const current = myPartstatIn(obj.ics, mine, recurrenceId).partstat?.toUpperCase() ?? null
+  const same = current === partstat && !opts.comment && !opts.otherAddress
+  if (same && occurrenceOf(obj.ics, recurrenceId))
+    return { path: resultPath, objectId: obj.id, mailQueued: false }
   const one = answerOneMeeting(obj.ics, mine, partstat, recurrenceId, ctx)
   const occ = one.occurrence
 
@@ -951,8 +967,7 @@ function respondForOneMeeting(
         mailAccountId: opts.mailAccountId,
         calendarId: obj.calendar_id
       })
-      // Removing the meeting from the series is the decline for a scheduling server (RFC 6638)
-      return deleteEventInTx(obj.id, 'this', recurrenceId, db, ctx, { notifyAttendees: false })
+      return excludeOccurrenceInTx(obj.id, recurrenceId, db, ctx)
     })()
     if (cal) notifyCalendarWrite(cal)
   } else {
@@ -987,9 +1002,5 @@ function respondForOneMeeting(
       ctx
     )
   }
-  return {
-    path: opts.path === 'server' ? 'server' : opts.silent ? 'local' : 'imip',
-    objectId: obj.id,
-    mailQueued: byMail
-  }
+  return { path: resultPath, objectId: obj.id, mailQueued: byMail }
 }

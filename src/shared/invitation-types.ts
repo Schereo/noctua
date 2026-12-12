@@ -229,7 +229,7 @@ export const invitationViewSchema = z.object({
    */
   counter: z
     .object({
-      status: z.enum(['open', 'outdated', 'accepted', 'kept', 'untrusted']),
+      status: z.enum(['open', 'outdated', 'accepted', 'kept', 'untrusted', 'series']),
       proposer: z.object({ email: z.string(), name: z.string().nullable() }),
       comment: z.string().nullable(),
       /** The event's time as it stands now */
@@ -429,6 +429,10 @@ export const proposeTimeInputSchema = z.object({
   proposed: proposedTimeSchema,
   comment: z.string().max(2000).optional(),
   /** The answer for the time as it stands, until the organizer decides */
-  partstat: rsvpPartstatSchema
+  partstat: rsvpPartstatSchema,
+  /** "Answer as" chosen on the card: answer and proposal go out with this address */
+  answerAs: z.string().max(320).optional(),
+  /** Calendar chosen on the card (only needed without an existing event) */
+  calendarId: z.number().int().optional()
 })
 export type ProposeTimeInput = z.infer<typeof proposeTimeInputSchema>

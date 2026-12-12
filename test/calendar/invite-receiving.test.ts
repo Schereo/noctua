@@ -619,6 +619,77 @@ describe('answering one meeting of a series ("Only this one")', () => {
   })
 })
 
+describe("one meeting of a series keeps the organizer's version", () => {
+  const GINA = 'gina@gmail.example.com'
+  const G_UID = 'abcdefghijklmnop1234567890@google.com'
+  const RID = '2026-10-13T13:00:00Z'
+  const RID2 = '2026-10-20T13:00:00Z'
+  /** The series after one update from the organizer: SEQUENCE:1 */
+  const series1 = googleRequest.replace('SEQUENCE:0', 'SEQUENCE:1')
+
+  async function acceptedSeries(): Promise<number> {
+    const messageId = await ingest(series1, GINA)
+    respondToInvitation(db, { invitationId: view(messageId).id, partstat: 'ACCEPTED' })
+    sent.length = 0
+    return messageId
+  }
+  const lastReply = (): ICAL.Component =>
+    new ICAL.Component(ICAL.parse(sent[sent.length - 1].ics)).getFirstSubcomponent('vevent')!
+  const meetingPartstat = (rid: string): string | null =>
+    myPartstatIn(findObjectByUid(db, G_UID)!.ics, myAddresses(db), rid).partstat
+
+  it('declining one meeting is no new revision: the invitation stays current', async () => {
+    const messageId = await acceptedSeries()
+    const id = view(messageId).id
+    respondToInvitation(db, { invitationId: id, partstat: 'DECLINED', occurrence: RID })
+    const obj = findObjectByUid(db, G_UID)!
+    expect(obj.ics).toContain('EXDATE')
+    expect(obj.sequence).toBe(1)
+    expect(obj.ics).toMatch(/SEQUENCE:1\r\n/)
+    expect(view(messageId).outdated).toBe(false)
+    expect(view(messageId).nextOccurrence).not.toBeNull()
+    // Another meeting can still be answered on its own
+    respondToInvitation(db, { invitationId: id, partstat: 'TENTATIVE', occurrence: RID2 })
+    expect(meetingPartstat(RID2)).toBe('TENTATIVE')
+    expect(String(lastReply().getFirstPropertyValue('sequence'))).toBe('1')
+  })
+
+  it("the reply for one meeting carries the organizer's SEQUENCE", async () => {
+    const messageId = await acceptedSeries()
+    respondToInvitation(db, {
+      invitationId: view(messageId).id,
+      partstat: 'TENTATIVE',
+      occurrence: RID
+    })
+    expect(sent).toHaveLength(1)
+    expect(String(lastReply().getFirstPropertyValue('recurrence-id'))).toContain(
+      '2026-10-13T13:00:00'
+    )
+    expect(String(lastReply().getFirstPropertyValue('sequence'))).toBe('1')
+    // The stored exception has the organizer's revision too
+    const root = new ICAL.Component(ICAL.parse(findObjectByUid(db, G_UID)!.ics))
+    const override = root
+      .getAllSubcomponents('vevent')
+      .find((ev) => ev.hasProperty('recurrence-id'))!
+    expect(String(override.getFirstPropertyValue('sequence'))).toBe('1')
+  })
+
+  it("compares an answer for one meeting with that meeting's answer", async () => {
+    const messageId = await acceptedSeries()
+    const id = view(messageId).id
+    respondToInvitation(db, { invitationId: id, partstat: 'TENTATIVE', occurrence: RID })
+    expect(meetingPartstat(RID)).toBe('TENTATIVE')
+    // Accepting that meeting again: the series is accepted, the meeting is not
+    respondToInvitation(db, { invitationId: id, partstat: 'ACCEPTED', occurrence: RID })
+    expect(meetingPartstat(RID)).toBe('ACCEPTED')
+    expect(sent).toHaveLength(2)
+    expect(lastReply().getFirstProperty('attendee')!.getParameter('partstat')).toBe('ACCEPTED')
+    // The same answer once more sends nothing
+    respondToInvitation(db, { invitationId: id, partstat: 'ACCEPTED', occurrence: RID })
+    expect(sent).toHaveLength(2)
+  })
+})
+
 describe('Restore from Declined is held for the undo window', () => {
   const NOW = Date.UTC(2026, 9, 1)
   const declined = async (): Promise<number> => {

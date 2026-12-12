@@ -114,6 +114,10 @@ export const ORGANIZER_TOOL_STRINGS = {
     en: 'This proposal is for an older version of the event. It is now at {time}.',
     de: 'Dieser Vorschlag gilt für eine ältere Fassung des Termins. Er ist jetzt am {time}.'
   },
+  otPropSeries: {
+    en: 'This proposal names no single meeting of the series, so it cannot be applied here: moving the whole series would drop its changed and canceled meetings. Answer {name} by email.',
+    de: 'Dieser Vorschlag nennt keinen einzelnen Termin der Serie und lässt sich hier nicht übernehmen: Die ganze Serie zu verschieben würde ihre geänderten und abgesagten Termine verwerfen. Antworte {name} per E-Mail.'
+  },
   otPropUntrusted: {
     en: 'This proposal does not come from a guest of one of your events, so it cannot be acted on.',
     de: 'Dieser Vorschlag kommt nicht von einem Gast eines deiner Termine, deshalb lässt er sich nicht übernehmen.'

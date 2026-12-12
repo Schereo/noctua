@@ -113,6 +113,22 @@ export function counterTrusted(
   return guestsOf(obj).has(proposer)
 }
 
+/**
+ * Whether a COUNTER names what it would move: one meeting that exists in the
+ * stored event, or an event that is not a series. A COUNTER without
+ * RECURRENCE-ID for a series would move the whole series, and a new series
+ * time drops its changed and cancelled meetings; it is never applied.
+ */
+export function counterScopeOk(obj: CalObjectRow, recurrenceId: string | null): boolean {
+  try {
+    if (recurrenceId) return occurrenceOf(obj.ics, recurrenceId) !== null
+    const master = pickComponent(parseCalendar(obj.ics), null)
+    return !!master && !master.hasProperty('rrule') && !master.hasProperty('rdate')
+  } catch {
+    return false
+  }
+}
+
 /** The COUNTER card: who proposes what, and where it stands. */
 export function counterOf(
   row: ProposalRow,
@@ -132,7 +148,9 @@ export function counterOf(
         ? 'kept'
         : obj!.sequence !== row.sequence
           ? 'outdated'
-          : 'open'
+          : !counterScopeOk(obj!, row.recurrence_id)
+            ? 'series'
+            : 'open'
   return {
     status,
     proposer: { email: proposer.email.toLowerCase(), name: proposer.name },
@@ -143,22 +161,26 @@ export function counterOf(
   }
 }
 
-/** A verified "keep the time" from the organizer came after `since`. */
+/**
+ * A verified "keep the time" from the organizer for this proposal: the same
+ * meeting (RECURRENCE-ID), the invitation's version or a newer one, and
+ * received after the proposal went out.
+ */
 function keptSince(
   db: Database.Database,
-  uid: string,
-  organizer: string | null,
+  row: Pick<ProposalRow, 'uid' | 'recurrence_id' | 'sequence' | 'organizer'>,
   since: number
 ): boolean {
-  if (!organizer) return false
+  if (!row.organizer) return false
   return (
     db
       .prepare(
         `SELECT 1 FROM invitations i JOIN messages m ON m.id = i.message_id
-          WHERE i.uid = ? AND i.method = 'DECLINECOUNTER' AND i.created_at >= ?
-            AND lower(m.from_addr) = ? LIMIT 1`
+          WHERE i.uid = ? AND i.recurrence_id IS ? AND i.method = 'DECLINECOUNTER'
+            AND i.sequence >= ? AND i.created_at >= ? AND lower(m.from_addr) = ? LIMIT 1`
       )
-      .get(uid, since, organizer.toLowerCase()) !== undefined
+      .get(row.uid, row.recurrence_id, row.sequence, since, row.organizer.toLowerCase()) !==
+    undefined
   )
 }
 
@@ -176,7 +198,7 @@ export function myProposalOf(
     .prepare('SELECT proposal FROM cal_invite_state WHERE invitation_id = ?')
     .get(row.id) as { proposal: string | null } | undefined
   const stored = parseStoredProposal(state?.proposal)
-  if (!stored || keptSince(db, row.uid, row.organizer, stored.at)) return null
+  if (!stored || keptSince(db, row, stored.at)) return null
   return stored
 }
 
@@ -212,19 +234,33 @@ export function keptOf(
   senderAddr: string | null
 ): InvitationView['kept'] {
   if (row.method !== 'DECLINECOUNTER') return null
-  const organizer = obj ? organizerOf(obj.ics) : null
+  const latest = db
+    .prepare(
+      `SELECT i.id, i.responded_partstat, i.organizer, s.proposal FROM invitations i
+         LEFT JOIN cal_invite_state s ON s.invitation_id = i.id
+        WHERE i.uid = ? AND i.recurrence_id IS ? AND i.method = 'REQUEST'
+        ORDER BY i.sequence DESC, i.dtstamp DESC, i.id DESC LIMIT 1`
+    )
+    .get(row.uid, row.recurrence_id) as
+    | {
+        id: number
+        responded_partstat: string | null
+        organizer: string | null
+        proposal: string | null
+      }
+    | undefined
+  // The organizer of the event in the calendar; without one (declined until the
+  // organizer decides) the organizer of the invitation the user proposed a time for
+  const proposed = parseStoredProposal(latest?.proposal) !== null
+  const organizer = obj
+    ? organizerOf(obj.ics)
+    : proposed
+      ? (latest?.organizer?.toLowerCase() ?? null)
+      : null
   const trusted =
     organizer !== null &&
     senderAddr?.toLowerCase() === organizer &&
     row.organizer?.toLowerCase() === organizer
-  const latest = db
-    .prepare(
-      `SELECT id, responded_partstat FROM invitations
-        WHERE uid = ? AND recurrence_id IS ? AND method = 'REQUEST'
-        ORDER BY sequence DESC, dtstamp DESC, id DESC LIMIT 1`
-    )
-    .get(row.uid, row.recurrence_id) as
-    { id: number; responded_partstat: string | null } | undefined
   return {
     trusted,
     comment: commentOf(row.ics),

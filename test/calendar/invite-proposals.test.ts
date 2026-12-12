@@ -5,7 +5,12 @@ import { storeBody, upsertEnvelope } from '@main/mail/ingest'
 import { findObjectByUid, getInvitationsForMessage } from '@main/calendar/invitations'
 import { answerInvitation, commitAnswer, undoAnswer } from '@main/calendar/invite-answers'
 import { proposeTime } from '@main/calendar/invite-proposal-actions'
-import { createEvent, setCalendarChangedHandler } from '@main/calendar/service'
+import {
+  createEvent,
+  deleteEvent,
+  setCalendarChangedHandler,
+  updateEvent
+} from '@main/calendar/service'
 import { setItipMailer, type ItipMail } from '@main/calendar/mailer'
 import { flushItipQueue } from '@main/calendar/organizer'
 import { schedulingInfo } from '@main/calendar/scheduling-info'
@@ -326,5 +331,215 @@ describe('as the organizer: a guest proposes another time', () => {
     expect(() => answerInvitation(db, { invitationId: inv.id, partstat: 'ACCEPTED' })).toThrow(
       /older version|ältere Fassung/
     )
+  })
+})
+
+describe('review fixes: proposals for a series, sender and calendar, "keeps the time"', () => {
+  const GINA = 'gina@gmail.example.com'
+  const ALICE = 'alice@cloud.example.org'
+
+  function ownSeries(): { uid: string; objectId: number } {
+    const { objectId } = createEvent({
+      calendarId: calId,
+      summary: 'Weekly sync',
+      location: null,
+      description: null,
+      time: {
+        allDay: false,
+        start: '2026-10-22T10:00:00',
+        end: '2026-10-22T11:00:00',
+        tzid: 'Europe/Berlin'
+      },
+      rrule: 'FREQ=WEEKLY;COUNT=6',
+      status: null,
+      transparency: null,
+      alarms: [],
+      attendees: [
+        {
+          email: 'jonas@partner.example.net',
+          name: null,
+          role: 'REQ-PARTICIPANT',
+          partstat: 'NEEDS-ACTION',
+          rsvp: true,
+          cutype: 'INDIVIDUAL'
+        }
+      ],
+      organizer: { email: 'bob@mail.example.com', name: null }
+    })
+    // One meeting moved, one cancelled
+    updateEvent(objectId, 'this', '2026-10-29T09:00:00Z', {
+      time: {
+        allDay: false,
+        start: '2026-10-29T15:00:00',
+        end: '2026-10-29T16:00:00',
+        tzid: 'Europe/Berlin'
+      }
+    })
+    deleteEvent(objectId, 'this', '2026-11-05T09:00:00Z')
+    db.prepare('DELETE FROM cal_pending_ops').run()
+    flushItipQueue(db, calAccount)
+    sent = []
+    return { uid: findObjectByUid(db, findUid(objectId))!.uid, objectId }
+  }
+  const findUid = (objectId: number): string =>
+    (db.prepare('SELECT uid FROM cal_objects WHERE id = ?').get(objectId) as { uid: string }).uid
+
+  const seriesCounter = (uid: string, sequence: number, rid: string | null): string =>
+    crlf([
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Other//EN',
+      'METHOD:COUNTER',
+      'BEGIN:VEVENT',
+      `UID:${uid}`,
+      'DTSTAMP:20261013T080000Z',
+      `SEQUENCE:${sequence}`,
+      ...(rid ? [`RECURRENCE-ID:${rid}`] : []),
+      'ORGANIZER:mailto:bob@mail.example.com',
+      'ATTENDEE;CN=Jonas Weber;PARTSTAT=TENTATIVE:mailto:jonas@partner.example.net',
+      'SUMMARY:Weekly sync',
+      'DTSTART:20261112T120000Z',
+      'DTEND:20261112T130000Z',
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ])
+
+  it('never applies a proposal for a whole series; one meeting moves alone', async () => {
+    const { uid } = ownSeries()
+    const before = findObjectByUid(db, uid)!
+    expect(before.ics).toContain('EXDATE')
+    expect(before.ics).toContain('RECURRENCE-ID')
+    const whole = view(
+      await ingest(
+        seriesCounter(uid, before.sequence, null),
+        'jonas@partner.example.net',
+        'COUNTER'
+      )
+    )
+    expect(whole.counter?.status).toBe('series')
+    expect(() => answerInvitation(db, { invitationId: whole.id, partstat: 'ACCEPTED' })).toThrow(
+      /single meeting|einzelnen Termin/
+    )
+    expect(findObjectByUid(db, uid)!.ics).toBe(before.ics)
+
+    const one = view(
+      await ingest(
+        seriesCounter(uid, before.sequence, '20261112T090000Z'),
+        'jonas@partner.example.net',
+        'COUNTER'
+      )
+    )
+    expect(one.counter?.status).toBe('open')
+    answerInvitation(db, { invitationId: one.id, partstat: 'ACCEPTED' })
+    commitAnswer(db, one.id)
+    const after = unfold(findObjectByUid(db, uid)!.ics)
+    expect(after).toMatch(/RRULE:FREQ=WEEKLY;COUNT=6/)
+    expect(after).toMatch(/DTSTART;TZID=Europe\/Berlin:20261022T100000/)
+    expect(after).toContain('EXDATE')
+    expect(after).toMatch(/DTSTART;TZID=Europe\/Berlin:20261029T150000/)
+    expect(after).toMatch(/DTSTART;TZID=Europe\/Berlin:20261112T130000/)
+  })
+
+  it('a proposal goes out from the address and into the calendar chosen on the card', async () => {
+    const work = seedAccount(db, { email: 'bob@work.example.org' })
+    const team = Number(
+      db
+        .prepare(
+          `INSERT INTO calendars (account_id, url, display_name, components)
+           VALUES (?, 'https://x.test/cal/team/', 'Team', 'VEVENT')`
+        )
+        .run(calAccount).lastInsertRowid
+    )
+    const accounts: number[] = []
+    setItipMailer((account, mail) => {
+      accounts.push(account)
+      sent.push(mail)
+    })
+    const inv = view(await ingest(nextcloudRequest, ALICE, 'REQUEST'))
+    // An address that cannot answer here: nothing goes out from anywhere
+    expect(() =>
+      proposeTime(db, {
+        invitationId: inv.id,
+        proposed: PROPOSED,
+        partstat: 'ACCEPTED',
+        answerAs: 'someone@else.example.net'
+      })
+    ).toThrow(/cannot answer with this address|nicht antworten/)
+    expect(() =>
+      proposeTime(db, {
+        invitationId: inv.id,
+        proposed: PROPOSED,
+        partstat: 'ACCEPTED',
+        calendarId: 9999
+      })
+    ).toThrow()
+    expect(sent).toHaveLength(0)
+
+    proposeTime(db, {
+      invitationId: inv.id,
+      proposed: PROPOSED,
+      partstat: 'ACCEPTED',
+      answerAs: 'bob@work.example.org',
+      calendarId: team
+    })
+    expect(sent.map((m) => m.method)).toEqual(['REPLY', 'COUNTER'])
+    expect(accounts).toEqual([work, work])
+    expect(unfold(sent[1].ics)).toMatch(/ATTENDEE[^\r\n]*:mailto:bob@work\.example\.org/)
+    expect(findObjectByUid(db, inv.uid)!.calendar_id).toBe(team)
+  })
+
+  const declineCounter = (uid: string, sequence: number, rid: string | null): string =>
+    crlf([
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Other//EN',
+      'METHOD:DECLINECOUNTER',
+      'BEGIN:VEVENT',
+      `UID:${uid}`,
+      'DTSTAMP:20261013T080000Z',
+      `SEQUENCE:${sequence}`,
+      ...(rid ? [`RECURRENCE-ID:${rid}`] : []),
+      'ORGANIZER:mailto:' + (uid.includes('google') ? GINA : ALICE),
+      'ATTENDEE:mailto:bob@mail.example.com',
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ])
+
+  it('trusts "keeps the time" after declining until the organizer decides', async () => {
+    const msg = await ingest(nextcloudRequest, ALICE, 'REQUEST')
+    const inv = view(msg)
+    proposeTime(db, { invitationId: inv.id, proposed: PROPOSED, partstat: 'DECLINED' })
+    expect(findObjectByUid(db, inv.uid)).toBeUndefined()
+    const forged = await ingest(
+      declineCounter(inv.uid, 0, null),
+      'mallory@evil.example.net',
+      'DECLINECOUNTER'
+    )
+    expect(view(forged).kept).toMatchObject({ trusted: false, invitationId: null })
+    const kept = await ingest(declineCounter(inv.uid, 0, null), ALICE, 'DECLINECOUNTER')
+    expect(view(kept).kept).toMatchObject({ trusted: true, invitationId: inv.id })
+  })
+
+  it('"keeps the time" ends only the proposal for that meeting and version', async () => {
+    const G_UID = 'abcdefghijklmnop1234567890@google.com'
+    const meeting = (rid: string, sequence: number): string =>
+      googleRequest
+        .replace('RRULE:FREQ=WEEKLY;BYDAY=TU\r\n', `RECURRENCE-ID:${rid}\r\n`)
+        .replace('DTSTART:20261006T130000Z', `DTSTART:${rid}`)
+        .replace('DTEND:20261006T133000Z', `DTEND:${rid.replace('1300', '1330')}`)
+        .replace('SEQUENCE:0', `SEQUENCE:${sequence}`)
+    const first = view(await ingest(meeting('20261013T130000Z', 0), GINA, 'REQUEST'))
+    const second = view(await ingest(meeting('20261020T130000Z', 1), GINA, 'REQUEST'))
+    expect(first.canPropose && second.canPropose).toBe(true)
+    proposeTime(db, { invitationId: first.id, proposed: PROPOSED, partstat: 'ACCEPTED' })
+    proposeTime(db, { invitationId: second.id, proposed: PROPOSED, partstat: 'ACCEPTED' })
+    await ingest(declineCounter(G_UID, 0, '20261013T130000Z'), GINA, 'DECLINECOUNTER')
+    expect(view(first.messageId).myProposal).toBeNull()
+    expect(view(second.messageId).myProposal).not.toBeNull()
+    // A "keep" for an older version of the second meeting does not end its proposal
+    await ingest(declineCounter(G_UID, 0, '20261020T130000Z'), GINA, 'DECLINECOUNTER')
+    expect(view(second.messageId).myProposal).not.toBeNull()
+    await ingest(declineCounter(G_UID, 1, '20261020T130000Z'), GINA, 'DECLINECOUNTER')
+    expect(view(second.messageId).myProposal).toBeNull()
   })
 })
