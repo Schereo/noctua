@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type Database from 'better-sqlite3-multiple-ciphers'
+import ICAL from 'ical.js'
 import { parseMail } from '@main/mail/parser'
 import { storeBody, upsertEnvelope } from '@main/mail/ingest'
 import { storeMessageHeaderDetails } from '@main/db/repos/message-headers'
@@ -12,7 +13,11 @@ import {
   ANSWER_HOLD_MS,
   answerInvitation,
   commitAnswer,
+  commitRestore,
+  holdRestore,
   restoreDeclined,
+  resumeHeldAnswers,
+  undoRestore,
   undoAnswer
 } from '@main/calendar/invite-answers'
 import { applyOrganizerUpdates } from '@main/calendar/invite-updates'
@@ -109,8 +114,8 @@ async function ingest(ics: string, from: string, verified = false): Promise<numb
 const view = (messageId: number): ReturnType<typeof getInvitationsForMessage>[number] =>
   getInvitationsForMessage(db, messageId)[0]
 
-const myPartstat = (): string | null =>
-  myPartstatIn(findObjectByUid(db, UID)!.ics, myAddresses(db), null).partstat
+const myPartstat = (uid = UID): string | null =>
+  myPartstatIn(findObjectByUid(db, uid)!.ics, myAddresses(db), null).partstat
 
 /** A later version of the kick-off: details only, or moved by an hour. */
 function nextVersion(change: 'place' | 'time'): string {
@@ -130,7 +135,7 @@ describe('answer with an undo window', () => {
     expect(findObjectByUid(db, UID)).toBeUndefined()
     expect(sent).toHaveLength(0)
     const held = getInvitationsForMessage(db, 1)[0]
-    expect(held.pending).toEqual({ partstat: 'ACCEPTED', sendsAt })
+    expect(held.pending).toEqual({ partstat: 'ACCEPTED', sendsAt, occurrence: null })
     expect(held.state).toBe('new')
 
     commitAnswer(db, id)
@@ -450,4 +455,294 @@ it.each(['REQUEST', 'CANCEL'])('blocks restore after a newer %s', async (method)
   expect(findObjectByUid(db, UID)).toBeUndefined()
   expect(view(changed).state).toBe('new')
   expect(listDeclined(db, Date.UTC(2026, 9, 1))).toEqual([entry])
+})
+
+describe('updates from the organizer for one meeting of a series', () => {
+  const GINA = 'gina@gmail.example.com'
+  const G_UID = 'abcdefghijklmnop1234567890@google.com'
+  /** The meeting of 13 Oct alone, as its own invitation. */
+  const oneMeeting = (change: 'place' | 'time' | 'none', rid = '20261013T130000Z'): string =>
+    googleRequest
+      .replace('RRULE:FREQ=WEEKLY;BYDAY=TU\r\n', `RECURRENCE-ID:${rid}\r\n`)
+      .replace(
+        'DTSTART:20261006T130000Z',
+        `DTSTART:${change === 'time' ? '20261013T150000Z' : rid}`
+      )
+      .replace(
+        'DTEND:20261006T133000Z',
+        `DTEND:${change === 'time' ? '20261013T153000Z' : '20261013T133000Z'}`
+      )
+      .replace('DTSTAMP:20261003T120000Z', 'DTSTAMP:20261005T120000Z')
+      .replace('SEQUENCE:0', change === 'time' ? 'SEQUENCE:1' : 'SEQUENCE:0')
+      .replace(
+        'LOCATION:Google Meet',
+        change === 'place' ? 'LOCATION:Raum 7' : 'LOCATION:Google Meet'
+      )
+  const partstats = (): string[] =>
+    new ICAL.Component(ICAL.parse(findObjectByUid(db, G_UID)!.ics))
+      .getAllSubcomponents('vevent')
+      .map((ev) =>
+        String(
+          ev
+            .getAllProperties('attendee')
+            .find((a) => String(a.getFirstValue()).toLowerCase().includes('bob@mail'))
+            ?.getParameter('partstat')
+        )
+      )
+
+  async function acceptedSeries(): Promise<void> {
+    const messageId = await ingest(googleRequest, GINA, true)
+    respondToInvitation(db, { invitationId: view(messageId).id, partstat: 'ACCEPTED' })
+    sent.length = 0
+  }
+
+  it('applies new details to that meeting and keeps the answer', async () => {
+    await acceptedSeries()
+    const update = await ingest(oneMeeting('place'), GINA, true)
+    const ics = findObjectByUid(db, G_UID)!.ics
+    expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=TU')
+    expect(ics).toContain('RECURRENCE-ID:20261013T130000Z')
+    expect(ics).toContain('LOCATION:Raum 7')
+    expect(partstats()).toEqual(['ACCEPTED', 'ACCEPTED'])
+    expect(view(update)).toMatchObject({
+      autoApplied: true,
+      state: 'responded',
+      needsNewAnswer: false
+    })
+    expect(sent).toHaveLength(0)
+  })
+
+  it('applies a new time for that meeting and asks again for it only', async () => {
+    await acceptedSeries()
+    const update = await ingest(oneMeeting('time'), GINA, true)
+    expect(findObjectByUid(db, G_UID)!.ics).toContain('DTSTART:20261013T150000Z')
+    expect(partstats().sort()).toEqual(['ACCEPTED', 'NEEDS-ACTION'])
+    expect(view(update)).toMatchObject({ autoApplied: true, state: 'new', needsNewAnswer: true })
+  })
+
+  it('leaves a meeting alone that the series does not have, or that is not verified', async () => {
+    await acceptedSeries()
+    const before = findObjectByUid(db, G_UID)!.ics
+    const wrongDay = await ingest(oneMeeting('place', '20261014T130000Z'), GINA, true)
+    expect(view(wrongDay).autoApplied).toBe(false)
+    const unverified = await ingest(oneMeeting('place'), GINA, false)
+    expect(view(unverified).autoApplied).toBe(false)
+    expect(findObjectByUid(db, G_UID)!.ics).toBe(before)
+  })
+})
+
+describe('answering one meeting of a series ("Only this one")', () => {
+  const GINA = 'gina@gmail.example.com'
+  const G_UID = 'abcdefghijklmnop1234567890@google.com'
+  const RID = '2026-10-13T13:00:00Z'
+  const NOW = Date.UTC(2026, 9, 7)
+
+  async function acceptedSeries(): Promise<number> {
+    const messageId = await ingest(googleRequest, GINA)
+    respondToInvitation(db, { invitationId: view(messageId).id, partstat: 'ACCEPTED' })
+    sent.length = 0
+    return messageId
+  }
+  const reply = (): ICAL.Component =>
+    new ICAL.Component(ICAL.parse(sent[0].ics)).getFirstSubcomponent('vevent')!
+
+  it('declines one meeting: it leaves the series, the reply names it, the series stays accepted', async () => {
+    const messageId = await acceptedSeries()
+    const id = view(messageId).id
+    respondToInvitation(db, { invitationId: id, partstat: 'DECLINED', occurrence: RID })
+    const ics = findObjectByUid(db, G_UID)!.ics
+    expect(ics).toContain('EXDATE')
+    expect(myPartstat(G_UID)).toBe('ACCEPTED')
+    expect(sent).toHaveLength(1)
+    expect(sent[0].method).toBe('REPLY')
+    expect(String(reply().getFirstPropertyValue('recurrence-id'))).toContain('2026-10-13T13:00:00')
+    expect(reply().getFirstProperty('attendee')!.getParameter('partstat')).toBe('DECLINED')
+    expect(view(messageId)).toMatchObject({ state: 'responded', respondedPartstat: 'ACCEPTED' })
+    const declined = listDeclined(db, NOW)
+    expect(declined).toHaveLength(1)
+    expect(declined[0]).toMatchObject({ recurrenceId: RID, repeats: false })
+    expect(view(messageId).occurrenceAnswers).toEqual([])
+
+    // Restore puts the one meeting back
+    restoreDeclined(db, { id: declined[0].id, partstat: 'TENTATIVE' })
+    const back = findObjectByUid(db, G_UID)!.ics
+    expect(back).not.toContain('EXDATE')
+    expect(back).toContain('RECURRENCE-ID')
+    expect(back).toContain('RRULE:FREQ=WEEKLY;BYDAY=TU')
+  })
+
+  it('answers one meeting with maybe: an exception with its own answer, reply for that meeting', async () => {
+    const messageId = await acceptedSeries()
+    respondToInvitation(db, {
+      invitationId: view(messageId).id,
+      partstat: 'TENTATIVE',
+      occurrence: RID
+    })
+    const root = new ICAL.Component(ICAL.parse(findObjectByUid(db, G_UID)!.ics))
+    expect(root.getAllSubcomponents('vevent')).toHaveLength(2)
+    expect(sent).toHaveLength(1)
+    expect(reply().getFirstProperty('attendee')!.getParameter('partstat')).toBe('TENTATIVE')
+    expect(reply().hasProperty('recurrence-id')).toBe(true)
+    expect(view(messageId)).toMatchObject({ state: 'responded', respondedPartstat: 'ACCEPTED' })
+  })
+
+  it('refuses before the series is answered, and for a date the series does not have', async () => {
+    const messageId = await ingest(googleRequest, GINA)
+    const id = view(messageId).id
+    expect(() =>
+      respondToInvitation(db, { invitationId: id, partstat: 'DECLINED', occurrence: RID })
+    ).toThrow(/zuerst auf die Serie/)
+    respondToInvitation(db, { invitationId: id, partstat: 'ACCEPTED' })
+    sent.length = 0
+    expect(() =>
+      respondToInvitation(db, {
+        invitationId: id,
+        partstat: 'DECLINED',
+        occurrence: '2026-10-14T13:00:00Z'
+      })
+    ).toThrow(/gibt es in der Serie nicht/)
+    expect(sent).toHaveLength(0)
+  })
+
+  it('holds the answer for one meeting like any other, and says which meeting', async () => {
+    const messageId = await acceptedSeries()
+    const id = view(messageId).id
+    answerInvitation(db, { invitationId: id, partstat: 'DECLINED', occurrence: RID }, 1000)
+    expect(view(messageId).pending).toEqual({
+      partstat: 'DECLINED',
+      sendsAt: 1000 + ANSWER_HOLD_MS,
+      occurrence: RID
+    })
+    expect(findObjectByUid(db, G_UID)!.ics).not.toContain('EXDATE')
+    commitAnswer(db, id)
+    expect(findObjectByUid(db, G_UID)!.ics).toContain('EXDATE')
+  })
+})
+
+describe("one meeting of a series keeps the organizer's version", () => {
+  const GINA = 'gina@gmail.example.com'
+  const G_UID = 'abcdefghijklmnop1234567890@google.com'
+  const RID = '2026-10-13T13:00:00Z'
+  const RID2 = '2026-10-20T13:00:00Z'
+  /** The series after one update from the organizer: SEQUENCE:1 */
+  const series1 = googleRequest.replace('SEQUENCE:0', 'SEQUENCE:1')
+
+  async function acceptedSeries(): Promise<number> {
+    const messageId = await ingest(series1, GINA)
+    respondToInvitation(db, { invitationId: view(messageId).id, partstat: 'ACCEPTED' })
+    sent.length = 0
+    return messageId
+  }
+  const lastReply = (): ICAL.Component =>
+    new ICAL.Component(ICAL.parse(sent[sent.length - 1].ics)).getFirstSubcomponent('vevent')!
+  const meetingPartstat = (rid: string): string | null =>
+    myPartstatIn(findObjectByUid(db, G_UID)!.ics, myAddresses(db), rid).partstat
+
+  it('declining one meeting is no new revision: the invitation stays current', async () => {
+    const messageId = await acceptedSeries()
+    const id = view(messageId).id
+    respondToInvitation(db, { invitationId: id, partstat: 'DECLINED', occurrence: RID })
+    const obj = findObjectByUid(db, G_UID)!
+    expect(obj.ics).toContain('EXDATE')
+    expect(obj.sequence).toBe(1)
+    expect(obj.ics).toMatch(/SEQUENCE:1\r\n/)
+    expect(view(messageId).outdated).toBe(false)
+    expect(view(messageId).nextOccurrence).not.toBeNull()
+    // Another meeting can still be answered on its own
+    respondToInvitation(db, { invitationId: id, partstat: 'TENTATIVE', occurrence: RID2 })
+    expect(meetingPartstat(RID2)).toBe('TENTATIVE')
+    expect(String(lastReply().getFirstPropertyValue('sequence'))).toBe('1')
+  })
+
+  it("the reply for one meeting carries the organizer's SEQUENCE", async () => {
+    const messageId = await acceptedSeries()
+    respondToInvitation(db, {
+      invitationId: view(messageId).id,
+      partstat: 'TENTATIVE',
+      occurrence: RID
+    })
+    expect(sent).toHaveLength(1)
+    expect(String(lastReply().getFirstPropertyValue('recurrence-id'))).toContain(
+      '2026-10-13T13:00:00'
+    )
+    expect(String(lastReply().getFirstPropertyValue('sequence'))).toBe('1')
+    // The stored exception has the organizer's revision too
+    const root = new ICAL.Component(ICAL.parse(findObjectByUid(db, G_UID)!.ics))
+    const override = root
+      .getAllSubcomponents('vevent')
+      .find((ev) => ev.hasProperty('recurrence-id'))!
+    expect(String(override.getFirstPropertyValue('sequence'))).toBe('1')
+  })
+
+  it("compares an answer for one meeting with that meeting's answer", async () => {
+    const messageId = await acceptedSeries()
+    const id = view(messageId).id
+    respondToInvitation(db, { invitationId: id, partstat: 'TENTATIVE', occurrence: RID })
+    expect(meetingPartstat(RID)).toBe('TENTATIVE')
+    // Accepting that meeting again: the series is accepted, the meeting is not
+    respondToInvitation(db, { invitationId: id, partstat: 'ACCEPTED', occurrence: RID })
+    expect(meetingPartstat(RID)).toBe('ACCEPTED')
+    expect(sent).toHaveLength(2)
+    expect(lastReply().getFirstProperty('attendee')!.getParameter('partstat')).toBe('ACCEPTED')
+    // The same answer once more sends nothing
+    respondToInvitation(db, { invitationId: id, partstat: 'ACCEPTED', occurrence: RID })
+    expect(sent).toHaveLength(2)
+  })
+})
+
+describe('Restore from Declined is held for the undo window', () => {
+  const NOW = Date.UTC(2026, 9, 1)
+  const declined = async (): Promise<number> => {
+    const messageId = await ingest(nextcloudRequest, ALICE)
+    respondToInvitation(db, { invitationId: view(messageId).id, partstat: 'DECLINED' })
+    sent.length = 0
+    return listDeclined(db, NOW)[0].id
+  }
+  const objects = (): number =>
+    (db.prepare('SELECT COUNT(*) AS n FROM cal_objects').get() as { n: number }).n
+
+  it('puts nothing back and sends nothing until the window is over; undo leaves it declined', async () => {
+    const id = await declined()
+    const before = objects()
+    expect(holdRestore(db, { id, partstat: 'ACCEPTED' }, 1000)).toEqual({ sendsAt: 11_000 })
+    expect(listDeclined(db, NOW)[0].pending).toEqual({ partstat: 'ACCEPTED', sendsAt: 11_000 })
+    expect(objects()).toBe(before)
+    expect(sent).toHaveLength(0)
+
+    undoRestore(db, id)
+    expect(listDeclined(db, NOW)[0].pending).toBeNull()
+    commitRestore(db, id) // nothing is held any more
+    expect(objects()).toBe(before)
+    expect(sent).toHaveLength(0)
+
+    holdRestore(db, { id, partstat: 'ACCEPTED' })
+    commitRestore(db, id)
+    expect(listDeclined(db, NOW)).toHaveLength(0)
+    expect(myPartstat()).toBe('ACCEPTED')
+    expect(sent).toHaveLength(1)
+  })
+
+  it('keeps the reason when the held Restore cannot be carried out', async () => {
+    const id = await declined()
+    holdRestore(db, { id, partstat: null })
+    db.prepare('DELETE FROM calendars').run()
+    commitRestore(db, id)
+    const after = listDeclined(db, NOW)[0]
+    expect(after.pending).toBeNull()
+    expect(after.restoreError).toBeTruthy()
+  })
+
+  it('a held Restore is not purged, and is carried out at the next start', async () => {
+    const id = await declined()
+    holdRestore(db, { id, partstat: null }, NOW)
+    expect(listDeclined(db, NOW + 400 * 24 * 3600 * 1000)).toHaveLength(1)
+    vi.useFakeTimers()
+    try {
+      resumeHeldAnswers(db, NOW + 60_000)
+      vi.runAllTimers()
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(myPartstat()).toBe('NEEDS-ACTION')
+  })
 })

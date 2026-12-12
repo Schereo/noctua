@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import type { CalendarInstance } from '@shared/calendar-types'
+import { invoke } from '@renderer/lib/ipc'
 import { useT } from '@renderer/lib/i18n'
 import { usePaper } from '@renderer/stores/paper'
 import { useCalendar } from '@renderer/stores/calendar'
@@ -18,19 +20,22 @@ const MAX_ITEMS = 5
 function Row({
   event,
   color,
+  joinUrl,
   onOpen
 }: {
   event: CalendarInstance
   color: string
+  /** Meeting address on a known service; the Join button opens it */
+  joinUrl: string | null
   onOpen: () => void
 }): React.JSX.Element {
   const t = useT()
-  return (
+  const open = (
     <button
       type="button"
-      className="cal-rail-row btn-bare flex w-full items-center gap-2"
+      className="cal-rail-row btn-bare flex min-w-0 flex-1 items-center gap-2"
       onClick={onOpen}
-      style={{ marginTop: 7, ['--cal-c' as string]: color }}
+      style={{ ['--cal-c' as string]: color }}
     >
       <span className="cal-rail-row__bar" aria-hidden="true" />
       <span className="cal-rail-row__time">
@@ -50,6 +55,21 @@ function Row({
       )}
     </button>
   )
+  return (
+    <div className="flex items-center gap-2" style={{ marginTop: 7 }}>
+      {open}
+      {joinUrl && (
+        <button
+          type="button"
+          className="cal-rail-join btn-bare flex-none"
+          aria-label={t('railAgendaJoinOf', { title: event.summary || t('cvNoTitle') })}
+          onClick={() => void invoke('app:openExternal', { url: joinUrl })}
+        >
+          {t('railAgendaJoin')}
+        </button>
+      )}
+    </div>
+  )
 }
 
 export function RailAgenda(): React.JSX.Element | null {
@@ -68,14 +88,28 @@ export function RailAgenda(): React.JSX.Element | null {
   const { events } = useCalendarEvents(range.start, range.end, visibleIds)
   const items = useMemo(() => agendaItems(events, new Date(now)), [events, now])
 
-  if (!calendars || calendars.length === 0) return null
-
   const all = [
     ...items.today.map((e) => ({ e, day: 'today' as const })),
     ...items.tomorrow.map((e) => ({ e, day: 'tomorrow' as const }))
   ]
   const shown = all.slice(0, MAX_ITEMS)
   const hidden = all.length - shown.length
+  // Join is offered for today's meetings only: tomorrow's link is one click away in the event
+  const joinable = shown.filter((s) => s.day === 'today' && !s.e.allDay).map((s) => s.e)
+  const joinKey = joinable.map((e) => e.key).join('|')
+  const joins = useQuery({
+    queryKey: ['calendar', 'joinLinks', joinKey],
+    enabled: joinable.length > 0,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { links } = await invoke('calendar:joinLinks', {
+        events: joinable.map((e) => ({ objectId: e.objectId, recurrenceId: e.recurrenceId }))
+      })
+      return new Map(joinable.map((e, i) => [e.key, links[i] ?? null]))
+    }
+  })
+  if (!calendars || calendars.length === 0) return null
+
   const open = (e: CalendarInstance): void => {
     const startMs =
       e.allDay && e.startDay ? new Date(`${e.startDay}T00:00:00`).getTime() : e.startUtc
@@ -119,7 +153,12 @@ export function RailAgenda(): React.JSX.Element | null {
               {t('cvTomorrow')}
             </div>
           )}
-          <Row event={e} color={colors.get(e.calendarId) ?? 'var(--ac)'} onOpen={() => open(e)} />
+          <Row
+            event={e}
+            color={colors.get(e.calendarId) ?? 'var(--ac)'}
+            joinUrl={joins.data?.get(e.key) ?? null}
+            onOpen={() => open(e)}
+          />
         </div>
       ))}
       {hidden > 0 && (

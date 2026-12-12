@@ -21,7 +21,10 @@ import {
   invitationAnswerOutputSchema,
   invitationRespondInputSchema,
   invitationRespondOutputSchema,
-  invitationViewSchema
+  invitationViewSchema,
+  proposeTimeInputSchema,
+  remindGuestsInputSchema,
+  sendAsInformationInputSchema
 } from '../invitation-types'
 import { eventSuggestionViewSchema } from '../event-suggestion-types'
 
@@ -206,14 +209,63 @@ export const calendarInvokeContract = {
     input: z.object({ invitationId: z.number().int() }),
     output: z.object({ ok: z.literal(true) })
   },
+  // Propose another time to the organizer (COUNTER), sent at once with the answer for now
+  'calendar:invitations:propose': {
+    input: proposeTimeInputSchema,
+    output: z.object({ ok: z.literal(true) })
+  },
+  // "Schedule a meeting" from a mail thread: title, guests and calendar for a new event
+  'calendar:meetingFromThread': {
+    input: z.object({ threadKey: z.string().min(1).max(1000) }),
+    output: z
+      .object({
+        summary: z.string(),
+        attendees: z.array(z.object({ email: z.string(), name: z.string().nullable() })),
+        calendarId: z.number().int().nullable()
+      })
+      .nullable()
+  },
+  // Organizer: the invitation again, marked as a reminder, to guests who have not answered
+  'calendar:guests:remind': {
+    input: remindGuestsInputSchema,
+    output: z.object({ reminded: z.array(z.string()) })
+  },
+  // Organizer: the invitation as it stands again to one guest
+  'calendar:guests:resend': {
+    input: z.object({ objectId: z.number().int(), email: z.string().max(320) }),
+    output: z.object({ ok: z.literal(true) })
+  },
+  // The event as information (PUBLISH) to people who are not guests
+  'calendar:events:publish': {
+    input: sendAsInformationInputSchema,
+    output: z.object({ sent: z.array(z.string()) })
+  },
   // Declined events: kept locally until 30 days after they ended
   'calendar:declined:list': {
     input: z.object({}),
     output: z.object({ events: z.array(declinedEventSchema) })
   },
+  // Declined events as grid entries ("Show declined"): drawn only, never busy
+  'calendar:declined:instances': {
+    input: z.object({
+      rangeStart: z.number(),
+      rangeEnd: z.number(),
+      tz: z.string().max(100).optional()
+    }),
+    output: z.object({ events: z.array(calendarInstanceSchema) })
+  },
+  // Held for the undo window like an answer; undo and restoreNow end it
   'calendar:declined:restore': {
     input: declinedRestoreInputSchema,
-    output: z.object({ objectId: z.number().int() })
+    output: invitationAnswerOutputSchema
+  },
+  'calendar:declined:undo': {
+    input: z.object({ id: z.number().int() }),
+    output: z.object({ ok: z.literal(true) })
+  },
+  'calendar:declined:restoreNow': {
+    input: z.object({ id: z.number().int() }),
+    output: z.object({ ok: z.literal(true) })
   },
   'calendar:declined:delete': {
     input: z.object({ id: z.number().int() }),
@@ -227,6 +279,15 @@ export const calendarInvokeContract = {
   'calendar:freebusy': {
     input: freeBusyInputSchema,
     output: z.object({ results: z.array(freeBusyResultSchema) })
+  },
+  // Meeting addresses a Join button may open, for a few events (agenda)
+  'calendar:joinLinks': {
+    input: z.object({
+      events: z
+        .array(z.object({ objectId: z.number().int(), recurrenceId: z.string().nullable() }))
+        .max(20)
+    }),
+    output: z.object({ links: z.array(z.string().nullable()) })
   },
   // Own busy times from the local DB (e.g. for AI drafts)
   'calendar:freebusy:self': {

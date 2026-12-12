@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CalendarAttendee } from '@shared/calendar-types'
-import type { GuestDelivery, RsvpPartstat } from '@shared/invitation-types'
+import type { RsvpPartstat } from '@shared/invitation-types'
 import type { StringKey } from '@renderer/i18n/strings'
 import { cleanIpcError, invoke } from '@renderer/lib/ipc'
-import { useI18n, useT } from '@renderer/lib/i18n'
+import { useT } from '@renderer/lib/i18n'
 import { toast } from '@renderer/stores/toast'
 import { invalidateCalendarData } from '@renderer/queries/calendar'
 import {
@@ -16,7 +16,8 @@ import {
   setAttendeeRole,
   type AttendeeRole
 } from './attendees'
-import { Icon } from './invite/Icons'
+import { GuestTally, GuestTrackingLines, RemindButton } from './invite/GuestTracking'
+import { deliveryFailed, hasRowActions, type Tracking } from './invite/tracking-text'
 
 // Attendees in the event editor. Organizer: list with autocomplete (address book + mail
 // history via contacts:suggest), role required/optional and response status per attendee.
@@ -34,19 +35,31 @@ const PARTSTAT_KEYS: Record<string, StringKey> = {
 function PartChip({
   partstat,
   isNew,
-  failed
+  failed,
+  proposes,
+  fromThread
 }: {
   partstat: string
   isNew: boolean
   /** The invitation did not reach this guest and they have not answered */
   failed: boolean
+  /** The guest proposes another time */
+  proposes: boolean
+  /** New guest taken from a mail thread ("Schedule a meeting") */
+  fromThread: boolean
 }): React.JSX.Element {
   const t = useT()
   const upper = partstat.toUpperCase()
   const key = PARTSTAT_KEYS[upper]
+  if (proposes) return <span className="mchip ot-chip-proposes flex-none">{t('otProposes')}</span>
   if (failed && upper === 'NEEDS-ACTION')
     return <span className="mchip iv-chip-failed flex-none">{t('ivDelNotDelivered')}</span>
-  if (isNew) return <span className="mchip iv-chip-new flex-none">{t('cvPartNew')}</span>
+  if (isNew)
+    return (
+      <span className="mchip iv-chip-new flex-none">
+        {fromThread ? t('otFromThread') : t('cvPartNew')}
+      </span>
+    )
   return (
     <span
       className="mchip flex-none"
@@ -61,93 +74,52 @@ function PartChip({
   )
 }
 
-const deliveryFailed = (d: GuestDelivery | undefined): boolean =>
-  d?.state === 'rejected' || d?.state === 'failed'
-
-/** One line under the address: what happened to the invitation for this guest. */
-function DeliveryLine({
-  delivery,
-  waiting
-}: {
-  delivery: GuestDelivery | undefined
-  waiting: boolean
-}): React.JSX.Element | null {
-  const t = useT()
-  const lang = useI18n((s) => s.lang)
-  if (!delivery) {
-    return waiting ? (
-      <div className="iv-delivery">
-        <Icon name="clock" />
-        <span>{t('ivDelWaiting')}</span>
-      </div>
-    ) : null
-  }
-  const detail = [delivery.code, delivery.reason].filter(Boolean).join(', ') || '–'
-  const when = new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }).format(delivery.at)
-  if (deliveryFailed(delivery)) {
-    return (
-      <div className="iv-delivery" data-state="failed">
-        <Icon name="warning" />
-        <span>
-          {delivery.channel === 'server'
-            ? t('ivDelServerFailed', { detail })
-            : t(delivery.state === 'rejected' ? 'ivDelRejected' : 'ivDelFailed', { detail })}
-        </span>
-      </div>
-    )
-  }
-  if (delivery.state === 'queued') {
-    return (
-      <div className="iv-delivery">
-        <Icon name="clock" />
-        <span>{t('ivDelWaiting')}</span>
-      </div>
-    )
-  }
-  if (delivery.channel === 'server') {
-    return delivery.state === 'delivered' ? (
-      <div className="iv-delivery">
-        <Icon name="server" />
-        <span>{t('ivDelServer')}</span>
-      </div>
-    ) : null
-  }
-  return delivery.state === 'sent' ? (
-    <div className="iv-delivery" title={t('ivDelSentTip')}>
-      <Icon name="check" />
-      <span>{t('ivDelSent', { when })}</span>
-    </div>
-  ) : null
-}
-
 function Row({
   a,
   isNew,
   editable,
-  delivery,
-  waiting,
+  tracking,
+  fromThread,
   onRole,
   onRemove
 }: {
   a: CalendarAttendee
   isNew: boolean
   editable: boolean
-  delivery: GuestDelivery | undefined
-  waiting: boolean
+  tracking: Tracking | null
+  fromThread: boolean
   onRole: (role: AttendeeRole) => void
   onRemove: () => void
 }): React.JSX.Element {
   const t = useT()
   const role = roleOf(a)
+  const [open, setOpen] = useState(false)
+  const email = normEmail(a.email)
+  const actions = !isNew && hasRowActions(a, tracking)
+  const who = (
+    <>
+      <div className="iv-guest-name">{a.name || a.email}</div>
+      {a.name && <div className="iv-guest-addr">{a.email}</div>}
+    </>
+  )
   return (
-    <div className="iv-guest" data-testid="attendee-row">
-      <div className="iv-guest-who" title={a.email}>
-        <div className="iv-guest-name">{a.name || a.email}</div>
-        {a.name && <div className="iv-guest-addr">{a.email}</div>}
-      </div>
+    <div className="iv-guest" data-testid="attendee-row" data-open={open || undefined}>
+      {actions ? (
+        <button
+          type="button"
+          className="iv-guest-who ot-guest-toggle"
+          title={a.email}
+          aria-expanded={open}
+          aria-label={t('otActionsFor', { name: a.name || a.email })}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {who}
+        </button>
+      ) : (
+        <div className="iv-guest-who" title={a.email}>
+          {who}
+        </div>
+      )}
       <div className="iv-guest-tools">
         {editable && role !== 'OTHER' ? (
           <select
@@ -169,7 +141,13 @@ function Row({
                 : t('cvRoleReq')}
           </span>
         )}
-        <PartChip partstat={a.partstat} isNew={isNew} failed={deliveryFailed(delivery)} />
+        <PartChip
+          partstat={a.partstat}
+          isNew={isNew}
+          failed={deliveryFailed(tracking?.delivery.get(email))}
+          proposes={!isNew && !!tracking?.proposals.has(email)}
+          fromThread={fromThread}
+        />
         {editable && (
           <button
             type="button"
@@ -182,18 +160,23 @@ function Row({
           </button>
         )}
       </div>
-      {!isNew && <DeliveryLine delivery={delivery} waiting={waiting} />}
+      {!isNew && tracking && <GuestTrackingLines guest={a} tracking={tracking} open={open} />}
     </div>
   )
 }
 
 /** Input field with suggestions from address book and mail history (contacts:suggest). */
-function AttendeeInput({
+export function AttendeeInput({
   onPick,
-  taken
+  taken,
+  placeholder,
+  autoFocus
 }: {
   onPick: (email: string, name: string | null) => void
   taken: ReadonlySet<string>
+  /** Field text and label; the default asks for a guest */
+  placeholder?: string
+  autoFocus?: boolean
 }): React.JSX.Element {
   const t = useT()
   const [text, setText] = useState('')
@@ -242,8 +225,9 @@ function AttendeeInput({
         ref={inputRef}
         type="text"
         className="paper-input"
-        placeholder={t('cvAttendeeAddPh')}
-        aria-label={t('cvAttendeeAddPh')}
+        autoFocus={autoFocus}
+        placeholder={placeholder ?? t('cvAttendeeAddPh')}
+        aria-label={placeholder ?? t('cvAttendeeAddPh')}
         value={text}
         spellCheck={false}
         autoCapitalize="off"
@@ -385,8 +369,9 @@ export function AttendeesSection({
   onChange,
   invitation,
   myState,
-  delivery,
-  sendWaiting,
+  tracking,
+  fromThread,
+  onRemind,
   onAnswered
 }: {
   attendees: readonly CalendarAttendee[]
@@ -399,10 +384,11 @@ export function AttendeesSection({
   invitation: { id: number } | null
   /** My current response (PARTSTAT) */
   myState: string | null
-  /** How each guest was reached, for an event that was sent already */
-  delivery: readonly GuestDelivery[]
-  /** Invitations still wait for the calendar to sync */
-  sendWaiting: boolean
+  /** Who answered and how each guest was reached, for an event the user organizes */
+  tracking: Tracking | null
+  /** Guests filled in from a mail thread */
+  fromThread?: ReadonlySet<string>
+  onRemind: (emails: string[]) => void
   onAnswered: (partstat: RsvpPartstat) => void
 }): React.JSX.Element {
   const t = useT()
@@ -412,29 +398,37 @@ export function AttendeesSection({
     for (const m of mine) s.add(m)
     return s
   }, [attendees, mine])
-  const byGuest = useMemo(() => new Map(delivery.map((d) => [d.email, d])), [delivery])
   const organizerAtt = organizer
     ? attendees.find((a) => normEmail(a.email) === normEmail(organizer.email))
     : undefined
   const isMe = organizer !== null && mine.has(normEmail(organizer.email))
   const guests = attendees.filter((a) => a !== organizerAtt)
   const accepted = guests.filter((a) => a.partstat.toUpperCase() === 'ACCEPTED').length
-  const failed = guests.filter((a) => deliveryFailed(byGuest.get(normEmail(a.email)))).length
-  const count = [
-    guests.length > 0 ? String(guests.length) : null,
-    accepted > 0 ? t('ivAcceptedN', { n: accepted }) : null,
-    failed > 0 ? t('ivDelSummary', { n: failed }) : null
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  // Guests who were invited before this editing session: the tally is about them
+  const invited = guests.filter((a) => known.has(normEmail(a.email)))
+  const showTally = tracking !== null && invited.length > 0
+  const count = showTally
+    ? null
+    : [
+        guests.length > 0 ? String(guests.length) : null,
+        accepted > 0 ? t('ivAcceptedN', { n: accepted }) : null
+      ]
+        .filter(Boolean)
+        .join(' · ')
   return (
     <section style={{ marginTop: 14 }} aria-label={t('ivGuests')}>
       <div className="flex items-baseline gap-2" style={{ marginBottom: 5 }}>
         <span className="mlabel" style={{ color: 'var(--muted)' }}>
           {t('ivGuests')}
         </span>
-        <span className="iv-field-hint ml-auto">{count}</span>
+        {count && <span className="iv-field-hint ml-auto">{count}</span>}
       </div>
+      {showTally && tracking && (
+        <>
+          <GuestTally guests={invited} tracking={tracking} />
+          <RemindButton guests={invited} tracking={tracking} onRemind={onRemind} />
+        </>
+      )}
       {editable && (
         <AttendeeInput
           onPick={(email, name) => onChange(addAttendee(attendees, email, name, mine))}
@@ -449,8 +443,8 @@ export function AttendeesSection({
               a={a}
               isNew={!known.has(normEmail(a.email))}
               editable={editable}
-              delivery={byGuest.get(normEmail(a.email))}
-              waiting={sendWaiting}
+              tracking={tracking}
+              fromThread={!!fromThread?.has(normEmail(a.email))}
               onRole={(role) => onChange(setAttendeeRole(attendees, a.email, role))}
               onRemove={() => onChange(removeAttendee(attendees, a.email))}
             />

@@ -62,6 +62,8 @@ function invitation(over: Partial<InvitationView> = {}): InvitationView {
     previous: null,
     needsNewAnswer: false,
     autoApplied: false,
+    week: null,
+    answerAs: null,
     day: null,
     pending: null,
     answerError: null,

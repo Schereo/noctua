@@ -90,13 +90,15 @@ interface QueuedMessage {
   ics: string
   recipients: string[]
   organizer: string
-  mail: InviteMail
+  mail: Extract<InviteMail, { kind: 'invite' | 'cancel' | 'update' }>
   /** The recipients have not had an invitation to this event before */
   first?: boolean
+  /** An update: the event as the recipients last knew it, and the occurrence it is about */
+  base?: { ics: string; recurrenceId: string | null }
 }
 
 /** The organizer as the mail names them: display name of the mail account that sends. */
-function organizerPerson(
+export function organizerPerson(
   db: Database.Database,
   account: CalAccountRow,
   organizer: string
@@ -120,8 +122,8 @@ function enqueueItip(
   }
   const rendered = renderInviteMail(p.mail, lang())
   db.prepare(
-    `INSERT INTO cal_itip_queue (account_id, uid, kind, ics, recipients_json, subject, body, html, from_address, created_at, first_invite, message)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO cal_itip_queue (account_id, uid, kind, ics, recipients_json, subject, body, html, from_address, created_at, first_invite, message, base_ics, scope_rid, needs_answer)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     account.id,
     p.uid,
@@ -134,7 +136,10 @@ function enqueueItip(
     p.organizer,
     now,
     p.first ? 1 : 0,
-    p.first && p.mail.kind !== 'reply' ? p.mail.message : null
+    p.kind === 'request' ? p.mail.message : null,
+    p.base?.ics ?? null,
+    p.base?.recurrenceId ?? null,
+    p.mail.kind === 'update' && p.mail.needsAnswer ? 1 : 0
   )
 }
 
@@ -163,6 +168,49 @@ function waitingInvitees(
   const out = new Map<string, string | null>()
   for (const row of rows)
     for (const address of JSON.parse(row.recipients_json) as string[]) out.set(address, row.message)
+  return out
+}
+
+interface QueuedUpdate {
+  base: string
+  recurrenceId: string | null
+  message: string | null
+  needsAnswer: boolean
+}
+
+/**
+ * Guests with an update that is still waiting to be sent, and what they
+ * knew before it. The oldest waiting update of a guest holds what they last heard.
+ */
+function waitingUpdates(
+  db: Database.Database,
+  accountId: number,
+  uid: string
+): Map<string, QueuedUpdate> {
+  const rows = db
+    .prepare(
+      `SELECT recipients_json, message, base_ics, scope_rid, needs_answer FROM cal_itip_queue
+     WHERE account_id = ? AND uid = ? AND kind = 'request' AND first_invite = 0
+       AND base_ics IS NOT NULL ORDER BY id`
+    )
+    .all(accountId, uid) as {
+    recipients_json: string
+    message: string | null
+    base_ics: string
+    scope_rid: string | null
+    needs_answer: number
+  }[]
+  const out = new Map<string, QueuedUpdate>()
+  for (const row of rows)
+    for (const address of JSON.parse(row.recipients_json) as string[]) {
+      const earlier = out.get(address)
+      out.set(address, {
+        base: earlier?.base ?? row.base_ics,
+        recurrenceId: earlier && earlier.recurrenceId !== row.scope_rid ? null : row.scope_rid,
+        message: row.message ?? earlier?.message ?? null,
+        needsAnswer: row.needs_answer === 1 || earlier?.needsAnswer === true
+      })
+    }
   return out
 }
 
@@ -313,7 +361,8 @@ export function planUpdate(
   }
   const notify = opts.notifyAttendees !== false
   const waiting = waitingInvitees(db, account.id, uid)
-  if (!notify && waiting.size === 0) return plan
+  const unsent = waitingUpdates(db, account.id, uid)
+  if (!notify && waiting.size === 0 && unsent.size === 0) return plan
 
   const l = lang()
   const sentRoot = parseCalendar(normalized.ics)
@@ -335,7 +384,11 @@ export function planUpdate(
   const added = notify
     ? all.filter((a) => !before.has(a) && a !== organizer && !waiting.has(a))
     : []
-  const updated = tellEveryone ? all.filter((a) => before.has(a) && !waiting.has(a)) : []
+  // An update that has not gone out yet is renewed whatever this save says: it must
+  // carry the event as it is now
+  const updated = all.filter(
+    (a) => before.has(a) && !waiting.has(a) && (tellEveryone || unsent.has(a))
+  )
   const gone = [...before].filter((a) => !after.has(a) && a !== organizer)
   // Who never got the invitation needs no cancellation
   const removed = notify ? gone.filter((a) => !waiting.has(a)) : []
@@ -383,28 +436,55 @@ export function planUpdate(
       now
     )
   }
-  enqueueItip(
-    db,
-    account,
-    {
-      uid,
-      kind: 'request',
-      ics: requestIcs,
-      recipients: updated,
-      organizer,
-      mail: {
-        kind: 'update',
-        event: now_.event,
-        organizer: person,
-        guests: now_.guests,
-        notes: now_.notes,
-        message,
-        changes,
-        needsAnswer: normalized.rescheduled
-      }
-    },
-    now
-  )
+  // One update per "what these guests last knew": the mail names every change since then
+  const updates = new Map<string, { recipients: string[]; from: QueuedUpdate | null }>()
+  for (const a of updated) {
+    const from = unsent.get(a) ?? null
+    const key = from
+      ? JSON.stringify([
+          from.base,
+          from.recurrenceId === recurrenceId ? recurrenceId : null,
+          message ?? from.message
+        ])
+      : ''
+    const group = updates.get(key) ?? { recipients: [], from }
+    group.recipients.push(a)
+    group.from =
+      group.from && from
+        ? { ...from, needsAnswer: group.from.needsAnswer || from.needsAnswer }
+        : from
+    updates.set(key, group)
+  }
+  for (const { recipients, from } of updates.values()) {
+    const rid = from ? (from.recurrenceId === recurrenceId ? recurrenceId : null) : recurrenceId
+    const base = from?.base ?? oldIcs
+    const known = (from && eventForMail(base, l, rid)) || was
+    const shown = (from && eventForMail(sentRoot, l, rid)) || now_
+    const text = message ?? from?.message ?? null
+    enqueueItip(
+      db,
+      account,
+      {
+        uid,
+        kind: 'request',
+        ics: text === message ? requestIcs : buildRequestIcs(sentRoot, now, text),
+        recipients,
+        organizer,
+        base: { ics: base, recurrenceId: rid },
+        mail: {
+          kind: 'update',
+          event: shown.event,
+          organizer: person,
+          guests: shown.guests,
+          notes: shown.notes,
+          message: text,
+          changes: from ? mailChanges(known, shown) : changes,
+          needsAnswer: normalized.rescheduled || from?.needsAnswer === true
+        }
+      },
+      now
+    )
+  }
   enqueueItip(
     db,
     account,

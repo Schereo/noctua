@@ -17,7 +17,7 @@ export interface ItipMail {
   text: string
   /** Complete HTML document of the mail (see invite-mail.ts); null sends text and calendar only */
   html: string | null
-  method: 'REPLY' | 'REQUEST' | 'CANCEL'
+  method: 'REPLY' | 'REQUEST' | 'CANCEL' | 'COUNTER' | 'DECLINECOUNTER' | 'PUBLISH'
   ics: string
 }
 
@@ -42,5 +42,9 @@ export function sendItipMail(db: Database.Database, mailAccountId: number, mail:
       'Sending invitations by email is not set up'
     )
   const outboxId = mailer(mailAccountId, mail)
-  recordQueuedMail(db, mail, outboxId ?? null)
+  // Delivery is followed per guest for what guests and organizers answer to.
+  // A proposal, its refusal and an event sent for information are single mails.
+  const { method } = mail
+  if (method === 'REQUEST' || method === 'CANCEL' || method === 'REPLY')
+    recordQueuedMail(db, { uid: mail.uid, method, to: mail.to }, outboxId ?? null)
 }

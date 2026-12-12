@@ -17,17 +17,32 @@ and versioning follows [SemVer](https://semver.org/).
 - **Undo for answers.** For ten seconds after Accept, Maybe or Decline nothing happens: the calendar is unchanged and the organizer is not told, so Undo has nothing to take back. "Send my answer now" skips the wait.
 - **Declined list.** Declining removes the event from your calendar and from the server. A copy stays in "Declined" in the calendar's side column, where you can restore it (accept, maybe, or without telling anyone) or delete it. Entries go by themselves 30 days after the event; a declined series stays until you delete it.
 - **Updates from the organizer apply by themselves** when the email provably comes from the organizer of an event already in your calendar (its sender is the organizer, and your mail server authenticated the sender's domain). Your answer is kept; only a new time asks you again, and the event is then marked as not answered. Anything else stays a card you decide on.
+- **Restore from the Declined list can be undone.** Like an answer, a Restore waits 10 seconds before the event comes back and the organizer is told; "Undo" leaves everything as it was.
+- **Answer one meeting of a series on its own.** Once a series is in your calendar, More › "Only this one" answers its next meeting alone: the organizer gets an answer for that meeting, the rest of the series keeps your earlier answer, and a declined meeting goes to the Declined list like any other.
+- **Show declined events in the calendar.** "Show declined" in the calendar toolbar (off by default, shown once something is in the Declined list) draws declined events in the day, week and month view with a dashed outline, a struck title and the word "Declined". They are drawn only: they do not count as busy, do not clash and do not remind. A click opens the Declined list.
+- **Answer as.** With more than one mail account, More › "Answer as" on an invitation chooses which of your addresses answers. The answer goes out from the account that owns that address. When none of your addresses is among the guests (the invitation went to a list or an alias), the card says so and names the address you answer as; the list's own address is never offered. If the invited address is one no mail account sends from, the answer names the sending account (SENT-BY) as the standard asks.
+- **Your days around an all-day invitation.** An invitation for a whole day says what you already have on that day; one that runs several days shows your week with the event's days marked and names what is already on them. (Invitations for a time of day keep the strip of your hours.)
+- An invitation that has been replaced by a newer one links to the newer email.
+- **Join from the agenda and from a reminder.** Today's meetings in the owl rail's agenda get a Join button, and the reminder notification gets one on macOS. Only an address on a known meeting service or one of your own rooms is offered.
+- A verified update from the organizer for one meeting of a series is applied to that meeting by itself, like updates for whole events already were. Your answer is kept unless that meeting moved.
+- **See who answered.** In an event you organize, the Guests section counts who accepted, said maybe, declined or has not answered yet, shows each guest's comment, and says for each guest when the invitation was sent, reminded or answered. A guest's name opens "Send again" (the invitation as it stands, to that guest only) and "Copy address".
+- **Remind guests.** "Remind N guests" sends the current invitation again, marked as a reminder, only to the guests who have not answered, with an optional message. Their earlier answers are not reset. Reminding and sending again are offered where Noctua sends the invitations, not where the calendar server sends them.
+- **Send as information.** "Send as information…" sends an event you organize to people who should know about it without being invited: they get the event for their calendar (PUBLISH) and are not asked to answer or added as guests.
+- **Propose a new time.** On an invitation for a single meeting (or one meeting of a series), More › "Propose a new time" lets you pick a day and time, see your own hours around it, add a message and say how you answer until the organizer decides. The proposal goes to the organizer as a standard counter-proposal (COUNTER).
+- **Accept or keep a proposed time.** When a guest proposes another time for your event, the proposal shows as a card above their email with both times and your day around the new one. "Accept the new time" moves the event and sends the update to all guests; "Keep the time" tells the guest, with an optional message. Both wait ten seconds and can be undone. A proposal counts only if it comes from that guest's own address and for the current version of the event. The guest sees your decision as a card too.
+- **Schedule a meeting from an email.** "Schedule a meeting" in the email's actions (also in the Classic command bar and in command search) opens a new event with the thread's subject as title and the thread's people as guests, except you, mailing lists and no-reply addresses. Nothing is sent until you save.
 
 ### Changed
 
 - Guests are called guests everywhere (before: attendees), and the tentative answer is called Maybe.
-- This version updates the database for invitations (answers on hold, the Declined list, the remembered calendar). An older Noctua will refuse to open it afterwards.
+- This version updates the database for invitations (answers on hold, the Declined list, the remembered calendar, reminders and proposals). An older Noctua will refuse to open it afterwards.
 
 - Noctua now records for each guest whether the mail server (or the calendar server, where it delivers invitations itself) accepted an invitation, update, cancellation or reply. Nothing shows it yet; it is the groundwork for delivery status in the event editor. This updates the database, so an older Noctua will refuse to open it afterwards.
 
 ### Fixed
 
 - Editing an event again before its invitations went out no longer drops the invitation for guests the second edit did not concern.
+- An update that has not gone out yet is renewed when you edit the event again, also when that edit is saved without telling guests: the email always carries the event as it now is and names everything that changed since the guests last heard.
 - A guest whose invitation has not gone out yet gets the invitation as the event is now, with your message, instead of an "update" to something they never received. Removing such a guest, or deleting the event, sends them nothing.
 - Switching an account back to "the calendar server sends" now also takes effect for events Noctua had sent itself.
 - An update for one meeting of a series describes that meeting: every later edit reaches the guests, and the email no longer names the first date of the series as the time before.
@@ -38,6 +53,7 @@ and versioning follows [SemVer](https://semver.org/).
 - Accepting one meeting of a series you had declined before brings that meeting back; it stayed hidden.
 - Moving a single meeting of a series you organize asks its guests to answer again, as the standard requires.
 - Calendar invitations and events with long titles, notes or guest names no longer contain lines one byte over the length the iCalendar standard allows.
+- A calendar email that could not be sent no longer says "your draft is safe": it says that a calendar email failed and where to see who was not reached.
 
 ## [0.101.0] - 2026-12-11
 

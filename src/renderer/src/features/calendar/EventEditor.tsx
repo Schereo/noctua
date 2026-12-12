@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type {
   CalendarAttendee,
   CalendarEditScope,
@@ -39,7 +40,10 @@ import { AttendeesSection } from './AttendeesSection'
 import { AvailabilityStrip } from './AvailabilityStrip'
 import { CancelPrompt, SendUpdatePrompt } from './invite/FooterPrompts'
 import { GuestMessage } from './invite/GuestMessage'
-import { saveLabelKey, willSend } from './invite/preview-text'
+import { Icon } from './invite/Icons'
+import type { Tracking } from './invite/tracking-text'
+import { PublishPrompt, RemindPrompt } from './invite/OrganizerPrompts'
+import { guestWords, saveLabelKey, willSend } from './invite/preview-text'
 import { EncryptionNotice, SendPreviewLine } from './invite/SendPreviewLine'
 import { DEFAULT_INVITE_SETTINGS, useInviteSettings } from './invite/useInviteSettings'
 import { VideoCallField } from './invite/VideoCallField'
@@ -101,29 +105,37 @@ type Prompt =
   | { kind: 'delete-scope' }
   | { kind: 'delete-confirm' }
   | { kind: 'cancel'; scope: CalendarEditScope | null }
+  | { kind: 'remind'; emails: string[] }
+  | { kind: 'publish' }
 
 function EditorForm({
   detail,
   recurrenceId,
   initialForm,
-  calendars
+  calendars,
+  fromThread
 }: {
   detail: CalendarEventDetail | null
   /** Occurrence through which the editor was opened (for scope 'this event') */
   recurrenceId: string | null
   initialForm: EventForm
   calendars: readonly CalendarSummary[]
+  /** New event from a mail thread: these guests come from the thread */
+  fromThread?: readonly CalendarAttendee[]
 }): React.JSX.Element {
   const t = useT()
   const closeEditor = useCalendar((s) => s.closeEditor)
   const finishEditor = useCalendar((s) => s.finishEditor)
   const actions = useCalendarEventActions()
+  const queryClient = useQueryClient()
   const [form, setForm] = useState(initialForm)
   // Base for the diff: the state at open time (later sync updates do not change it)
   const [baseline] = useState(() => detail?.fields ?? null)
   const [prompt, setPrompt] = useState<Prompt | null>(null)
   const [busy, setBusy] = useState(false)
-  const [attendees, setAttendees] = useState<CalendarAttendee[]>(() => baseline?.attendees ?? [])
+  const [attendees, setAttendees] = useState<CalendarAttendee[]>(
+    () => baseline?.attendees ?? [...(fromThread ?? [])]
+  )
   // "Save without notifying": for this save only, gone when the editor closes
   const [silent, setSilent] = useState(false)
   const [message, setMessage] = useState('')
@@ -133,6 +145,10 @@ function EditorForm({
   const settings = useInviteSettings().data ?? DEFAULT_INVITE_SETTINGS
   const requireEncryption = useOrgInfo().data?.requireEncryption ?? false
   const mine = useMemo(() => new Set(info?.myAddresses ?? []), [info])
+  const threadGuests = useMemo(
+    () => (fromThread ? new Set(fromThread.map((a) => normEmail(a.email))) : undefined),
+    [fromThread]
+  )
 
   const readOnly = detail?.readOnly ?? false
   const recurring = detail?.recurring ?? false
@@ -179,6 +195,20 @@ function EditorForm({
     ...changes
   })
   const sending = willSend(preview)
+  // Nothing unsaved: the organizer tools act on the event as guests have it
+  const unsaved = changedKeys.length > 0
+  const tracking = useMemo<Tracking | null>(() => {
+    if (!detail || !info || !info.organizerIsMe) return null
+    return {
+      objectId: detail.objectId,
+      delivery: new Map(info.delivery.map((d) => [d.email, d])),
+      answers: new Map(info.answers.map((a) => [a.email, a])),
+      proposals: new Map(info.proposals.map((p) => [p.email, p])),
+      waiting: info.sendWaiting,
+      canSend: !readOnly && !info.autoSchedule && !info.sendWaiting && !unsaved,
+      saveFirst: !readOnly && !info.autoSchedule && unsaved
+    }
+  }, [detail, info, readOnly, unsaved])
   const changed = (field: DetailField): boolean =>
     !!detail && canOrganize && guests.length > 0 && changes.detailFields.includes(field)
 
@@ -276,6 +306,45 @@ function EditorForm({
     else setPrompt({ kind: 'delete-confirm' })
   }
 
+  const runOrganizerTool = async (action: () => Promise<string>): Promise<void> => {
+    setBusy(true)
+    try {
+      toast.info(await action())
+      void queryClient.invalidateQueries({ queryKey: ['calendar', 'scheduling'] })
+      setPrompt(null)
+    } catch (err) {
+      toast.error(
+        t('otFailed', { reason: cleanIpcError(err instanceof Error ? err.message : String(err)) })
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const runRemind = (emails: string[], note: string | null): void => {
+    if (!detail) return
+    void runOrganizerTool(async () => {
+      const res = await invoke('calendar:guests:remind', {
+        objectId: detail.objectId,
+        emails,
+        message: note
+      })
+      return t('otReminderSent', { who: guestWords(res.reminded, names, t) })
+    })
+  }
+
+  const runPublish = (to: string[], note: string | null): void => {
+    if (!detail) return
+    void runOrganizerTool(async () => {
+      const res = await invoke('calendar:events:publish', {
+        objectId: detail.objectId,
+        to,
+        message: note
+      })
+      return t('otInfoSent', { who: guestWords(res.sent, new Map(), t) })
+    })
+  }
+
   const closePrompt = (): void => {
     setPrompt(null)
     // Focus goes back to where the prompt came from
@@ -329,6 +398,18 @@ function EditorForm({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto" style={{ padding: '4px 18px 14px' }}>
+        {fromThread && (
+          <div className="ot-filled" role="note" data-testid="from-thread-note">
+            <Icon name="info" />
+            <span>
+              {fromThread.length === 0
+                ? t('otFilledIn0')
+                : fromThread.length === 1
+                  ? t('otFilledIn1')
+                  : t('otFilledIn', { n: fromThread.length })}
+            </span>
+          </div>
+        )}
         <fieldset disabled={readOnly || busy} className="cal-fieldset">
           <input
             autoFocus={!detail}
@@ -371,8 +452,9 @@ function EditorForm({
             onChange={setAttendees}
             invitation={info?.invitation ?? null}
             myState={myState}
-            delivery={info?.delivery ?? []}
-            sendWaiting={info?.sendWaiting ?? false}
+            tracking={tracking}
+            fromThread={threadGuests}
+            onRemind={(emails) => setPrompt({ kind: 'remind', emails })}
             onAnswered={(p) => {
               setAnswered(p)
               if (p === 'DECLINED') closeEditor()
@@ -543,6 +625,23 @@ function EditorForm({
             onKeep={closePrompt}
           />
         )}
+        {prompt?.kind === 'remind' && (
+          <RemindPrompt
+            emails={prompt.emails}
+            names={names}
+            busy={busy}
+            onSend={(note) => runRemind(prompt.emails, note)}
+            onCancel={closePrompt}
+          />
+        )}
+        {prompt?.kind === 'publish' && (
+          <PublishPrompt
+            guests={new Set([...guests, ...mine])}
+            busy={busy}
+            onSend={runPublish}
+            onCancel={closePrompt}
+          />
+        )}
         {prompt?.kind === 'delete-confirm' && (
           <div className="flex items-center gap-3">
             <span style={{ font: '400 var(--fs-sm) var(--serif)', fontStyle: 'italic' }}>
@@ -592,6 +691,17 @@ function EditorForm({
               <button type="button" className="text-btn" onClick={closeEditor}>
                 {readOnly ? t('cvClose') : t('cancel')}
               </button>
+              {detail && canOrganize && !unsaved && (
+                <button
+                  type="button"
+                  className="text-btn"
+                  disabled={busy}
+                  onClick={() => setPrompt({ kind: 'publish' })}
+                  data-testid="send-as-information"
+                >
+                  {t('otInfoOpen')}
+                </button>
+              )}
               {detail && !readOnly && (
                 <button
                   type="button"
@@ -682,6 +792,7 @@ export function EventEditor({
         recurrenceId={null}
         initialForm={editor.form}
         calendars={calendars}
+        fromThread={editor.fromThread}
       />
     )
   }

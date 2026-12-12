@@ -309,6 +309,43 @@ export const INVITATION_STRINGS = {
     de: 'Überschneidet sich mit {event}, {time}'
   },
   icDayClashWord: { en: 'clashes', de: 'überschneidet sich' },
+  icWeekHeading: { en: 'Your week', de: 'Deine Woche' },
+  icWeekHeadingTwo: { en: 'Your two weeks', de: 'Deine zwei Wochen' },
+  icWeekFree: { en: 'free', de: 'frei' },
+  icWeekOne: { en: '1 event', de: '1 Termin' },
+  icWeekCount: { en: '{n} events', de: '{n} Termine' },
+  icWeekInEvent: { en: 'part of this event', de: 'Teil dieses Termins' },
+  icWeekNoTitle: { en: '(No title)', de: '(Ohne Titel)' },
+  icWeekAllDay: { en: 'all day', de: 'ganztägig' },
+  icWeekNoneDay: {
+    en: 'Nothing in your calendar on this day',
+    de: 'An diesem Tag steht nichts in deinem Kalender'
+  },
+  icWeekNoneDays: {
+    en: 'Nothing in your calendar on these days',
+    de: 'An diesen Tagen steht nichts in deinem Kalender'
+  },
+  icWeekBusyDayOne: {
+    en: '1 event of yours is on this day: {list}.',
+    de: '1 Termin von dir liegt an diesem Tag: {list}.'
+  },
+  icWeekBusyDay: {
+    en: '{n} events of yours are on this day: {list}.',
+    de: '{n} Termine von dir liegen an diesem Tag: {list}.'
+  },
+  icWeekBusyDaysOne: {
+    en: '1 event of yours is on these days: {list}.',
+    de: '1 Termin von dir liegt an diesen Tagen: {list}.'
+  },
+  icWeekBusyDays: {
+    en: '{n} events of yours are on these days: {list}.',
+    de: '{n} Termine von dir liegen an diesen Tagen: {list}.'
+  },
+  icWeekMore: { en: 'And {n} more.', de: 'Und {n} weitere.' },
+  icWeekBeyond: {
+    en: 'The event runs {n} more days than shown.',
+    de: 'Der Termin dauert {n} Tage länger als gezeigt.'
+  },
   icDayFree: { en: 'Free at this time', de: 'Zu dieser Zeit frei' },
   icAccept: { en: 'Accept', de: 'Zusagen' },
   icMaybe: { en: 'Maybe', de: 'Vielleicht' },
@@ -347,8 +384,29 @@ export const INVITATION_STRINGS = {
   icMenuComment: { en: 'Add a comment', de: 'Kommentar hinzufügen' },
   icMenuPutIn: { en: 'Put it in', de: 'Eintragen in' },
   icMenuReadOnly: { en: 'read-only', de: 'schreibgeschützt' },
+  icMenuOnly: { en: 'Only this one · {date}', de: 'Nur diesen Termin · {date}' },
+  icOnlyNote: {
+    en: 'Answering only {date}. The rest of the series keeps your earlier answer.',
+    de: 'Antwort nur für {date}. Der Rest der Serie behält deine frühere Antwort.'
+  },
+  icWholeSeries: { en: 'Whole series', de: 'Ganze Serie' },
+  icOnlyDate: { en: 'only {date}', de: 'nur {date}' },
+  icOtherAnswers: { en: 'Answered differently:', de: 'Anders beantwortet:' },
+  icMenuAnswerAs: { en: 'Answer as', de: 'Antworten als' },
+  icAsChosen: { en: 'You answer as {address}.', de: 'Du antwortest als {address}.' },
+  icAsThrough: {
+    en: 'This invitation went to {through}. You answer as {address}.',
+    de: 'Diese Einladung ging an {through}. Du antwortest als {address}.'
+  },
+  icAsNotGuest: {
+    en: 'None of your addresses is among the guests. You answer as {address}.',
+    de: 'Keine deiner Adressen steht bei den Gästen. Du antwortest als {address}.'
+  },
+  icAsChange: {
+    en: 'Change it under More › Answer as.',
+    de: 'Ändern unter Mehr › Antworten als.'
+  },
   icMenuPropose: { en: 'Propose a new time', de: 'Neue Zeit vorschlagen' },
-  icMenuLater: { en: 'later', de: 'später' },
   icCommentLabel: {
     en: 'Comment for {organizer} (optional)',
     de: 'Kommentar für {organizer} (optional)'
@@ -424,6 +482,7 @@ export const INVITATION_STRINGS = {
     en: 'A newer version of this invitation arrived on {date}. Answer there.',
     de: 'Eine neuere Version dieser Einladung kam am {date}. Antworte dort.'
   },
+  icGoToNewer: { en: 'Go to the newer email', de: 'Zur neueren E-Mail' },
   icOutdatedPlain: {
     en: 'A newer version of this invitation exists. Answer there.',
     de: 'Es gibt eine neuere Version dieser Einladung. Antworte dort.'
@@ -479,10 +538,6 @@ export const INVITATION_STRINGS = {
     en: 'Not noted: the sender is not this guest, or the event is not in your calendar.',
     de: 'Nicht vermerkt: Der Absender ist nicht dieser Gast, oder der Termin ist nicht in deinem Kalender.'
   },
-  icProposalNote: {
-    en: 'To agree, change the time of the event in your calendar.',
-    de: 'Um zuzustimmen, ändere die Zeit des Termins in deinem Kalender.'
-  },
   icFailed: { en: 'That did not work: {reason}', de: 'Das hat nicht geklappt: {reason}' },
 
   // ── Receiving: the Declined list ──
@@ -517,5 +572,19 @@ export const INVITATION_STRINGS = {
   dcEmptyYes: { en: 'Delete all', de: 'Alle löschen' },
   dcCancel: { en: 'Cancel', de: 'Abbrechen' },
   dcRestored: { en: 'Back in your calendar', de: 'Wieder in deinem Kalender' },
+  dcHeldAccept: {
+    en: 'Comes back in {s} s. {organizer} hears that you accept.',
+    de: 'Kommt in {s} s zurück. {organizer} erfährt, dass du zusagst.'
+  },
+  dcHeldMaybe: {
+    en: 'Comes back in {s} s. {organizer} hears "maybe".',
+    de: 'Kommt in {s} s zurück. {organizer} erfährt „vielleicht“.'
+  },
+  dcHeldSilent: {
+    en: 'Comes back in {s} s. Nobody is told.',
+    de: 'Kommt in {s} s zurück. Niemand wird benachrichtigt.'
+  },
+  dcRestoreNow: { en: 'Restore now', de: 'Jetzt wiederherstellen' },
+  dcRestoreFailed: { en: 'Not restored: {reason}', de: 'Nicht wiederhergestellt: {reason}' },
   dcBack: { en: 'Back to the calendar', de: 'Zurück zum Kalender' }
 } as const
