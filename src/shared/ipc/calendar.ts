@@ -211,6 +211,15 @@ export const calendarInvokeContract = {
     input: z.object({}),
     output: z.object({ events: z.array(declinedEventSchema) })
   },
+  // Declined events as grid entries ("Show declined"): drawn only, never busy
+  'calendar:declined:instances': {
+    input: z.object({
+      rangeStart: z.number(),
+      rangeEnd: z.number(),
+      tz: z.string().max(100).optional()
+    }),
+    output: z.object({ events: z.array(calendarInstanceSchema) })
+  },
   // Held for the undo window like an answer; undo and restoreNow end it
   'calendar:declined:restore': {
     input: declinedRestoreInputSchema,

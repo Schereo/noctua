@@ -16,6 +16,7 @@ import {
   markEventSuggestionEditing
 } from '../../calendar/event-suggestions'
 import { deleteDeclined, emptyDeclined, listDeclined } from '../../calendar/declined'
+import { declinedInstances } from '../../calendar/declined-grid'
 import { joinLinks } from '../../calendar/join-link'
 import { queryFreeBusy, selfBusy } from '../../calendar/freebusy'
 import {
@@ -164,6 +165,8 @@ export const calendarHandlers: CalendarHandlers = {
   },
 
   'calendar:declined:list': () => ({ events: listDeclined(getDb()) }),
+
+  'calendar:declined:instances': (input) => ({ events: declinedInstances(getDb(), input) }),
 
   'calendar:declined:restore': (input) => holdRestore(getDb(), input),
 

@@ -114,6 +114,8 @@ export const CALENDAR_STRINGS = {
   cvPendingTip: { en: 'Not synced to the server yet', de: 'Noch nicht mit dem Server abgeglichen' },
   cvPending: { en: 'Not synced yet', de: 'Nicht abgeglichen' },
   cvNoTitle: { en: '(No title)', de: '(Ohne Titel)' },
+  cvShowDeclined: { en: 'Show declined', de: 'Abgelehnte zeigen' },
+  cvDeclined: { en: 'Declined', de: 'Abgelehnt' },
   cvAllDayShort: { en: 'All day', de: 'Ganztägig' },
   cvAllDay: { en: 'All day', de: 'Ganztägig' },
   cvNewAllDayOn: { en: 'New all-day event on {day}', de: 'Neuer ganztägiger Termin am {day}' },

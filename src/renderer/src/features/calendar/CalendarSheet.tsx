@@ -8,7 +8,10 @@ import {
   useCalendarAccounts,
   useCalendarEvents,
   useCalendars,
-  usePrefetchEvents
+  useDeclined,
+  useDeclinedInGrid,
+  usePrefetchEvents,
+  useShowDeclined
 } from '@renderer/queries/calendar'
 import { OwlGlyph } from '@renderer/components/paper/OwlGlyph'
 import {
@@ -132,7 +135,18 @@ export function CalendarSheet(): React.JSX.Element {
     () => (cal.mode === 'month' ? monthGrid(anchorDate) : []),
     [cal.mode, anchorDate]
   )
-  const { events } = useCalendarEvents(range.start.getTime(), range.end.getTime(), visibleIds)
+  const { events: own } = useCalendarEvents(range.start.getTime(), range.end.getTime(), visibleIds)
+  const showDeclined = useShowDeclined()
+  const anyDeclined = (useDeclined().data?.length ?? 0) > 0
+  const declined = useDeclinedInGrid(range.start.getTime(), range.end.getTime(), showDeclined.on)
+  // Declined events are drawn only: they are not in the calendar
+  const events = useMemo(
+    () =>
+      declined.length === 0
+        ? own
+        : [...own, ...declined].sort((a, b) => a.startUtc - b.startUtc || a.endUtc - b.endUtc),
+    [own, declined]
+  )
 
   const adjacent = useMemo(() => {
     const prev = visibleRange(cal.mode, shiftAnchor(cal.mode, anchorDate, -1))
@@ -168,7 +182,8 @@ export function CalendarSheet(): React.JSX.Element {
       } else if (action === 'new') {
         startNewEvent(wr, anchor, t('cvNoWritable'))
       } else if (action === 'open' || action === 'edit') {
-        if (selected) st.openExisting(selected.objectId, selected.recurrenceId)
+        if (selected && selected.objectId < 0) st.openDeclined()
+        else if (selected) st.openExisting(selected.objectId, selected.recurrenceId)
       } else if (action === 'delete') {
         if (selected && !selected.readOnly) {
           st.setDeleteTarget({
@@ -187,7 +202,11 @@ export function CalendarSheet(): React.JSX.Element {
   if (accounts.data && accounts.data.length === 0) return <NoAccount />
 
   const select = (e: CalendarInstance): void => cal.select(instanceKey(e.objectId, e.recurrenceId))
-  const open = (e: CalendarInstance): void => cal.openExisting(e.objectId, e.recurrenceId)
+  const open = (e: CalendarInstance): void => {
+    // A declined event has no editor: it opens the Declined list (Restore, Remove)
+    if (e.objectId < 0) cal.openDeclined()
+    else cal.openExisting(e.objectId, e.recurrenceId)
+  }
   const create = (slot: QuickDraft): void => cal.setQuick(slot)
   const canCreate = writable.length > 0
   const docked = width >= DOCK_MIN_WIDTH
@@ -245,6 +264,16 @@ export function CalendarSheet(): React.JSX.Element {
           </div>
           {cal.mode === 'week' && <span className="mmeta">{weekLabel(lang, days[0])}</span>}
           <div className="ml-auto flex items-center gap-3">
+            {(anyDeclined || showDeclined.on) && (
+              <label className="cal-show-declined">
+                <input
+                  type="checkbox"
+                  checked={showDeclined.on}
+                  onChange={(e) => showDeclined.set(e.target.checked)}
+                />
+                {t('cvShowDeclined')}
+              </label>
+            )}
             <div className="cal-seg" role="group" aria-label={t('cvViewSwitch')}>
               {MODES.map((m) => (
                 <button

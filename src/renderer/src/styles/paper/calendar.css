@@ -245,6 +245,38 @@
   text-decoration: line-through;
 }
 
+/* Declined ("Show declined"): outline only, struck title, the word "Declined" */
+.cal-event[data-declined='true'],
+.cal-bar[data-declined='true'],
+.cal-chip[data-declined='true'] {
+  background: var(--sheet);
+  border: 1px dashed var(--faint);
+  color: var(--secondary);
+}
+
+.cal-event[data-declined='true'] .cal-event__title,
+.cal-bar[data-declined='true'] .cal-bar__title,
+.cal-chip[data-declined='true'] .cal-chip__title {
+  text-decoration: line-through;
+}
+
+.cal-declined-word {
+  flex: none;
+  margin-left: 6px;
+  font: 400 var(--fs-xs) var(--mono);
+  color: var(--secondary);
+}
+
+.cal-show-declined {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 400 var(--fs-sm) var(--serif);
+  color: var(--secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
 /* Bands (all-day / multi-day) */
 .cal-bar {
   position: relative;
