@@ -21,7 +21,10 @@ import {
   invitationAnswerOutputSchema,
   invitationRespondInputSchema,
   invitationRespondOutputSchema,
-  invitationViewSchema
+  invitationViewSchema,
+  proposeTimeInputSchema,
+  remindGuestsInputSchema,
+  sendAsInformationInputSchema
 } from '../invitation-types'
 import { eventSuggestionViewSchema } from '../event-suggestion-types'
 
@@ -205,6 +208,26 @@ export const calendarInvokeContract = {
   'calendar:invitations:sendNow': {
     input: z.object({ invitationId: z.number().int() }),
     output: z.object({ ok: z.literal(true) })
+  },
+  // Propose another time to the organizer (COUNTER), sent at once with the answer for now
+  'calendar:invitations:propose': {
+    input: proposeTimeInputSchema,
+    output: z.object({ ok: z.literal(true) })
+  },
+  // Organizer: the invitation again, marked as a reminder, to guests who have not answered
+  'calendar:guests:remind': {
+    input: remindGuestsInputSchema,
+    output: z.object({ reminded: z.array(z.string()) })
+  },
+  // Organizer: the invitation as it stands again to one guest
+  'calendar:guests:resend': {
+    input: z.object({ objectId: z.number().int(), email: z.string().max(320) }),
+    output: z.object({ ok: z.literal(true) })
+  },
+  // The event as information (PUBLISH) to people who are not guests
+  'calendar:events:publish': {
+    input: sendAsInformationInputSchema,
+    output: z.object({ sent: z.array(z.string()) })
   },
   // Declined events: kept locally until 30 days after they ended
   'calendar:declined:list': {

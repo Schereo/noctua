@@ -27,11 +27,10 @@ import {
   undoAnswer,
   undoRestore
 } from '../../calendar/invite-answers'
-import {
-  getInvitationsForMessage,
-  respondToInvitation
-} from '../../calendar/invitations'
+import { getInvitationsForMessage, respondToInvitation } from '../../calendar/invitations'
 import { removeCancelledEvent } from '../../calendar/invite-cancel'
+import { proposeTime } from '../../calendar/invite-proposal-actions'
+import { remindGuests, resendInvitation, sendAsInformation } from '../../calendar/organizer-tools'
 import { schedulingInfo } from '../../calendar/scheduling-info'
 import {
   createEvent as createCalendarEvent,
@@ -163,6 +162,20 @@ export const calendarHandlers: CalendarHandlers = {
     commitAnswer(getDb(), invitationId)
     return { ok: true }
   },
+
+  'calendar:invitations:propose': (input) => {
+    proposeTime(getDb(), input)
+    return { ok: true }
+  },
+
+  'calendar:guests:remind': (input) => remindGuests(getDb(), input),
+
+  'calendar:guests:resend': (input) => {
+    resendInvitation(getDb(), input)
+    return { ok: true }
+  },
+
+  'calendar:events:publish': (input) => sendAsInformation(getDb(), input),
 
   'calendar:declined:list': () => ({ events: listDeclined(getDb()) }),
 

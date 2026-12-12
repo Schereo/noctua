@@ -38,6 +38,7 @@ import { mailWhen } from './invite-mail-model'
 import { answerOneMeeting, nextOccurrence, occurrenceAnswers } from './invite-occurrence'
 import { answerAsOf, chosenAnswerAs, replySender } from './invite-identity'
 import { daysAround } from './invite-week'
+import { canProposeFor, counterOf, keptOf, myProposalOf } from './invite-proposals'
 import { sendItipMail } from './mailer'
 import {
   getCalAccount,
@@ -62,7 +63,7 @@ import {
  */
 
 const MAX_PARTS_PER_MESSAGE = 4
-const VISIBLE_METHODS = new Set(['REQUEST', 'CANCEL', 'REPLY', 'COUNTER'])
+const VISIBLE_METHODS = new Set(['REQUEST', 'CANCEL', 'REPLY', 'COUNTER', 'DECLINECOUNTER'])
 
 export interface InvitationRow {
   id: number
@@ -313,7 +314,7 @@ function processReply(
 
 // --- View -------------------------------------------------------------------------------------------
 
-function parseAttendeesJson(json: string): CalendarAttendee[] {
+export function parseAttendeesJson(json: string): CalendarAttendee[] {
   try {
     const v = JSON.parse(json) as unknown
     return Array.isArray(v) ? (v as CalendarAttendee[]) : []
@@ -386,6 +387,8 @@ export function toInvitationView(
   const replyAtt = row.method === 'REPLY' ? attendees[0] : undefined
   const orgEmail = row.organizer
   const isRequest = row.method === 'REQUEST'
+  // A proposal shows the user's day around the proposed time
+  const withDay = isRequest || row.method === 'COUNTER'
   const prev = previousVersion(db, row)
   const changes = prev ? changesBetween(prev, row) : []
   const state = inviteState(db, row.id)
@@ -468,7 +471,7 @@ export function toInvitationView(
       row.state !== 'responded' &&
       scheduleDiffers(prev, row),
     autoApplied: state?.auto_applied === 1,
-    day: isRequest ? dayAround(db, row, obj?.id ?? null) : null,
+    day: withDay ? dayAround(db, row, obj?.id ?? null) : null,
     week: isRequest ? daysAround(db, row, obj?.id ?? null) : null,
     pending:
       state?.pending_partstat && state.pending_until !== null
@@ -491,11 +494,15 @@ export function toInvitationView(
     declinedId: declined?.id ?? null,
     nextOccurrence: inSeries ? nextOccurrence(obj.ics, Date.now()) : null,
     occurrenceAnswers: inSeries ? occurrenceAnswers(db, row.uid, obj.ics, mine, Date.now()) : [],
-    newer: outdated ? newestVersion(db, row) : null
+    newer: outdated ? newestVersion(db, row) : null,
+    counter: counterOf(row, obj, senderAddr, mine),
+    myProposal: myProposalOf(db, row, outdated),
+    canPropose: canProposeFor(row, outdated, serverHandlesReply, organizerIsMe),
+    kept: keptOf(db, row, obj, senderAddr)
   }
 }
 
-/** Invitation cards of a message (REQUEST/CANCEL/REPLY/COUNTER only). */
+/** Invitation cards of a message (REQUEST/CANCEL/REPLY/COUNTER/DECLINECOUNTER only). */
 export function getInvitationsForMessage(
   db: Database.Database,
   messageId: number

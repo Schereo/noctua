@@ -27,14 +27,14 @@ export interface DeliveryRow {
   detail: string | null
   updated_at: number
   /** The last mail to this guest was a reminder, sent then */
-  reminded_at?: number | null
+  reminded_at: number | null
 }
 
 const MAX_DETAIL = 300
 
 function upsert(
   db: Database.Database,
-  row: Omit<DeliveryRow, 'updated_at'> & { outboxId: number | null },
+  row: Omit<DeliveryRow, 'updated_at' | 'reminded_at'> & { outboxId: number | null },
   now: number
 ): void {
   db.prepare(
@@ -153,7 +153,10 @@ export function recordScheduleStatus(db: Database.Database, ics: string, now = D
   if (!/SCHEDULE-STATUS/i.test(ics)) return
   try {
     const root = parseCalendar(ics)
-    const found = new Map<string, Omit<DeliveryRow, 'updated_at'> & { outboxId: null }>()
+    const found = new Map<
+      string,
+      Omit<DeliveryRow, 'updated_at' | 'reminded_at'> & { outboxId: null }
+    >()
     for (const ev of root.getAllSubcomponents('vevent')) {
       const uid = ev.getFirstPropertyValue('uid')
       if (typeof uid !== 'string') continue

@@ -1,8 +1,7 @@
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { UserError } from '@shared/errors'
-import type { GuestTracking } from '@shared/invitation-types'
+import type { SchedulingInfo } from '@shared/invitation-types'
 import { getSetting } from '../db'
-import { listDelivery } from './delivery'
 import { mailAccountForAddress, myAddresses, ownAddressOf } from './identity'
 import { parseCalendar, readAttendees, serializeCalendar, splitComponents } from './ics'
 import { renderInviteMail, type MailLang } from './invite-mail'
@@ -64,7 +63,7 @@ function ownedEvent(db: Database.Database, objectId: number): Owned {
 }
 
 /** Why Noctua cannot send a mail about this event right now; null when it can. */
-function sendBlock(db: Database.Database, e: Owned): GuestTracking['blocked'] {
+function sendBlock(db: Database.Database, e: Owned): 'server' | 'waiting' | null {
   if (serverSchedules(e.account)) return 'server'
   const waiting =
     db
@@ -92,23 +91,27 @@ function requireSendable(db: Database.Database, e: Owned): void {
     )
 }
 
-interface Answer {
-  at: number | null
-  comment: string | null
-}
-
-/** The last applied answer mail of each guest: when it came and what it said. */
-function answersOf(db: Database.Database, uid: string): Map<string, Answer> {
+/**
+ * What each guest answered with: the time and comment of their last applied
+ * answer mail for the event's current version (an answer to an older time
+ * says nothing about the current one). Answers for single meetings of a
+ * series are left out.
+ */
+export function guestAnswers(
+  db: Database.Database,
+  uid: string,
+  sequence: number
+): SchedulingInfo['answers'] {
   const rows = db
     .prepare(
       `SELECT i.attendees_json, i.ics, m.date FROM invitations i
          JOIN messages m ON m.id = i.message_id
         WHERE i.uid = ? AND i.method = 'REPLY' AND i.state = 'reply-applied'
-          AND i.recurrence_id IS NULL
+          AND i.recurrence_id IS NULL AND i.sequence >= ?
         ORDER BY m.date, i.id`
     )
-    .all(uid) as Array<{ attendees_json: string; ics: string; date: number | null }>
-  const out = new Map<string, Answer>()
+    .all(uid, sequence) as Array<{ attendees_json: string; ics: string; date: number | null }>
+  const out = new Map<string, SchedulingInfo['answers'][number]>()
   for (const row of rows) {
     let email: string | null
     try {
@@ -118,53 +121,19 @@ function answersOf(db: Database.Database, uid: string): Map<string, Answer> {
       email = null
     }
     if (!email) continue
-    let comment: string | null
-    try {
-      const { master, overrides } = splitComponents(parseCalendar(row.ics), 'vevent')
-      const value = (master ?? overrides[0])?.getFirstPropertyValue('comment')
-      comment =
-        typeof value === 'string' && value.trim() ? value.trim().slice(0, MAX_MESSAGE) : null
-    } catch {
-      comment = null
-    }
-    out.set(email, { at: row.date, comment })
+    out.set(email, { email, at: row.date, comment: commentOf(row.ics) })
   }
-  return out
+  return [...out.values()]
 }
 
-/** Who answered what, when, and whether the invitation reached them. */
-export function guestTracking(db: Database.Database, objectId: number): GuestTracking {
-  const e = ownedEvent(db, objectId)
-  const { master, overrides } = splitComponents(parseCalendar(e.obj.ics), 'vevent')
-  const comp = master ?? overrides[0]
-  const attendees = comp
-    ? readAttendees(comp).filter((a) => a.email.toLowerCase() !== e.organizer)
-    : []
-  const delivery = new Map(
-    listDelivery(db, e.obj.uid)
-      .filter((d) => d.method !== 'REPLY')
-      .map((d) => [d.recipient, d])
-  )
-  const answers = answersOf(db, e.obj.uid)
-  return {
-    blocked: sendBlock(db, e),
-    guests: attendees.map((a) => {
-      const email = a.email.toLowerCase()
-      const d = delivery.get(email)
-      const answer = answers.get(email)
-      const answered = a.partstat !== 'NEEDS-ACTION'
-      return {
-        email,
-        name: a.name,
-        partstat: a.partstat,
-        sentAt: d && d.method === 'REQUEST' ? d.updated_at : null,
-        remindedAt: d?.reminded_at ?? null,
-        delivery: d ? { channel: d.channel, state: d.state, code: d.code, reason: d.detail } : null,
-        // An answer mail from before the last new time no longer tells anything
-        answeredAt: answered ? (answer?.at ?? null) : null,
-        comment: answered ? (answer?.comment ?? null) : null
-      }
-    })
+/** The COMMENT of a scheduling message, trimmed and capped; null when there is none. */
+export function commentOf(ics: string): string | null {
+  try {
+    const { master, overrides } = splitComponents(parseCalendar(ics), 'vevent')
+    const value = (master ?? overrides[0])?.getFirstPropertyValue('comment')
+    return typeof value === 'string' && value.trim() ? value.trim().slice(0, MAX_MESSAGE) : null
+  } catch {
+    return null
   }
 }
 

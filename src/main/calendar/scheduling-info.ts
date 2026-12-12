@@ -4,6 +4,8 @@ import type { SchedulingInfo } from '@shared/invitation-types'
 import { listDelivery } from './delivery'
 import { myAddresses, ownAddressOf } from './identity'
 import { organizerOf } from './itip'
+import { openProposals } from './invite-proposals'
+import { guestAnswers } from './organizer-tools'
 import { getCalAccount, getCalendar, serverSchedules, type CalObjectRow } from './repo'
 
 // --- Scheduling context for the event editor ----------------------------------------------------------
@@ -33,6 +35,8 @@ export function schedulingInfo(
   let organizerIsMe = true
   let invitation: SchedulingInfo['invitation'] = null
   let delivery: SchedulingInfo['delivery'] = []
+  let answers: SchedulingInfo['answers'] = []
+  let proposals: SchedulingInfo['proposals'] = []
   let sendWaiting = false
   if (input.objectId !== undefined) {
     const obj = db.prepare('SELECT * FROM cal_objects WHERE id = ?').get(input.objectId) as
@@ -50,8 +54,11 @@ export function schedulingInfo(
             state: d.state,
             code: d.code,
             reason: d.detail,
-            at: d.updated_at
+            at: d.updated_at,
+            remindedAt: d.reminded_at
           }))
+        answers = guestAnswers(db, obj.uid, obj.sequence)
+        proposals = openProposals(db, obj, mine)
         sendWaiting =
           db
             .prepare('SELECT 1 FROM cal_itip_queue WHERE account_id = ? AND uid = ? LIMIT 1')
@@ -74,6 +81,8 @@ export function schedulingInfo(
     serverHost: hostOf(account.server_url),
     delivery,
     sendWaiting,
+    answers,
+    proposals,
     ownAddress: ownAddressOf(db, account),
     myAddresses: [...mine],
     organizerIsMe,

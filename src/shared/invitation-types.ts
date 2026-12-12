@@ -28,8 +28,21 @@ export const invitationStateSchema = z.enum([
   'removed',
   'reply-applied',
   'reply-ignored',
-  'ignored'
+  'ignored',
+  // A guest's proposal (COUNTER) the user, as organizer, accepted or turned down
+  'counter-accepted',
+  'counter-kept'
 ])
+
+/** A time for one event: UTC instants. Proposals are made for events of hours only. */
+const proposedTimeSchema = z.object({ startUtc: z.number(), endUtc: z.number() })
+
+/** The time an event or a meeting of a series has. */
+const eventTimeSchema = z.object({
+  startUtc: z.number(),
+  endUtc: z.number(),
+  allDay: z.boolean()
+})
 
 export const invitationChangeFieldSchema = z.enum([
   'time',
@@ -209,6 +222,42 @@ export const invitationViewSchema = z.object({
   occurrenceAnswers: z.array(
     z.object({ recurrenceId: z.string(), startUtc: z.number(), partstat: rsvpPartstatSchema })
   ),
+  /**
+   * COUNTER for an event the user organizes: what a guest proposes and what
+   * became of it. untrusted: the mail does not come from that guest, or the
+   * event is not the user's. outdated: the event changed since the proposal.
+   */
+  counter: z
+    .object({
+      status: z.enum(['open', 'outdated', 'accepted', 'kept', 'untrusted']),
+      proposer: z.object({ email: z.string(), name: z.string().nullable() }),
+      comment: z.string().nullable(),
+      /** The event's time as it stands now */
+      current: eventTimeSchema.nullable(),
+      /** Guests who get the update when the new time is accepted */
+      guestCount: z.number(),
+      decidedAt: z.number().nullable()
+    })
+    .nullable(),
+  /** REQUEST: the time the user proposed to the organizer, while no answer to it came */
+  myProposal: proposedTimeSchema
+    .extend({ at: z.number(), comment: z.string().nullable() })
+    .nullable(),
+  /** REQUEST: the user can propose another time (see invite-proposals.ts) */
+  canPropose: z.boolean(),
+  /**
+   * DECLINECOUNTER: the organizer keeps the time. `trusted`: the mail comes
+   * from the organizer of the event in the calendar. `invitationId`: the
+   * newest invitation for the event, which the answer buttons answer.
+   */
+  kept: z
+    .object({
+      trusted: z.boolean(),
+      comment: z.string().nullable(),
+      invitationId: z.number().nullable(),
+      myPartstat: z.string().nullable()
+    })
+    .nullable(),
   /** Mail with the newest version, when this one is out of date */
   newer: z
     .object({ messageId: z.number(), receivedAt: z.number().nullable(), threadKey: z.string() })
@@ -313,7 +362,9 @@ export const guestDeliverySchema = z.object({
   /** SMTP code or SCHEDULE-STATUS, when the guest could not be reached */
   code: z.string().nullable(),
   reason: z.string().nullable(),
-  at: z.number()
+  at: z.number(),
+  /** The last mail to this guest was the invitation sent again as a reminder, then */
+  remindedAt: z.number().nullable()
 })
 export type GuestDelivery = z.infer<typeof guestDeliverySchema>
 
@@ -322,38 +373,6 @@ export const schedulingInfoInputSchema = z.object({
   calendarId: z.number().int(),
   objectId: z.number().int().optional()
 })
-
-/** Who answered an event the user organizes, and whether the invitation reached each guest. */
-export const guestTrackingSchema = z.object({
-  /**
-   * Why Noctua cannot send a reminder or the invitation again: the calendar
-   * server sends for this account, or the last change is still waiting to go out
-   */
-  blocked: z.enum(['server', 'waiting']).nullable(),
-  guests: z.array(
-    z.object({
-      email: z.string(),
-      name: z.string().nullable(),
-      partstat: z.string(),
-      /** When the last invitation or update went to this guest */
-      sentAt: z.number().nullable(),
-      /** That last mail was a reminder */
-      remindedAt: z.number().nullable(),
-      delivery: z
-        .object({
-          channel: z.enum(['mail', 'server']),
-          state: z.enum(['queued', 'sent', 'delivered', 'rejected', 'failed', 'unknown']),
-          code: z.string().nullable(),
-          reason: z.string().nullable()
-        })
-        .nullable(),
-      answeredAt: z.number().nullable(),
-      /** What the guest wrote with the answer */
-      comment: z.string().nullable()
-    })
-  )
-})
-export type GuestTracking = z.infer<typeof guestTrackingSchema>
 
 export const schedulingInfoSchema = z.object({
   accountId: z.number().int(),
@@ -365,6 +384,19 @@ export const schedulingInfoSchema = z.object({
   delivery: z.array(guestDeliverySchema),
   /** Invitations wait for the calendar to sync before they go out */
   sendWaiting: z.boolean(),
+  /** What each guest answered with, from their last answer mail for the current version */
+  answers: z.array(
+    z.object({ email: z.string(), at: z.number().nullable(), comment: z.string().nullable() })
+  ),
+  /** Open proposals of guests for another time (COUNTER), one per guest */
+  proposals: z.array(
+    proposedTimeSchema.extend({
+      email: z.string(),
+      comment: z.string().nullable(),
+      messageId: z.number(),
+      threadKey: z.string()
+    })
+  ),
   /** Primary address of the calendar account (organizer of new events) */
   ownAddress: z.string().nullable(),
   /** All own addresses (lowercase) */
@@ -375,3 +407,28 @@ export const schedulingInfoSchema = z.object({
   invitation: z.object({ id: z.number().int(), myPartstat: z.string().nullable() }).nullable()
 })
 export type SchedulingInfo = z.infer<typeof schedulingInfoSchema>
+
+/** Remind guests who have not answered (the invitation again, marked as a reminder). */
+export const remindGuestsInputSchema = z.object({
+  objectId: z.number().int(),
+  /** Only these guests; left out: everyone who has not answered */
+  emails: z.array(z.string().max(320)).max(200).optional(),
+  message: z.string().max(2000).nullable().optional()
+})
+
+/** Send the event as information (METHOD:PUBLISH) to people who are not guests. */
+export const sendAsInformationInputSchema = z.object({
+  objectId: z.number().int(),
+  to: z.array(z.string().max(320)).min(1).max(50),
+  message: z.string().max(2000).nullable().optional()
+})
+
+/** Propose another time to the organizer (METHOD:COUNTER), with the answer for now. */
+export const proposeTimeInputSchema = z.object({
+  invitationId: z.number().int(),
+  proposed: proposedTimeSchema,
+  comment: z.string().max(2000).optional(),
+  /** The answer for the time as it stands, until the organizer decides */
+  partstat: rsvpPartstatSchema
+})
+export type ProposeTimeInput = z.infer<typeof proposeTimeInputSchema>

@@ -19,6 +19,7 @@ import {
   sendReply
 } from './invitations'
 import { parseItip } from './itip'
+import { acceptCounter, keepTime, openCounter } from './invite-proposal-actions'
 
 /**
  * Answers with an undo window, and Restore from the Declined list.
@@ -63,20 +64,33 @@ interface HeldOptions {
   answerAs?: string
 }
 
-/** Holds an answer for the undo window. Returns when it will be carried out. */
+/**
+ * Holds an answer for the undo window. Returns when it will be carried out.
+ *
+ * On a guest's proposal (COUNTER) the answer is the organizer's decision:
+ * ACCEPTED moves the event to the proposed time, DECLINED keeps the time.
+ */
 export function answerInvitation(
   db: Database.Database,
   input: InvitationRespondInput,
   now = Date.now()
 ): { sendsAt: number } {
   const row = requireInvitation(db, input.invitationId)
-  if (row.method !== 'REQUEST')
+  if (row.method === 'COUNTER') {
+    openCounter(db, row.id)
+    if (input.partstat === 'TENTATIVE')
+      throw new UserError(
+        'Ein Vorschlag wird angenommen oder nicht',
+        'A proposal is accepted or not'
+      )
+  } else if (row.method !== 'REQUEST') {
     throw new UserError(
       'Auf diese Nachricht kann nicht geantwortet werden',
       'This message cannot be answered'
     )
-  if (isOutdated(db, row, findObjectByUid(db, row.uid)))
+  } else if (isOutdated(db, row, findObjectByUid(db, row.uid))) {
     throw new UserError('Diese Einladung ist nicht mehr aktuell', 'This invitation is out of date')
+  }
   const sendsAt = now + ANSWER_HOLD_MS
   const opts: HeldOptions = {
     ...(input.comment?.trim() ? { comment: input.comment.trim() } : {}),
@@ -146,12 +160,16 @@ export function commitAnswer(
   if (!held) return
   // Cleared first: an answer that fails is not tried again by itself
   clearHeld(db, invitationId)
+  const opts = heldOptions(held.pending_opts)
   try {
-    respondToInvitation(
-      db,
-      { invitationId, partstat: held.pending_partstat, ...heldOptions(held.pending_opts) },
-      ctx
-    )
+    const { method } = requireInvitation(db, invitationId)
+    if (method === 'COUNTER') {
+      const comment = opts.comment ?? null
+      if (held.pending_partstat === 'ACCEPTED') acceptCounter(db, invitationId, comment, ctx)
+      else keepTime(db, invitationId, comment, ctx)
+    } else {
+      respondToInvitation(db, { invitationId, partstat: held.pending_partstat, ...opts }, ctx)
+    }
   } catch (error) {
     db.prepare('UPDATE cal_invite_state SET error = ? WHERE invitation_id = ?').run(
       failureText(
