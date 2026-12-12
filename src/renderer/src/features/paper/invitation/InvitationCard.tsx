@@ -16,6 +16,7 @@ import {
   givenAnswer,
   headerLine,
   KIND_KEYS,
+  meetingDay,
   NO_OPTIONS,
   organizerName,
   type Answer,
@@ -211,9 +212,11 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
         partstat,
         ...(comment ? { comment } : {}),
         ...(chosenCalendar !== null && !inv.localEvent ? { calendarId: chosenCalendar } : {}),
-        ...(silent ? { silent: true } : {})
+        ...(silent ? { silent: true } : {}),
+        ...(options.occurrence ? { occurrence: options.occurrence } : {})
       })
       setChanging(false)
+      setOptions((o) => ({ ...o, occurrence: null }))
       setFocus('undo')
       const title = inv.summary ?? t('icUntitled')
       toastId.current = toast.countdown({
@@ -323,6 +326,14 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
             : t('icOutdatedPlain')}
         </CardNote>
       )}
+      {inv.occurrenceAnswers.length > 0 && !pending && (
+        <CardNote>
+          {t('icOtherAnswers')}{' '}
+          {inv.occurrenceAnswers
+            .map((o) => `${meetingDay(o.recurrenceId, lang)}: ${t(HELD_KEYS[o.partstat])}`)
+            .join(' · ')}
+        </CardNote>
+      )}
       {inv.answerError && !pending && (
         <CardNote warn>{t('icAnswerFailed', { reason: inv.answerError })}</CardNote>
       )}
@@ -367,6 +378,8 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
           }
         >
           <b>{t(HELD_KEYS[pending.partstat])}</b>
+          {pending.occurrence &&
+            ` · ${t('icOnlyDate', { date: meetingDay(pending.occurrence, lang) })}`}
           {' · '}
           {t(options.silent || inv.serverHandlesReply ? 'icHeldApplies' : 'icHeldGoes', {
             s: secondsLeft
@@ -387,6 +400,21 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
             busy={busy}
             focusFirst={focus === 'bar'}
           />
+          {options.occurrence && (
+            <CardNote
+              action={
+                <button
+                  type="button"
+                  className="inv-link"
+                  onClick={() => setOptions({ ...options, occurrence: null })}
+                >
+                  {t('icWholeSeries')}
+                </button>
+              }
+            >
+              {t('icOnlyNote', { date: meetingDay(options.occurrence, lang) })}
+            </CardNote>
+          )}
           <div className="inv-tell">
             {tellLine(inv, organizer, calendarName, options, t)}
             {changing && (

@@ -4,8 +4,7 @@ import type { CalendarAttendee } from '@shared/calendar-types'
 import type {
   InvitationRespondInput,
   InvitationView,
-  RsvpPartstat,
-  SchedulingInfo
+  RsvpPartstat
 } from '@shared/invitation-types'
 import { getSetting } from '../db'
 import type { ParsedCalendarPart } from '../mail/parser'
@@ -13,7 +12,7 @@ import { defaultEditContext, type EditContext } from './edit'
 import { forgetDeclined, recordDeclined } from './declined'
 import { listDelivery } from './delivery'
 import { findZone } from './tz'
-import { calendarAccountAddresses, myAddresses, ownAddressOf } from './identity'
+import { calendarAccountAddresses, myAddresses } from './identity'
 import { parseCalendar, vtimezonesOf } from './ics'
 import {
   buildReplyIcs,
@@ -40,14 +39,14 @@ import {
   scheduleDiffers
 } from './invite-view'
 import { mailWhen } from './invite-mail-model'
+import { answerOneMeeting, nextOccurrence, occurrenceAnswers } from './invite-occurrence'
 import { sendItipMail } from './mailer'
 import {
   getCalAccount,
   getCalendar,
   type CalAccountRow,
   type CalendarRow,
-  type CalObjectRow,
-  serverSchedules
+  type CalObjectRow
 } from './repo'
 import {
   applyIcsToObject,
@@ -357,6 +356,15 @@ function timeZoneKnown(row: InvitationRow): boolean {
   }
 }
 
+function heldOccurrence(optsJson: string | null | undefined): string | null {
+  try {
+    const value = JSON.parse(optsJson ?? '{}') as { occurrence?: unknown }
+    return typeof value.occurrence === 'string' ? value.occurrence : null
+  } catch {
+    return null
+  }
+}
+
 export function toInvitationView(
   db: Database.Database,
   row: InvitationRow,
@@ -384,6 +392,15 @@ export function toInvitationView(
   const state = inviteState(db, row.id)
   const outdated = isOutdated(db, row, obj)
   const suggested = suggestCalendarId(db, mailAccountId, row.my_address)
+  // A series invitation whose series is in the calendar: single meetings can be answered
+  const inSeries =
+    isRequest &&
+    !outdated &&
+    row.recurrence_id === null &&
+    row.rrule !== null &&
+    obj !== undefined &&
+    stored?.hasMe === true &&
+    !organizerIsMe
   const declined = db
     .prepare('SELECT id FROM cal_declined WHERE uid = ? AND recurrence_id = ?')
     .get(row.uid, row.recurrence_id ?? '') as { id: number } | undefined
@@ -454,7 +471,11 @@ export function toInvitationView(
     day: isRequest ? dayAround(db, row, obj?.id ?? null) : null,
     pending:
       state?.pending_partstat && state.pending_until !== null
-        ? { partstat: state.pending_partstat as RsvpPartstat, sendsAt: state.pending_until }
+        ? {
+            partstat: state.pending_partstat as RsvpPartstat,
+            sendsAt: state.pending_until,
+            occurrence: heldOccurrence(state.pending_opts)
+          }
         : null,
     answerError: state?.error ?? null,
     replyError: isRequest && row.state === 'responded' ? replyFailure(db, row.uid) : null,
@@ -467,6 +488,8 @@ export function toInvitationView(
         .prepare('SELECT 1 FROM cal_invite_calendar WHERE mail_account_id = ? AND calendar_id IS ?')
         .get(mailAccountId, suggested) !== undefined,
     declinedId: declined?.id ?? null,
+    nextOccurrence: inSeries ? nextOccurrence(obj.ics, Date.now()) : null,
+    occurrenceAnswers: inSeries ? occurrenceAnswers(db, row.uid, obj.ics, mine, Date.now()) : [],
     newer: outdated ? newestVersion(db, row) : null
   }
 }
@@ -559,6 +582,8 @@ export interface ReplySource {
   myAddress: string
   myName: string | null
   mailAccountId: number
+  /** The answer is for this one meeting of a series (the source holds it as an exception) */
+  recurrenceId?: string | null
 }
 
 /** Sends the answer to the organizer by mail (iMIP REPLY) through the outbox. */
@@ -575,7 +600,8 @@ export function sendReply(
     attendeeName: src.myName,
     partstat,
     comment,
-    now: ctx.now
+    now: ctx.now,
+    recurrenceId: src.recurrenceId ?? null
   })
   const rendered = renderInviteMail(
     {
@@ -762,6 +788,16 @@ export function respondToInvitation(
     return { path, objectId: obj?.id ?? null, mailQueued: false }
   }
 
+  if (input.occurrence)
+    return respondForOneMeeting(db, row, input.occurrence, {
+      partstat,
+      comment,
+      silent,
+      path,
+      mailAccountId: msg.account_id,
+      ctx
+    })
+
   if (path === 'server' && obj) {
     // Server scheduling: change the server copy (PUT/DELETE via the sync op); the
     // server sends the reply. Deleting the event is a decline (RFC 6638 §3.2.2.2).
@@ -827,123 +863,105 @@ export function respondToInvitation(
   return { path: silent ? 'local' : 'imip', objectId, mailQueued: !silent }
 }
 
-// --- Apply cancellation ---------------------------------------------------------------------------------
-
 /**
- * "Remove from calendar" after a cancellation (CANCEL). Only if the organizer
- * of the stored event is the organizer of the cancellation (otherwise anyone could
- * "cancel" other people's events) and the cancellation is not outdated.
+ * "Only this one": the answer for one meeting of a series that is in the
+ * calendar. The series and its other meetings keep their answer.
  */
-export function removeCancelledEvent(
+function respondForOneMeeting(
   db: Database.Database,
-  invitationId: number,
-  ctx: EditContext = defaultEditContext()
-): void {
-  const row = requireInvitation(db, invitationId)
-  if (row.method !== 'CANCEL') throw new UserError('Keine Absage', 'Not a cancellation')
+  row: InvitationRow,
+  recurrenceId: string,
+  opts: {
+    partstat: RsvpPartstat
+    comment: string | undefined
+    silent: boolean
+    path: RespondResult['path']
+    mailAccountId: number
+    ctx: EditContext
+  }
+): RespondResult {
+  const { partstat, ctx } = opts
   const obj = findObjectByUid(db, row.uid)
-  if (!obj) {
-    db.prepare(`UPDATE invitations SET state = 'removed' WHERE id = ?`).run(row.id)
-    return
-  }
-  const storedOrganizer = organizerOf(obj.ics)
-  if (!storedOrganizer || !row.organizer || storedOrganizer !== row.organizer.toLowerCase()) {
-    throw new UserError(
-      'Der Absender der Absage ist nicht der Organisator des Termins',
-      'The cancellation was not sent by the event organizer'
-    )
-  }
-  if (isOutdated(db, row, obj))
-    throw new UserError('Diese Absage ist nicht mehr aktuell', 'This cancellation is out of date')
-  const recurring = row.recurrence_id !== null && /RRULE|RDATE/i.test(obj.ics)
-  const cal = db.transaction(() => {
-    const affected = deleteEventInTx(
-      obj.id,
-      recurring ? 'this' : 'all',
-      recurring ? row.recurrence_id : null,
-      db,
-      ctx,
-      { notifyAttendees: false }
-    )
-    db.prepare(`UPDATE invitations SET state = 'removed' WHERE uid = ? AND method = 'CANCEL'`).run(
-      row.uid
-    )
-    return affected
-  })()
-  notifyCalendarWrite(cal)
-}
-
-// --- Scheduling context for the event editor ----------------------------------------------------------
-
-function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname
-  } catch {
-    return ''
-  }
-}
-
-/**
- * Who am I for this event? New event / no organizer → I am the organizer;
- * otherwise the ORGANIZER of the stored event decides. If the event comes from
- * an invitation (REQUEST for the UID), that invitation is returned for the RSVP buttons.
- */
-export function schedulingInfo(
-  db: Database.Database,
-  input: { calendarId: number; objectId?: number }
-): SchedulingInfo {
-  const cal = getCalendar(db, input.calendarId)
-  if (!cal) throw new UserError('Kalender nicht gefunden', 'Calendar not found')
-  const account = getCalAccount(db, cal.account_id)
-  if (!account) throw new UserError('Kalender-Konto nicht gefunden', 'Calendar account not found')
   const mine = myAddresses(db)
-  let organizerIsMe = true
-  let invitation: SchedulingInfo['invitation'] = null
-  let delivery: SchedulingInfo['delivery'] = []
-  let sendWaiting = false
-  if (input.objectId !== undefined) {
-    const obj = db.prepare('SELECT * FROM cal_objects WHERE id = ?').get(input.objectId) as
-      CalObjectRow | undefined
-    if (obj) {
-      const org = organizerOf(obj.ics)
-      organizerIsMe = org === null || mine.has(org)
-      if (organizerIsMe) {
-        // Replies we sent as a guest are not part of what the organizer sees
-        delivery = listDelivery(db, obj.uid)
-          .filter((d) => d.method !== 'REPLY')
-          .map((d) => ({
-            email: d.recipient,
-            channel: d.channel,
-            state: d.state,
-            code: d.code,
-            reason: d.detail,
-            at: d.updated_at
-          }))
-        sendWaiting =
-          db
-            .prepare('SELECT 1 FROM cal_itip_queue WHERE account_id = ? AND uid = ? LIMIT 1')
-            .get(account.id, obj.uid) !== undefined
-      }
-      if (!organizerIsMe) {
-        const row = db
-          .prepare(
-            `SELECT id, my_partstat FROM invitations
-              WHERE uid = ? AND method = 'REQUEST' ORDER BY created_at DESC, id DESC LIMIT 1`
-          )
-          .get(obj.uid) as { id: number; my_partstat: string | null } | undefined
-        if (row) invitation = { id: row.id, myPartstat: row.my_partstat }
-      }
-    }
+  if (
+    row.recurrence_id !== null ||
+    row.rrule === null ||
+    !obj ||
+    !myPartstatIn(obj.ics, mine, null).hasMe
+  )
+    throw new UserError(
+      'Antworte zuerst auf die Serie. Danach kannst du einzelne Termine anders beantworten.',
+      'Answer the series first. After that you can answer single meetings differently.'
+    )
+  const myAddress = (row.my_address ?? '').toLowerCase()
+  const organizer = row.organizer
+  const byMail = opts.path !== 'server' && !opts.silent
+  if (byMail && (!myAddress || !organizer))
+    throw new UserError(
+      'Die Einladung nennt keinen Organisator',
+      'The invitation names no organizer'
+    )
+  const one = answerOneMeeting(obj.ics, mine, partstat, recurrenceId, ctx)
+  const occ = one.occurrence
+
+  if (partstat === 'DECLINED') {
+    const cal = db.transaction(() => {
+      recordDeclined(db, {
+        uid: row.uid,
+        recurrenceId,
+        ics: one.meetingIcs,
+        summary: row.summary,
+        organizer: row.organizer,
+        organizerName: row.organizer_name,
+        startUtc: occ.startUtc,
+        endUtc: occ.endUtc,
+        allDay: occ.allDay,
+        startDay: occ.startDay,
+        endDay: occ.endDay,
+        repeats: false,
+        myAddress: row.my_address,
+        mailAccountId: opts.mailAccountId,
+        calendarId: obj.calendar_id
+      })
+      // Removing the meeting from the series is the decline for a scheduling server (RFC 6638)
+      return deleteEventInTx(obj.id, 'this', recurrenceId, db, ctx, { notifyAttendees: false })
+    })()
+    if (cal) notifyCalendarWrite(cal)
+  } else {
+    applyIcsToObject(obj.id, one.ics, db)
+    forgetDeclined(db, row.uid, recurrenceId)
+  }
+
+  if (byMail && organizer) {
+    sendReply(
+      db,
+      {
+        uid: row.uid,
+        ics: one.meetingIcs,
+        summary: row.summary,
+        startUtc: occ.startUtc,
+        endUtc: occ.endUtc,
+        allDay: occ.allDay,
+        tzid: row.tzid,
+        organizer,
+        myAddress,
+        myName: myNameFor(
+          db,
+          parseAttendeesJson(row.attendees_json),
+          myAddress,
+          opts.mailAccountId
+        ),
+        mailAccountId: opts.mailAccountId,
+        recurrenceId
+      },
+      partstat,
+      opts.comment,
+      ctx
+    )
   }
   return {
-    accountId: account.id,
-    autoSchedule: serverSchedules(account),
-    serverHost: hostOf(account.server_url),
-    delivery,
-    sendWaiting,
-    ownAddress: ownAddressOf(db, account),
-    myAddresses: [...mine],
-    organizerIsMe,
-    invitation
+    path: opts.path === 'server' ? 'server' : opts.silent ? 'local' : 'imip',
+    objectId: obj.id,
+    mailQueued: byMail
   }
 }

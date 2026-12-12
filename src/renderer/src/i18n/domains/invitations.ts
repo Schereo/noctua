@@ -347,6 +347,14 @@ export const INVITATION_STRINGS = {
   icMenuComment: { en: 'Add a comment', de: 'Kommentar hinzufügen' },
   icMenuPutIn: { en: 'Put it in', de: 'Eintragen in' },
   icMenuReadOnly: { en: 'read-only', de: 'schreibgeschützt' },
+  icMenuOnly: { en: 'Only this one · {date}', de: 'Nur diesen Termin · {date}' },
+  icOnlyNote: {
+    en: 'Answering only {date}. The rest of the series keeps your earlier answer.',
+    de: 'Antwort nur für {date}. Der Rest der Serie behält deine frühere Antwort.'
+  },
+  icWholeSeries: { en: 'Whole series', de: 'Ganze Serie' },
+  icOnlyDate: { en: 'only {date}', de: 'nur {date}' },
+  icOtherAnswers: { en: 'Answered differently:', de: 'Anders beantwortet:' },
   icMenuPropose: { en: 'Propose a new time', de: 'Neue Zeit vorschlagen' },
   icMenuLater: { en: 'later', de: 'später' },
   icCommentLabel: {

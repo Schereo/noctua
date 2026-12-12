@@ -59,6 +59,7 @@ interface HeldOptions {
   comment?: string
   calendarId?: number
   silent?: boolean
+  occurrence?: string
 }
 
 /** Holds an answer for the undo window. Returns when it will be carried out. */
@@ -79,7 +80,8 @@ export function answerInvitation(
   const opts: HeldOptions = {
     ...(input.comment?.trim() ? { comment: input.comment.trim() } : {}),
     ...(input.calendarId !== undefined ? { calendarId: input.calendarId } : {}),
-    ...(input.silent ? { silent: true } : {})
+    ...(input.silent ? { silent: true } : {}),
+    ...(input.occurrence ? { occurrence: input.occurrence } : {})
   }
   db.prepare(
     `INSERT INTO cal_invite_state (invitation_id, pending_partstat, pending_until, pending_opts)
@@ -112,7 +114,8 @@ function heldOptions(json: string | null): HeldOptions {
     return {
       comment: typeof value.comment === 'string' ? value.comment : undefined,
       calendarId: typeof value.calendarId === 'number' ? value.calendarId : undefined,
-      silent: value.silent === true
+      silent: value.silent === true,
+      occurrence: typeof value.occurrence === 'string' ? value.occurrence : undefined
     }
   } catch {
     return {}

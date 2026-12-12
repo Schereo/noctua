@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { CalendarSummary } from '@shared/calendar-types'
 import type { InvitationView } from '@shared/invitation-types'
-import { useT } from '@renderer/lib/i18n'
+import { useI18n, useT } from '@renderer/lib/i18n'
 import { Icon } from '@renderer/features/calendar/invite/Icons'
-import type { Answer, AnswerOptions } from './card-text'
+import { meetingDay, type Answer, type AnswerOptions } from './card-text'
 
 interface MenuEntry {
   key: string
@@ -124,6 +124,7 @@ export function AnswerBar({
   focusFirst: boolean
 }): React.JSX.Element {
   const t = useT()
+  const lang = useI18n((s) => s.lang)
   const [menuOpen, setMenuOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const firstRef = useRef<HTMLButtonElement>(null)
@@ -169,6 +170,17 @@ export function AnswerBar({
         run: () => onOptions({ ...options, calendarId: cal.id })
       })
     }
+  }
+  if (inv.nextOccurrence) {
+    const rid = inv.nextOccurrence.recurrenceId
+    entries.push({
+      key: 'only',
+      label: t('icMenuOnly', { date: meetingDay(rid, lang) }),
+      role: 'menuitemcheckbox',
+      checked: options.occurrence === rid,
+      separated: true,
+      run: () => onOptions({ ...options, occurrence: options.occurrence === rid ? null : rid })
+    })
   }
   entries.push({
     key: 'propose',

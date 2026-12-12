@@ -243,6 +243,8 @@ export interface ReplyOptions {
   partstat: Partstat
   comment?: string | null
   now: number
+  /** Answer for this one meeting: the source's exception with this RECURRENCE-ID is used */
+  recurrenceId?: string | null
 }
 
 /**
@@ -254,7 +256,7 @@ export interface ReplyOptions {
 export function buildReplyIcs(sourceIcs: string, opts: ReplyOptions): string {
   const src = parseCalendar(sourceIcs)
   const vtz = vtimezonesOf(src)
-  const comp = pickComponent(src)
+  const comp = pickComponent(src, opts.recurrenceId ?? null)
   if (!comp) throw new UserError('Kein VEVENT in der Einladung', 'The invitation contains no event')
   const root = newCalendar('REPLY')
   const ev = new ICAL.Component('vevent')

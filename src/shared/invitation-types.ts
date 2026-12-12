@@ -136,7 +136,14 @@ export const invitationViewSchema = z.object({
     })
     .nullable(),
   /** An answer inside its undo window: nothing is in the calendar or sent yet */
-  pending: z.object({ partstat: rsvpPartstatSchema, sendsAt: z.number() }).nullable(),
+  pending: z
+    .object({
+      partstat: rsvpPartstatSchema,
+      sendsAt: z.number(),
+      /** The answer is for this one meeting of the series only */
+      occurrence: z.string().nullable()
+    })
+    .nullable(),
   /** The held answer could not be carried out */
   answerError: z.string().nullable(),
   /** The reply mail did not reach the organizer */
@@ -159,6 +166,20 @@ export const invitationViewSchema = z.object({
   calendarRemembered: z.boolean(),
   /** Entry in the Declined list, when the event is there */
   declinedId: z.number().nullable(),
+  /** The next meeting of a series that is in the calendar, for "Only this one" */
+  nextOccurrence: z
+    .object({
+      recurrenceId: z.string(),
+      startUtc: z.number(),
+      endUtc: z.number(),
+      allDay: z.boolean(),
+      startDay: dateString.nullable()
+    })
+    .nullable(),
+  /** Coming meetings of the series answered differently from the series */
+  occurrenceAnswers: z.array(
+    z.object({ recurrenceId: z.string(), startUtc: z.number(), partstat: rsvpPartstatSchema })
+  ),
   /** Mail with the newest version, when this one is out of date */
   newer: z
     .object({ messageId: z.number(), receivedAt: z.number().nullable(), threadKey: z.string() })
@@ -209,7 +230,9 @@ export const invitationRespondInputSchema = z.object({
   /** Target calendar (only needed without an existing event) */
   calendarId: z.number().int().optional(),
   /** Answer without telling the organizer (not possible when the calendar server replies) */
-  silent: z.boolean().optional()
+  silent: z.boolean().optional(),
+  /** Answer one meeting of a series only: its RECURRENCE-ID. The series must be in the calendar. */
+  occurrence: z.string().max(40).optional()
 })
 export type InvitationRespondInput = z.infer<typeof invitationRespondInputSchema>
 

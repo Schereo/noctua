@@ -28,10 +28,10 @@ import {
 } from '../../calendar/invite-answers'
 import {
   getInvitationsForMessage,
-  removeCancelledEvent,
-  respondToInvitation,
-  schedulingInfo
+  respondToInvitation
 } from '../../calendar/invitations'
+import { removeCancelledEvent } from '../../calendar/invite-cancel'
+import { schedulingInfo } from '../../calendar/scheduling-info'
 import {
   createEvent as createCalendarEvent,
   deleteEvent as deleteCalendarEvent,

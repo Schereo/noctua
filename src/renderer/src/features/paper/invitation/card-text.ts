@@ -234,11 +234,26 @@ export interface AnswerOptions {
   commentOpen: boolean
   comment: string
   calendarId: number | null
+  /** Answer this one meeting of the series only (its RECURRENCE-ID) */
+  occurrence: string | null
 }
 
 export const NO_OPTIONS: AnswerOptions = {
   silent: false,
   commentOpen: false,
   comment: '',
-  calendarId: null
+  calendarId: null,
+  occurrence: null
+}
+
+/** The day of one meeting of a series, from its RECURRENCE-ID ("Tue 13 Oct"). */
+export function meetingDay(recurrenceId: string, lang: string): string {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(recurrenceId)
+  const at = Date.parse(day ? `${recurrenceId}T00:00:00` : recurrenceId)
+  if (!Number.isFinite(at)) return recurrenceId
+  return new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short'
+  }).format(at)
 }
