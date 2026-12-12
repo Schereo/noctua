@@ -2,6 +2,13 @@ import type Database from 'better-sqlite3-multiple-ciphers'
 import { isSenderDomainVerified } from '../db/repos/message-headers'
 import { myAddresses } from './identity'
 import { findObjectByUid, type InvitationRow } from './invitations'
+import {
+  expandResource,
+  parseCalendar,
+  recurrenceIdToUtcMs,
+  splitComponents,
+  vtimezonesOf
+} from './ics'
 import { scheduleDiffers } from './invite-view'
 import {
   buildStoredCopy,
@@ -10,6 +17,8 @@ import {
   mergeInvitation,
   myPartstatIn,
   organizerOf,
+  pickComponent,
+  ridKey,
   type Partstat
 } from './itip'
 import { getCalAccount, getCalendar, serverSchedules } from './repo'
@@ -46,9 +55,64 @@ function senderVerified(db: Database.Database, messageId: number): string | null
     : null
 }
 
+type Schedule = Parameters<typeof scheduleDiffers>[1]
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * What the calendar holds for the event (or the one meeting of a series) an
+ * update is about: its time, and whether the update is newer. Null when the
+ * update does not fit the stored event and is left to the user: an older
+ * revision, a meeting the series does not have, or one the user removed.
+ */
+function storedFor(row: InvitationRow, ics: string): Schedule | null {
+  const rid = row.recurrence_id
+  const stored = extractItipFields(ics, 'REQUEST', rid)
+  if (!stored) return null
+  const schedule: Schedule = {
+    start_utc: stored.startUtc,
+    end_utc: stored.endUtc,
+    all_day: stored.allDay ? 1 : 0,
+    start_day: stored.startDay,
+    end_day: stored.endDay,
+    rrule: stored.rrule
+  }
+  if (rid === null) return compareRevision(row, stored) > 0 ? schedule : null
+
+  const root = parseCalendar(ics)
+  const zones = vtimezonesOf(root)
+  const { master, overrides } = splitComponents(root, 'vevent')
+  if (overrides.some((o) => ridKey(o, zones) === rid)) {
+    // The meeting already has its own version: the update must be newer than that
+    return compareRevision(row, stored) > 0 ? { ...schedule, rrule: row.rrule } : null
+  }
+  // Only the series is stored: the update must not be older than it, and the
+  // meeting must be one the series (still) has
+  if (!master || row.sequence < stored.sequence) return null
+  const at = recurrenceIdToUtcMs(rid)
+  const occurrence = expandResource(root, {
+    windowStart: at - DAY_MS,
+    windowEnd: at + 3 * DAY_MS
+  }).find((o) => o.recurrenceId === rid)
+  if (!occurrence) return null
+  return {
+    start_utc: occurrence.startUtc,
+    end_utc: occurrence.endUtc,
+    all_day: occurrence.allDay ? 1 : 0,
+    start_day: occurrence.startDay,
+    end_day: occurrence.endDay,
+    rrule: row.rrule
+  }
+}
+
 function applyUpdate(db: Database.Database, row: InvitationRow, sender: string): void {
-  // One meeting of a series is left to the user: the series may have moved on
-  if (row.method !== 'REQUEST' || row.recurrence_id !== null) return
+  if (row.method !== 'REQUEST') return
+  const rid = row.recurrence_id
+  // One meeting of a series: only a mail about that meeting alone is applied
+  if (rid !== null) {
+    const incoming = parseCalendar(row.ics).getAllSubcomponents('vevent')
+    if (incoming.length !== 1 || !pickComponent(parseCalendar(row.ics), rid)) return
+  }
   if (row.organizer?.toLowerCase() !== sender) return
   const obj = findObjectByUid(db, row.uid)
   if (!obj || organizerOf(obj.ics) !== sender) return
@@ -58,19 +122,11 @@ function applyUpdate(db: Database.Database, row: InvitationRow, sender: string):
   const account = cal ? getCalAccount(db, cal.account_id) : undefined
   // A scheduling server keeps the attendee's copy up to date itself
   if (!cal || cal.read_only === 1 || !account || serverSchedules(account)) return
-  const stored = extractItipFields(obj.ics, 'REQUEST')
-  const me = myPartstatIn(obj.ics, mine, null)
+  const stored = storedFor(row, obj.ics)
+  const me = myPartstatIn(obj.ics, mine, rid)
   if (!stored || !me.hasMe) return
-  if (compareRevision(row, stored) <= 0) return
 
-  const moved = scheduleDiffers(row, {
-    start_utc: stored.startUtc,
-    end_utc: stored.endUtc,
-    all_day: stored.allDay ? 1 : 0,
-    start_day: stored.startDay,
-    end_day: stored.endDay,
-    rrule: stored.rrule
-  })
+  const moved = scheduleDiffers(row, stored)
   const answered = me.partstat !== null && ANSWERS.has(me.partstat)
   const copy = buildStoredCopy(row.ics, {
     myAddresses: mine,
@@ -87,10 +143,11 @@ function applyUpdate(db: Database.Database, row: InvitationRow, sender: string):
     const earlier = db
       .prepare(
         `SELECT responded_at FROM invitations
-          WHERE uid = ? AND recurrence_id IS NULL AND method = 'REQUEST' AND state = 'responded'
-          ORDER BY responded_at DESC LIMIT 1`
+          WHERE uid = ? AND (recurrence_id IS NULL OR recurrence_id = ?)
+            AND method = 'REQUEST' AND state = 'responded'
+          ORDER BY recurrence_id IS NULL, responded_at DESC LIMIT 1`
       )
-      .get(row.uid) as { responded_at: number | null } | undefined
+      .get(row.uid, rid) as { responded_at: number | null } | undefined
     db.prepare(
       `UPDATE invitations SET state = 'responded', responded_partstat = ?, responded_at = ?
         WHERE id = ?`
@@ -98,9 +155,10 @@ function applyUpdate(db: Database.Database, row: InvitationRow, sender: string):
     db.prepare(
       `UPDATE cal_invite_state SET silent = COALESCE((
           SELECT s.silent FROM cal_invite_state s JOIN invitations i ON i.id = s.invitation_id
-           WHERE i.uid = ? AND i.recurrence_id IS NULL AND i.id != ? ORDER BY i.id DESC LIMIT 1), 0)
+           WHERE i.uid = ? AND (i.recurrence_id IS NULL OR i.recurrence_id = ?) AND i.id != ?
+           ORDER BY i.recurrence_id IS NULL, i.id DESC LIMIT 1), 0)
         WHERE invitation_id = ?`
-    ).run(row.uid, row.id, row.id)
+    ).run(row.uid, rid, row.id, row.id)
   }
 }
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type Database from 'better-sqlite3-multiple-ciphers'
+import ICAL from 'ical.js'
 import { parseMail } from '@main/mail/parser'
 import { storeBody, upsertEnvelope } from '@main/mail/ingest'
 import { storeMessageHeaderDetails } from '@main/db/repos/message-headers'
@@ -454,6 +455,80 @@ it.each(['REQUEST', 'CANCEL'])('blocks restore after a newer %s', async (method)
   expect(findObjectByUid(db, UID)).toBeUndefined()
   expect(view(changed).state).toBe('new')
   expect(listDeclined(db, Date.UTC(2026, 9, 1))).toEqual([entry])
+})
+
+describe('updates from the organizer for one meeting of a series', () => {
+  const GINA = 'gina@gmail.example.com'
+  const G_UID = 'abcdefghijklmnop1234567890@google.com'
+  /** The meeting of 13 Oct alone, as its own invitation. */
+  const oneMeeting = (change: 'place' | 'time' | 'none', rid = '20261013T130000Z'): string =>
+    googleRequest
+      .replace('RRULE:FREQ=WEEKLY;BYDAY=TU\r\n', `RECURRENCE-ID:${rid}\r\n`)
+      .replace(
+        'DTSTART:20261006T130000Z',
+        `DTSTART:${change === 'time' ? '20261013T150000Z' : rid}`
+      )
+      .replace(
+        'DTEND:20261006T133000Z',
+        `DTEND:${change === 'time' ? '20261013T153000Z' : '20261013T133000Z'}`
+      )
+      .replace('DTSTAMP:20261003T120000Z', 'DTSTAMP:20261005T120000Z')
+      .replace('SEQUENCE:0', change === 'time' ? 'SEQUENCE:1' : 'SEQUENCE:0')
+      .replace(
+        'LOCATION:Google Meet',
+        change === 'place' ? 'LOCATION:Raum 7' : 'LOCATION:Google Meet'
+      )
+  const partstats = (): string[] =>
+    new ICAL.Component(ICAL.parse(findObjectByUid(db, G_UID)!.ics))
+      .getAllSubcomponents('vevent')
+      .map((ev) =>
+        String(
+          ev
+            .getAllProperties('attendee')
+            .find((a) => String(a.getFirstValue()).toLowerCase().includes('bob@mail'))
+            ?.getParameter('partstat')
+        )
+      )
+
+  async function acceptedSeries(): Promise<void> {
+    const messageId = await ingest(googleRequest, GINA, true)
+    respondToInvitation(db, { invitationId: view(messageId).id, partstat: 'ACCEPTED' })
+    sent.length = 0
+  }
+
+  it('applies new details to that meeting and keeps the answer', async () => {
+    await acceptedSeries()
+    const update = await ingest(oneMeeting('place'), GINA, true)
+    const ics = findObjectByUid(db, G_UID)!.ics
+    expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=TU')
+    expect(ics).toContain('RECURRENCE-ID:20261013T130000Z')
+    expect(ics).toContain('LOCATION:Raum 7')
+    expect(partstats()).toEqual(['ACCEPTED', 'ACCEPTED'])
+    expect(view(update)).toMatchObject({
+      autoApplied: true,
+      state: 'responded',
+      needsNewAnswer: false
+    })
+    expect(sent).toHaveLength(0)
+  })
+
+  it('applies a new time for that meeting and asks again for it only', async () => {
+    await acceptedSeries()
+    const update = await ingest(oneMeeting('time'), GINA, true)
+    expect(findObjectByUid(db, G_UID)!.ics).toContain('DTSTART:20261013T150000Z')
+    expect(partstats().sort()).toEqual(['ACCEPTED', 'NEEDS-ACTION'])
+    expect(view(update)).toMatchObject({ autoApplied: true, state: 'new', needsNewAnswer: true })
+  })
+
+  it('leaves a meeting alone that the series does not have, or that is not verified', async () => {
+    await acceptedSeries()
+    const before = findObjectByUid(db, G_UID)!.ics
+    const wrongDay = await ingest(oneMeeting('place', '20261014T130000Z'), GINA, true)
+    expect(view(wrongDay).autoApplied).toBe(false)
+    const unverified = await ingest(oneMeeting('place'), GINA, false)
+    expect(view(unverified).autoApplied).toBe(false)
+    expect(findObjectByUid(db, G_UID)!.ics).toBe(before)
+  })
 })
 
 describe('Restore from Declined is held for the undo window', () => {

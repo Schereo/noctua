@@ -63,7 +63,46 @@ export function previousVersion(db: Database.Database, row: InvitationRow): Invi
     if (compareRevision(other, row) >= 0) continue
     if (!best || compareRevision(other, best) > 0) best = other
   }
-  return best
+  return best ?? (row.recurrence_id ? meetingOfSeries(db, row, row.recurrence_id) : null)
+}
+
+/**
+ * The first mail about one meeting of a series has no older version of its
+ * own: what came before is that meeting as the series had it.
+ */
+function meetingOfSeries(
+  db: Database.Database,
+  row: InvitationRow,
+  recurrenceId: string
+): InvitationRow | null {
+  const series = db
+    .prepare(
+      `SELECT * FROM invitations
+        WHERE uid = ? AND recurrence_id IS NULL AND method = 'REQUEST' AND sequence <= ?
+        ORDER BY sequence DESC, dtstamp DESC LIMIT 1`
+    )
+    .get(row.uid, row.sequence) as InvitationRow | undefined
+  if (!series || series.start_utc === null) return null
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(recurrenceId)
+  const start = Date.parse(day ? `${recurrenceId}T00:00:00Z` : recurrenceId)
+  if (!Number.isFinite(start)) return null
+  const shift = start - series.start_utc
+  const shiftDay = (value: string | null): string | null =>
+    value === null
+      ? null
+      : new Date(Date.parse(`${value}T00:00:00Z`) + Math.round(shift / 86_400_000) * 86_400_000)
+          .toISOString()
+          .slice(0, 10)
+  return {
+    ...series,
+    recurrence_id: recurrenceId,
+    start_utc: start,
+    end_utc: series.end_utc === null ? null : series.end_utc + shift,
+    start_day: shiftDay(series.start_day),
+    end_day: shiftDay(series.end_day),
+    // How the series repeats is not what changed for this one meeting
+    rrule: row.rrule
+  }
 }
 
 /** Whether the organizer moved the event or changed how it repeats. */
