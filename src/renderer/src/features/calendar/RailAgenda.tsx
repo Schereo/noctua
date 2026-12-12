@@ -88,8 +88,6 @@ export function RailAgenda(): React.JSX.Element | null {
   const { events } = useCalendarEvents(range.start, range.end, visibleIds)
   const items = useMemo(() => agendaItems(events, new Date(now)), [events, now])
 
-  if (!calendars || calendars.length === 0) return null
-
   const all = [
     ...items.today.map((e) => ({ e, day: 'today' as const })),
     ...items.tomorrow.map((e) => ({ e, day: 'tomorrow' as const }))
@@ -110,6 +108,8 @@ export function RailAgenda(): React.JSX.Element | null {
       return new Map(joinable.map((e, i) => [e.key, links[i] ?? null]))
     }
   })
+  if (!calendars || calendars.length === 0) return null
+
   const open = (e: CalendarInstance): void => {
     const startMs =
       e.allDay && e.startDay ? new Date(`${e.startDay}T00:00:00`).getTime() : e.startUtc
