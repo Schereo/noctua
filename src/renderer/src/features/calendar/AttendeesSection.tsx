@@ -36,7 +36,8 @@ function PartChip({
   partstat,
   isNew,
   failed,
-  proposes
+  proposes,
+  fromThread
 }: {
   partstat: string
   isNew: boolean
@@ -44,6 +45,8 @@ function PartChip({
   failed: boolean
   /** The guest proposes another time */
   proposes: boolean
+  /** New guest taken from a mail thread ("Schedule a meeting") */
+  fromThread: boolean
 }): React.JSX.Element {
   const t = useT()
   const upper = partstat.toUpperCase()
@@ -51,7 +54,12 @@ function PartChip({
   if (proposes) return <span className="mchip ot-chip-proposes flex-none">{t('otProposes')}</span>
   if (failed && upper === 'NEEDS-ACTION')
     return <span className="mchip iv-chip-failed flex-none">{t('ivDelNotDelivered')}</span>
-  if (isNew) return <span className="mchip iv-chip-new flex-none">{t('cvPartNew')}</span>
+  if (isNew)
+    return (
+      <span className="mchip iv-chip-new flex-none">
+        {fromThread ? t('otFromThread') : t('cvPartNew')}
+      </span>
+    )
   return (
     <span
       className="mchip flex-none"
@@ -71,6 +79,7 @@ function Row({
   isNew,
   editable,
   tracking,
+  fromThread,
   onRole,
   onRemove
 }: {
@@ -78,6 +87,7 @@ function Row({
   isNew: boolean
   editable: boolean
   tracking: Tracking | null
+  fromThread: boolean
   onRole: (role: AttendeeRole) => void
   onRemove: () => void
 }): React.JSX.Element {
@@ -136,6 +146,7 @@ function Row({
           isNew={isNew}
           failed={deliveryFailed(tracking?.delivery.get(email))}
           proposes={!isNew && !!tracking?.proposals.has(email)}
+          fromThread={fromThread}
         />
         {editable && (
           <button
@@ -359,6 +370,7 @@ export function AttendeesSection({
   invitation,
   myState,
   tracking,
+  fromThread,
   onRemind,
   onAnswered
 }: {
@@ -374,6 +386,8 @@ export function AttendeesSection({
   myState: string | null
   /** Who answered and how each guest was reached, for an event the user organizes */
   tracking: Tracking | null
+  /** Guests filled in from a mail thread */
+  fromThread?: ReadonlySet<string>
   onRemind: (emails: string[]) => void
   onAnswered: (partstat: RsvpPartstat) => void
 }): React.JSX.Element {
@@ -430,6 +444,7 @@ export function AttendeesSection({
               isNew={!known.has(normEmail(a.email))}
               editable={editable}
               tracking={tracking}
+              fromThread={!!fromThread?.has(normEmail(a.email))}
               onRole={(role) => onChange(setAttendeeRole(attendees, a.email, role))}
               onRemove={() => onChange(removeAttendee(attendees, a.email))}
             />

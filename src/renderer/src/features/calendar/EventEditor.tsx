@@ -40,6 +40,7 @@ import { AttendeesSection } from './AttendeesSection'
 import { AvailabilityStrip } from './AvailabilityStrip'
 import { CancelPrompt, SendUpdatePrompt } from './invite/FooterPrompts'
 import { GuestMessage } from './invite/GuestMessage'
+import { Icon } from './invite/Icons'
 import type { Tracking } from './invite/tracking-text'
 import { PublishPrompt, RemindPrompt } from './invite/OrganizerPrompts'
 import { guestWords, saveLabelKey, willSend } from './invite/preview-text'
@@ -111,13 +112,16 @@ function EditorForm({
   detail,
   recurrenceId,
   initialForm,
-  calendars
+  calendars,
+  fromThread
 }: {
   detail: CalendarEventDetail | null
   /** Occurrence through which the editor was opened (for scope 'this event') */
   recurrenceId: string | null
   initialForm: EventForm
   calendars: readonly CalendarSummary[]
+  /** New event from a mail thread: these guests come from the thread */
+  fromThread?: readonly CalendarAttendee[]
 }): React.JSX.Element {
   const t = useT()
   const closeEditor = useCalendar((s) => s.closeEditor)
@@ -129,7 +133,9 @@ function EditorForm({
   const [baseline] = useState(() => detail?.fields ?? null)
   const [prompt, setPrompt] = useState<Prompt | null>(null)
   const [busy, setBusy] = useState(false)
-  const [attendees, setAttendees] = useState<CalendarAttendee[]>(() => baseline?.attendees ?? [])
+  const [attendees, setAttendees] = useState<CalendarAttendee[]>(
+    () => baseline?.attendees ?? [...(fromThread ?? [])]
+  )
   // "Save without notifying": for this save only, gone when the editor closes
   const [silent, setSilent] = useState(false)
   const [message, setMessage] = useState('')
@@ -139,6 +145,10 @@ function EditorForm({
   const settings = useInviteSettings().data ?? DEFAULT_INVITE_SETTINGS
   const requireEncryption = useOrgInfo().data?.requireEncryption ?? false
   const mine = useMemo(() => new Set(info?.myAddresses ?? []), [info])
+  const threadGuests = useMemo(
+    () => (fromThread ? new Set(fromThread.map((a) => normEmail(a.email))) : undefined),
+    [fromThread]
+  )
 
   const readOnly = detail?.readOnly ?? false
   const recurring = detail?.recurring ?? false
@@ -388,6 +398,18 @@ function EditorForm({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto" style={{ padding: '4px 18px 14px' }}>
+        {fromThread && (
+          <div className="ot-filled" role="note" data-testid="from-thread-note">
+            <Icon name="info" />
+            <span>
+              {fromThread.length === 0
+                ? t('otFilledIn0')
+                : fromThread.length === 1
+                  ? t('otFilledIn1')
+                  : t('otFilledIn', { n: fromThread.length })}
+            </span>
+          </div>
+        )}
         <fieldset disabled={readOnly || busy} className="cal-fieldset">
           <input
             autoFocus={!detail}
@@ -431,6 +453,7 @@ function EditorForm({
             invitation={info?.invitation ?? null}
             myState={myState}
             tracking={tracking}
+            fromThread={threadGuests}
             onRemind={(emails) => setPrompt({ kind: 'remind', emails })}
             onAnswered={(p) => {
               setAnswered(p)
@@ -769,6 +792,7 @@ export function EventEditor({
         recurrenceId={null}
         initialForm={editor.form}
         calendars={calendars}
+        fromThread={editor.fromThread}
       />
     )
   }

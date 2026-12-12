@@ -66,6 +66,7 @@ export const INVOKE_CHANNEL_NAMES = [
   'calendar:invitations:undo',
   'calendar:invitations:sendNow',
   'calendar:invitations:propose',
+  'calendar:meetingFromThread',
   'calendar:guests:remind',
   'calendar:guests:resend',
   'calendar:events:publish',

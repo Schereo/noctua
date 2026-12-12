@@ -281,3 +281,27 @@
   color: var(--classic-accent);
   font-weight: 600;
 }
+
+/* ── Schedule a meeting: "filled in from the thread" note ───────────────── */
+
+.ot-filled {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 6px 0 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--hairline);
+  background: var(--card-tint);
+  color: var(--body-text);
+  font: 400 var(--fs-sm) / 1.45 var(--serif);
+}
+
+.ot-filled .iv-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+[data-layout='classic'] .ot-filled {
+  border-radius: 4px;
+}

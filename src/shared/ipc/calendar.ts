@@ -214,6 +214,17 @@ export const calendarInvokeContract = {
     input: proposeTimeInputSchema,
     output: z.object({ ok: z.literal(true) })
   },
+  // "Schedule a meeting" from a mail thread: title, guests and calendar for a new event
+  'calendar:meetingFromThread': {
+    input: z.object({ threadKey: z.string().min(1).max(1000) }),
+    output: z
+      .object({
+        summary: z.string(),
+        attendees: z.array(z.object({ email: z.string(), name: z.string().nullable() })),
+        calendarId: z.number().int().nullable()
+      })
+      .nullable()
+  },
   // Organizer: the invitation again, marked as a reminder, to guests who have not answered
   'calendar:guests:remind': {
     input: remindGuestsInputSchema,

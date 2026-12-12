@@ -1,4 +1,5 @@
 import type { IpcHandlers } from '@shared/ipc-contract'
+import { meetingFromThread } from '../../calendar/meeting-from-thread'
 import type { calendarInvokeContract } from '@shared/ipc/calendar'
 import {
   addAccount as addCalendarAccount,
@@ -167,6 +168,8 @@ export const calendarHandlers: CalendarHandlers = {
     proposeTime(getDb(), input)
     return { ok: true }
   },
+
+  'calendar:meetingFromThread': ({ threadKey }) => meetingFromThread(getDb(), threadKey),
 
   'calendar:guests:remind': (input) => remindGuests(getDb(), input),
 

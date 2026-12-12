@@ -161,5 +161,29 @@ export const ORGANIZER_TOOL_STRINGS = {
   otKeepsNoInvitation: {
     en: 'The invitation email for this event is no longer there.',
     de: 'Die Einladungs-E-Mail zu diesem Termin ist nicht mehr da.'
+  },
+
+  // ── Schedule a meeting from a mail thread ──
+  otSchedule: { en: 'Schedule a meeting', de: 'Termin planen' },
+  otScheduleNote: {
+    en: 'opens a new event with these people',
+    de: 'öffnet einen neuen Termin mit diesen Leuten'
+  },
+  otFromThread: { en: 'from the thread', de: 'aus der Unterhaltung' },
+  otFilledIn: {
+    en: 'Filled in from the thread: title and {n} people. Pick a time. Nothing is sent until you save.',
+    de: 'Aus der Unterhaltung übernommen: Titel und {n} Personen. Wähl eine Zeit. Gesendet wird erst beim Speichern.'
+  },
+  otFilledIn1: {
+    en: 'Filled in from the thread: title and one person. Pick a time. Nothing is sent until you save.',
+    de: 'Aus der Unterhaltung übernommen: Titel und eine Person. Wähl eine Zeit. Gesendet wird erst beim Speichern.'
+  },
+  otFilledIn0: {
+    en: 'Filled in from the thread: the title. Pick a time and add guests. Nothing is sent until you save.',
+    de: 'Aus der Unterhaltung übernommen: der Titel. Wähl eine Zeit und füg Gäste hinzu. Gesendet wird erst beim Speichern.'
+  },
+  otScheduleFailed: {
+    en: 'Couldn’t open the event: {err}',
+    de: 'Der Termin ließ sich nicht öffnen: {err}'
   }
 } as const
