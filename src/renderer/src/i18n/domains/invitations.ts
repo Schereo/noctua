@@ -309,6 +309,43 @@ export const INVITATION_STRINGS = {
     de: 'Überschneidet sich mit {event}, {time}'
   },
   icDayClashWord: { en: 'clashes', de: 'überschneidet sich' },
+  icWeekHeading: { en: 'Your week', de: 'Deine Woche' },
+  icWeekHeadingTwo: { en: 'Your two weeks', de: 'Deine zwei Wochen' },
+  icWeekFree: { en: 'free', de: 'frei' },
+  icWeekOne: { en: '1 event', de: '1 Termin' },
+  icWeekCount: { en: '{n} events', de: '{n} Termine' },
+  icWeekInEvent: { en: 'part of this event', de: 'Teil dieses Termins' },
+  icWeekNoTitle: { en: '(No title)', de: '(Ohne Titel)' },
+  icWeekAllDay: { en: 'all day', de: 'ganztägig' },
+  icWeekNoneDay: {
+    en: 'Nothing in your calendar on this day',
+    de: 'An diesem Tag steht nichts in deinem Kalender'
+  },
+  icWeekNoneDays: {
+    en: 'Nothing in your calendar on these days',
+    de: 'An diesen Tagen steht nichts in deinem Kalender'
+  },
+  icWeekBusyDayOne: {
+    en: '1 event of yours is on this day: {list}.',
+    de: '1 Termin von dir liegt an diesem Tag: {list}.'
+  },
+  icWeekBusyDay: {
+    en: '{n} events of yours are on this day: {list}.',
+    de: '{n} Termine von dir liegen an diesem Tag: {list}.'
+  },
+  icWeekBusyDaysOne: {
+    en: '1 event of yours is on these days: {list}.',
+    de: '1 Termin von dir liegt an diesen Tagen: {list}.'
+  },
+  icWeekBusyDays: {
+    en: '{n} events of yours are on these days: {list}.',
+    de: '{n} Termine von dir liegen an diesen Tagen: {list}.'
+  },
+  icWeekMore: { en: 'And {n} more.', de: 'Und {n} weitere.' },
+  icWeekBeyond: {
+    en: 'The event runs {n} more days than shown.',
+    de: 'Der Termin dauert {n} Tage länger als gezeigt.'
+  },
   icDayFree: { en: 'Free at this time', de: 'Zu dieser Zeit frei' },
   icAccept: { en: 'Accept', de: 'Zusagen' },
   icMaybe: { en: 'Maybe', de: 'Vielleicht' },

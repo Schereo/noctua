@@ -285,6 +285,52 @@
   color: var(--ok);
 }
 
+/* Week strip: the days around an event that takes whole days */
+.inv-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.inv-week-day {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--hairline);
+}
+.inv-week-name {
+  font: 400 var(--fs-xs) var(--mono);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.inv-week-text {
+  font-size: var(--fs-sm);
+  color: var(--secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inv-week-this {
+  background: var(--highlight);
+  border-color: var(--ink);
+}
+[data-layout='classic'] .inv-week-this {
+  border-color: var(--ac);
+}
+.inv-week-clash {
+  background: repeating-linear-gradient(135deg, var(--clash-bg) 0 5px, transparent 5px 9px);
+  border-color: var(--clash);
+}
+.inv-week-this .inv-week-name,
+.inv-week-clash .inv-week-name,
+.inv-week-this .inv-week-text,
+.inv-week-clash .inv-week-text {
+  color: var(--ink);
+}
+
 /* ── Notes ── */
 .inv-note {
   display: flex;

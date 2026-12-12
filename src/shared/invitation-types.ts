@@ -144,6 +144,26 @@ export const invitationViewSchema = z.object({
       )
     })
     .nullable(),
+  /**
+   * The user's days around an event that takes whole days (all day, or 24 h
+   * and longer): one day, or the week(s) it lies in. `inEvent` marks the days
+   * the event covers; null for an event of hours (see `day`).
+   */
+  week: z
+    .object({
+      days: z.array(
+        z.object({
+          day: dateString,
+          inEvent: z.boolean(),
+          count: z.number(),
+          events: z.array(
+            z.object({ summary: z.string(), startUtc: z.number(), allDay: z.boolean() })
+          )
+        })
+      ),
+      daysBeyond: z.number()
+    })
+    .nullable(),
   /** An answer inside its undo window: nothing is in the calendar or sent yet */
   pending: z
     .object({

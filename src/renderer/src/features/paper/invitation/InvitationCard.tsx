@@ -10,6 +10,7 @@ import { toast } from '@renderer/stores/toast'
 import { Icon } from '@renderer/features/calendar/invite/Icons'
 import { formatInvitationWhen, recurrenceSummary } from '@renderer/features/paper/invitation-format'
 import { AnswerBar } from './AnswerBar'
+import { WeekStrip } from './WeekStrip'
 import {
   cardKind,
   changeWords,
@@ -294,7 +295,10 @@ function Card({ inv }: { inv: InvitationView }): React.JSX.Element {
 
       <DetailRows inv={inv} when={when} repeats={repeats} />
 
-      {actionable && !pending && (showBar || inv.needsNewAnswer) && <DayStrip inv={inv} />}
+      {actionable &&
+        !pending &&
+        (showBar || inv.needsNewAnswer) &&
+        (inv.week ? <WeekStrip inv={inv} /> : <DayStrip inv={inv} />)}
 
       {!inv.timeZoneKnown && <CardNote warn>{t('icZoneUnknown')}</CardNote>}
       {inv.senderMismatch && <CardNote warn>{t('icMismatch', { organizer })}</CardNote>}

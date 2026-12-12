@@ -37,6 +37,7 @@ import {
 import { mailWhen } from './invite-mail-model'
 import { answerOneMeeting, nextOccurrence, occurrenceAnswers } from './invite-occurrence'
 import { answerAsOf, chosenAnswerAs, replySender } from './invite-identity'
+import { daysAround } from './invite-week'
 import { sendItipMail } from './mailer'
 import {
   getCalAccount,
@@ -468,6 +469,7 @@ export function toInvitationView(
       scheduleDiffers(prev, row),
     autoApplied: state?.auto_applied === 1,
     day: isRequest ? dayAround(db, row, obj?.id ?? null) : null,
+    week: isRequest ? daysAround(db, row, obj?.id ?? null) : null,
     pending:
       state?.pending_partstat && state.pending_until !== null
         ? {
