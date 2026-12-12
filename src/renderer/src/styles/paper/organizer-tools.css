@@ -245,6 +245,14 @@
   opacity: 0.9;
 }
 
+/* "Time kept" card: the answer that stands */
+.inv-answer[aria-pressed='true'],
+[data-layout='classic'] .inv-answer[aria-pressed='true'] {
+  border-color: var(--inv-pri);
+  background: var(--inv-pri);
+  color: var(--inv-on-pri);
+}
+
 .ot-propose {
   border-top: 1px solid var(--hairline);
   padding-top: 10px;

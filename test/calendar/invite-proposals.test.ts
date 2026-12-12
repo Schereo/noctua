@@ -161,6 +161,11 @@ describe('as a guest: propose another time', () => {
       invitationId: id,
       myPartstat: 'TENTATIVE'
     })
+    // No title or time in the DECLINECOUNTER: those of the invitation, the time that stays
+    const shown = view(kept)
+    expect(shown.summary).toBe(view(msg).summary)
+    expect(shown.summary).not.toBeNull()
+    expect(shown.startUtc).toBe(view(msg).startUtc)
     expect(view(msg).myProposal).toBeNull()
   })
 })

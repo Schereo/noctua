@@ -38,7 +38,13 @@ import { mailWhen } from './invite-mail-model'
 import { answerOneMeeting, nextOccurrence, occurrenceAnswers } from './invite-occurrence'
 import { answerAsOf, chosenAnswerAs, replySender } from './invite-identity'
 import { daysAround } from './invite-week'
-import { canProposeFor, counterOf, keptOf, myProposalOf } from './invite-proposals'
+import {
+  canProposeFor,
+  counterOf,
+  keptOf,
+  myProposalOf,
+  withEventDetails
+} from './invite-proposals'
 import { sendItipMail } from './mailer'
 import {
   getCalAccount,
@@ -367,10 +373,11 @@ function heldOccurrence(optsJson: string | null | undefined): string | null {
 
 export function toInvitationView(
   db: Database.Database,
-  row: InvitationRow,
+  raw: InvitationRow,
   senderAddr: string | null,
   mailAccountId: number
 ): InvitationView {
+  const row = withEventDetails(db, raw)
   const mine = myAddresses(db)
   const attendees = parseAttendeesJson(row.attendees_json)
   const obj = findObjectByUid(db, row.uid)

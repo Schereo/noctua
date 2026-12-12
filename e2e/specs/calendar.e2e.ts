@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from '../support/app'
-import { btn, goTo, openSettings, openThread } from '../support/ui'
+import { btn, goTo, listRow, openSettings } from '../support/ui'
 import { DAV_PASS, DAV_USER, type CalDavStub } from '../stubs/caldav'
 
 /** Settings → Calendars → Add calendar, filled in for the CalDAV stub. */
@@ -199,7 +199,9 @@ test.describe('schedule a meeting from an email', () => {
     launchApp
   }) => {
     const { page } = await launchApp()
-    await openThread(page, 'Offsite logistics')
+    // The row shows the triage summary once the owl is done, the subject before that
+    await listRow(page, /Offsite logistics|later start on Thursday/).click()
+    await expect(page.locator('.sheet-card').first()).toContainText('Offsite logistics')
     await page.getByTestId('schedule-meeting').click()
     await expect(page.getByPlaceholder('Title')).toHaveValue('Offsite logistics')
     await expect(page.getByTestId('from-thread-note')).toContainText(/title and 2 people/i)

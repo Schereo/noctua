@@ -272,3 +272,52 @@ export function openProposals(
   }
   return [...out.values()]
 }
+
+interface DetailRow {
+  method: string
+  uid: string
+  recurrence_id: string | null
+  summary: string | null
+  location: string | null
+  start_utc: number | null
+  end_utc: number | null
+  all_day: number
+  start_day: string | null
+  end_day: string | null
+  tzid: string | null
+}
+
+/**
+ * A proposal answer (DECLINECOUNTER) need not carry title or time, and a proposal
+ * (COUNTER) need not carry a title: shown with those of the latest invitation for
+ * the event. A DECLINECOUNTER's time is the time that stays.
+ */
+export function withEventDetails<T extends DetailRow>(db: Database.Database, row: T): T {
+  const counter = row.method === 'COUNTER'
+  if (row.method !== 'DECLINECOUNTER' && !counter) return row
+  if (row.summary !== null && (counter || row.start_utc !== null)) return row
+  const base = db
+    .prepare(
+      `SELECT summary, location, start_utc, end_utc, all_day, start_day, end_day, tzid
+         FROM invitations WHERE uid = ? AND recurrence_id IS ? AND method = 'REQUEST'
+        ORDER BY sequence DESC, dtstamp DESC, id DESC LIMIT 1`
+    )
+    .get(row.uid, row.recurrence_id) as
+    Omit<DetailRow, 'method' | 'uid' | 'recurrence_id'> | undefined
+  if (!base) return row
+  const out = {
+    ...row,
+    summary: row.summary ?? base.summary,
+    location: row.location ?? base.location
+  }
+  if (counter || row.start_utc !== null) return out
+  return {
+    ...out,
+    start_utc: base.start_utc,
+    end_utc: base.end_utc,
+    all_day: base.all_day,
+    start_day: base.start_day,
+    end_day: base.end_day,
+    tzid: base.tzid
+  }
+}
