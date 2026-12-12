@@ -776,6 +776,20 @@
   color: var(--muted);
 }
 
+.cal-rail-join {
+  padding: 1px 6px;
+  border: 1px solid var(--hairline);
+  font: 500 var(--fs-xs) var(--mono);
+  color: var(--ink);
+}
+.cal-rail-join:hover {
+  border-color: var(--ink);
+}
+[data-layout='classic'] .cal-rail-join {
+  border-radius: 4px;
+  color: var(--classic-accent);
+}
+
 /* Availability strip in the event editor (08–20 per attendee) */
 
 .cal-fb-row {

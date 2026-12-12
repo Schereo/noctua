@@ -237,6 +237,15 @@ export const calendarInvokeContract = {
     input: freeBusyInputSchema,
     output: z.object({ results: z.array(freeBusyResultSchema) })
   },
+  // Meeting addresses a Join button may open, for a few events (agenda)
+  'calendar:joinLinks': {
+    input: z.object({
+      events: z
+        .array(z.object({ objectId: z.number().int(), recurrenceId: z.string().nullable() }))
+        .max(20)
+    }),
+    output: z.object({ links: z.array(z.string().nullable()) })
+  },
   // Own busy times from the local DB (e.g. for AI drafts)
   'calendar:freebusy:self': {
     input: freeBusySelfInputSchema,

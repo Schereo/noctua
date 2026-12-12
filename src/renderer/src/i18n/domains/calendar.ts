@@ -98,6 +98,11 @@ export const CALENDAR_STRINGS = {
     de: 'Kalender: Termin neu · öffnen · löschen'
   },
   railAgendaHead: { en: 'Today', de: 'Heute' },
+  railAgendaJoin: { en: 'Join', de: 'Beitreten' },
+  railAgendaJoinOf: {
+    en: 'Join the video call of {title}',
+    de: 'Dem Videoanruf von {title} beitreten'
+  },
   railAgendaArrow: { en: 'calendar →', de: 'Kalender →' },
   railAgendaNone: { en: 'Nothing more on the calendar today.', de: 'Heute steht nichts mehr an.' },
   cvTomorrow: { en: 'Tomorrow', de: 'Morgen' },

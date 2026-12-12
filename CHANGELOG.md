@@ -19,6 +19,8 @@ and versioning follows [SemVer](https://semver.org/).
 - **Updates from the organizer apply by themselves** when the email provably comes from the organizer of an event already in your calendar (its sender is the organizer, and your mail server authenticated the sender's domain). Your answer is kept; only a new time asks you again, and the event is then marked as not answered. Anything else stays a card you decide on.
 - **Restore from the Declined list can be undone.** Like an answer, a Restore waits 10 seconds before the event comes back and the organizer is told; "Undo" leaves everything as it was.
 - An invitation that has been replaced by a newer one links to the newer email.
+- **Join from the agenda and from a reminder.** Today's meetings in the owl rail's agenda get a Join button, and the reminder notification gets one on macOS. Only an address on a known meeting service or one of your own rooms is offered.
+- A verified update from the organizer for one meeting of a series is applied to that meeting by itself, like updates for whole events already were. Your answer is kept unless that meeting moved.
 
 ### Changed
 

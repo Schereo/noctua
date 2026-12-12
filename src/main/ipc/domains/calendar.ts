@@ -16,6 +16,7 @@ import {
   markEventSuggestionEditing
 } from '../../calendar/event-suggestions'
 import { deleteDeclined, emptyDeclined, listDeclined } from '../../calendar/declined'
+import { joinLinks } from '../../calendar/join-link'
 import { queryFreeBusy, selfBusy } from '../../calendar/freebusy'
 import {
   answerInvitation,
@@ -185,6 +186,8 @@ export const calendarHandlers: CalendarHandlers = {
     emptyDeclined(getDb())
     return { ok: true }
   },
+
+  'calendar:joinLinks': ({ events }) => ({ links: joinLinks(getDb(), events) }),
 
   'calendar:freebusy': async (input) => ({ results: await queryFreeBusy(input) }),
 
