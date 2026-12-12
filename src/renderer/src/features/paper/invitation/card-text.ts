@@ -114,7 +114,8 @@ export interface StripBlock {
   /** Position and width in percent of the track */
   left: number
   width: number
-  kind: 'own' | 'clash' | 'this'
+  /** 'was': the time the event has now, beside a proposed time */
+  kind: 'own' | 'clash' | 'this' | 'was'
   startUtc: number
   endUtc: number
 }
@@ -150,7 +151,9 @@ export function stripModel(
   inv: Pick<InvitationView, 'day' | 'startUtc' | 'endUtc' | 'summary'>,
   thisLabel: string,
   lang: CardLang,
-  timeZone?: string
+  timeZone?: string,
+  /** A proposal: the event's time as it stands, drawn as an outline */
+  was?: { startUtc: number; endUtc: number } | null
 ): StripModel | null {
   const day = inv.day
   if (!day || inv.startUtc === null || day.endUtc <= day.startUtc) return null
@@ -170,6 +173,14 @@ export function stripModel(
     startUtc: e.startUtc,
     endUtc: e.endUtc
   }))
+  if (was && was.endUtc > day.startUtc && was.startUtc < day.endUtc)
+    blocks.push({
+      label: clockTime(lang, timeZone).format(was.startUtc),
+      ...place(was.startUtc, was.endUtc),
+      kind: 'was',
+      startUtc: was.startUtc,
+      endUtc: was.endUtc
+    })
   const end = Math.max(inv.endUtc ?? inv.startUtc, inv.startUtc)
   blocks.push({
     label: inv.summary ?? thisLabel,
@@ -208,6 +219,7 @@ export function stripLabel(
     .map((b) => {
       const time = timeRange(b.startUtc, b.endUtc, lang, timeZone)
       if (b.kind === 'this') return `${t('icDayThis')} ${time}`
+      if (b.kind === 'was') return `${t('otTimeNow')} ${time}`
       return b.kind === 'clash' ? `${b.label} ${time} ${t('icDayClashWord')}` : `${b.label} ${time}`
     })
   return `${heading}: ${parts.join(', ')}`

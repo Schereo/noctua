@@ -160,3 +160,124 @@
   color: var(--classic-accent);
   text-decoration: none;
 }
+
+/* ── Day strip beside a proposal ────────────────────────────────────────── */
+
+.inv-ev-was {
+  border: 1px dashed var(--muted);
+  background: transparent;
+  color: var(--muted);
+  line-height: 18px;
+  z-index: 1;
+}
+
+.inv-day-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 2px;
+  color: var(--muted);
+  font: 400 var(--fs-xs) var(--serif);
+}
+
+.inv-day-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.inv-key {
+  display: inline-block;
+  width: 14px;
+  height: 9px;
+}
+
+.inv-key-was {
+  border: 1px dashed var(--muted);
+}
+
+.inv-key-this {
+  border: 2px solid var(--ink);
+}
+
+[data-layout='classic'] .inv-key-this {
+  border-color: var(--ac);
+  background: var(--highlight);
+}
+
+/* ── Proposal cards ─────────────────────────────────────────────────────── */
+
+.ot-kicker {
+  margin-bottom: 2px;
+  color: var(--ac);
+  font: 500 var(--fs-xs) var(--serif);
+}
+
+.ot-card-quote {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0 16px 10px;
+  color: var(--body-text);
+  font: 400 var(--fs-sm) / 1.45 var(--serif);
+}
+
+.ot-card-quote .iv-icon {
+  margin-top: 3px;
+  color: var(--muted);
+}
+
+.ot-card-quote q {
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.inv-btn-pri,
+[data-layout='classic'] .inv-btn-pri {
+  border-color: var(--inv-pri);
+  background: var(--inv-pri);
+  color: var(--inv-on-pri);
+}
+
+.inv-btn-pri:hover:not(:disabled),
+[data-layout='classic'] .inv-btn-pri:hover:not(:disabled) {
+  background: var(--inv-pri);
+  opacity: 0.9;
+}
+
+.ot-propose {
+  border-top: 1px solid var(--hairline);
+  padding-top: 10px;
+}
+
+.ot-propose-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px 10px;
+}
+
+.ot-propose-when input[type='date'] {
+  flex: 1 1 calc(150px * var(--fs-scale));
+  width: auto;
+}
+
+.ot-time {
+  width: calc(64px * var(--fs-scale));
+  text-align: center;
+}
+
+.ot-answer-select {
+  width: auto;
+  max-width: calc(220px * var(--fs-scale));
+}
+
+.ot-propose .inv-day {
+  margin: 0 16px 10px;
+}
+
+[data-layout='classic'] .ot-kicker {
+  color: var(--classic-accent);
+  font-weight: 600;
+}

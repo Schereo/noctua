@@ -9,10 +9,17 @@ import { dayHeading, stripLabel, stripModel, timeRange } from './card-text'
  * the line under it says the same in words, so a clash is never told by
  * colour or hatching alone.
  */
-export function DayStrip({ inv }: { inv: InvitationView }): React.JSX.Element | null {
+export function DayStrip({
+  inv,
+  was = null
+}: {
+  inv: Pick<InvitationView, 'day' | 'startUtc' | 'endUtc' | 'summary'>
+  /** A proposal: `inv` holds the proposed time, `was` the event's time as it stands */
+  was?: { startUtc: number; endUtc: number } | null
+}): React.JSX.Element | null {
   const t = useT()
   const lang = useI18n((s) => s.lang)
-  const model = stripModel(inv, t('icDayThis'), lang)
+  const model = stripModel(inv, t(was ? 'otTimeProposed' : 'icDayThis'), lang, undefined, was)
   if (!model || inv.startUtc === null) return null
   const heading = dayHeading(inv.startUtc, t, lang)
   return (
@@ -39,6 +46,18 @@ export function DayStrip({ inv }: { inv: InvitationView }): React.JSX.Element | 
           </span>
         ))}
       </div>
+      {was && (
+        <div className="inv-day-legend" aria-hidden="true">
+          <span>
+            <i className="inv-key inv-key-was" />
+            {t('otTimeNow')}
+          </span>
+          <span>
+            <i className="inv-key inv-key-this" />
+            {t('otTimeProposed')}
+          </span>
+        </div>
+      )}
       {model.clashes.length > 0 ? (
         model.clashes.map((c, i) => (
           <div key={i} className="inv-dayline inv-dayline-clash">
@@ -54,7 +73,7 @@ export function DayStrip({ inv }: { inv: InvitationView }): React.JSX.Element | 
       ) : (
         <div className="inv-dayline inv-dayline-free">
           <Icon name="check" />
-          <span>{t('icDayFree')}</span>
+          <span>{t(was ? 'otPropFree' : 'icDayFree')}</span>
         </div>
       )}
     </div>

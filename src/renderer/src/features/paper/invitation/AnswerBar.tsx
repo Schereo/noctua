@@ -105,6 +105,7 @@ export function AnswerBar({
   onOptions,
   onAnswer,
   onOpenEvent,
+  onPropose,
   busy,
   focusFirst
 }: {
@@ -116,6 +117,8 @@ export function AnswerBar({
   onOptions: (next: AnswerOptions) => void
   onAnswer: (answer: Answer) => void
   onOpenEvent: (() => void) | null
+  /** "Propose a new time"; null where it cannot be done (see InvitationView.canPropose) */
+  onPropose: (() => void) | null
   busy: boolean
   /** Put the focus on Accept when the bar appears (after Undo or Change answer) */
   focusFirst: boolean
@@ -195,15 +198,14 @@ export function AnswerBar({
       run: () => onOptions({ ...options, occurrence: options.occurrence === rid ? null : rid })
     })
   }
-  entries.push({
-    key: 'propose',
-    label: t('icMenuPropose'),
-    hint: t('icMenuLater'),
-    role: 'menuitem',
-    disabled: true,
-    separated: true,
-    run: () => {}
-  })
+  if (onPropose)
+    entries.push({
+      key: 'propose',
+      label: t('icMenuPropose'),
+      role: 'menuitem',
+      separated: true,
+      run: onPropose
+    })
   if (onOpenEvent)
     entries.push({ key: 'open', label: t('icOpenInCalendar'), role: 'menuitem', run: onOpenEvent })
 

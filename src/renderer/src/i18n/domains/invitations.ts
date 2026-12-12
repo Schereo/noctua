@@ -407,7 +407,6 @@ export const INVITATION_STRINGS = {
     de: 'Ändern unter Mehr › Antworten als.'
   },
   icMenuPropose: { en: 'Propose a new time', de: 'Neue Zeit vorschlagen' },
-  icMenuLater: { en: 'later', de: 'später' },
   icCommentLabel: {
     en: 'Comment for {organizer} (optional)',
     de: 'Kommentar für {organizer} (optional)'
@@ -538,10 +537,6 @@ export const INVITATION_STRINGS = {
   icReplyIgnored: {
     en: 'Not noted: the sender is not this guest, or the event is not in your calendar.',
     de: 'Nicht vermerkt: Der Absender ist nicht dieser Gast, oder der Termin ist nicht in deinem Kalender.'
-  },
-  icProposalNote: {
-    en: 'To agree, change the time of the event in your calendar.',
-    de: 'Um zuzustimmen, ändere die Zeit des Termins in deinem Kalender.'
   },
   icFailed: { en: 'That did not work: {reason}', de: 'Das hat nicht geklappt: {reason}' },
 
