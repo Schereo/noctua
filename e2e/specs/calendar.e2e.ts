@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from '../support/app'
-import { btn, goTo, openSettings } from '../support/ui'
+import { btn, goTo, openSettings, openThread } from '../support/ui'
 import { DAV_PASS, DAV_USER, type CalDavStub } from '../stubs/caldav'
 
 /** Settings → Calendars → Add calendar, filled in for the CalDAV stub. */
@@ -191,5 +191,26 @@ test.describe('calendar view', () => {
     await goTo(page, 'calendar')
     await btn(page, /sync now/i).click()
     await expect(btn(page, /^Made on the server/)).toBeVisible({ timeout: 20_000 })
+  })
+})
+
+test.describe('schedule a meeting from an email', () => {
+  test('opens a new event with the thread title and people, sends nothing', async ({
+    launchApp
+  }) => {
+    const { page } = await launchApp()
+    await openThread(page, 'Offsite logistics')
+    await page.getByTestId('schedule-meeting').click()
+    await expect(page.getByPlaceholder('Title')).toHaveValue('Offsite logistics')
+    await expect(page.getByTestId('from-thread-note')).toContainText(/title and 2 people/i)
+    const rows = page.getByTestId('attendee-row')
+    await expect(rows).toHaveCount(2)
+    await expect(rows.filter({ hasText: 'lena.fischer@acme-corp.example' })).toContainText(
+      'from the thread'
+    )
+    await expect(rows.filter({ hasText: 'jonas.weber@acme-corp.example' })).toHaveCount(1)
+    // I am never my own guest
+    await expect(rows.filter({ hasText: 'nora.brandt@acme-corp.example' })).toHaveCount(0)
+    await expect(btn(page, /^save and send/i)).toBeVisible()
   })
 })
