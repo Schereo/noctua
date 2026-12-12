@@ -90,7 +90,7 @@ interface QueuedMessage {
   ics: string
   recipients: string[]
   organizer: string
-  mail: InviteMail
+  mail: Extract<InviteMail, { kind: 'invite' | 'cancel' | 'update' }>
   /** The recipients have not had an invitation to this event before */
   first?: boolean
   /** An update: the event as the recipients last knew it, and the occurrence it is about */
@@ -98,7 +98,7 @@ interface QueuedMessage {
 }
 
 /** The organizer as the mail names them: display name of the mail account that sends. */
-function organizerPerson(
+export function organizerPerson(
   db: Database.Database,
   account: CalAccountRow,
   organizer: string
@@ -136,7 +136,7 @@ function enqueueItip(
     p.organizer,
     now,
     p.first ? 1 : 0,
-    p.kind === 'request' && p.mail.kind !== 'reply' ? p.mail.message : null,
+    p.kind === 'request' ? p.mail.message : null,
     p.base?.ics ?? null,
     p.base?.recurrenceId ?? null,
     p.mail.kind === 'update' && p.mail.needsAnswer ? 1 : 0

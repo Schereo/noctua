@@ -323,6 +323,38 @@ export const schedulingInfoInputSchema = z.object({
   objectId: z.number().int().optional()
 })
 
+/** Who answered an event the user organizes, and whether the invitation reached each guest. */
+export const guestTrackingSchema = z.object({
+  /**
+   * Why Noctua cannot send a reminder or the invitation again: the calendar
+   * server sends for this account, or the last change is still waiting to go out
+   */
+  blocked: z.enum(['server', 'waiting']).nullable(),
+  guests: z.array(
+    z.object({
+      email: z.string(),
+      name: z.string().nullable(),
+      partstat: z.string(),
+      /** When the last invitation or update went to this guest */
+      sentAt: z.number().nullable(),
+      /** That last mail was a reminder */
+      remindedAt: z.number().nullable(),
+      delivery: z
+        .object({
+          channel: z.enum(['mail', 'server']),
+          state: z.enum(['queued', 'sent', 'delivered', 'rejected', 'failed', 'unknown']),
+          code: z.string().nullable(),
+          reason: z.string().nullable()
+        })
+        .nullable(),
+      answeredAt: z.number().nullable(),
+      /** What the guest wrote with the answer */
+      comment: z.string().nullable()
+    })
+  )
+})
+export type GuestTracking = z.infer<typeof guestTrackingSchema>
+
 export const schedulingInfoSchema = z.object({
   accountId: z.number().int(),
   /** The calendar server sends invitations for this account, not Noctua */

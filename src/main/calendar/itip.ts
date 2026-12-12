@@ -198,7 +198,7 @@ export function findMyAttendee(
 
 // --- Small ICS building blocks -----------------------------------------------------------
 
-function newCalendar(method: string | null): ICAL.Component {
+export function newCalendar(method: string | null): ICAL.Component {
   const root = new ICAL.Component(['vcalendar', [], []])
   root.addPropertyWithValue('version', '2.0')
   root.addPropertyWithValue('prodid', PRODID)
@@ -206,12 +206,12 @@ function newCalendar(method: string | null): ICAL.Component {
   return root
 }
 
-function mailto(email: string): string {
+export function mailto(email: string): string {
   return `mailto:${email}`
 }
 
 /** Time value of a source component as a UTC/date property (no VTIMEZONE needed). */
-function portableTimeProp(
+export function portableTimeProp(
   name: string,
   src: ICAL.Property | null,
   vtz: ReturnType<typeof vtimezonesOf>
@@ -475,7 +475,7 @@ export function setAttendeePartstat(
 /** Parameters that are instructions to the organizer's own server (RFC 6638 §7), not for guests. */
 const SERVER_ONLY_PARAMS = ['schedule-agent', 'schedule-status', 'schedule-force-send']
 
-function stripForSending(ev: ICAL.Component, comment?: string | null): void {
+export function stripForSending(ev: ICAL.Component, comment?: string | null): void {
   for (const alarm of ev.getAllSubcomponents('valarm')) ev.removeSubcomponent(alarm)
   for (const name of ['attendee', 'organizer']) {
     for (const p of ev.getAllProperties(name)) {
@@ -488,7 +488,7 @@ function stripForSending(ev: ICAL.Component, comment?: string | null): void {
   if (text) ev.addPropertyWithValue('comment', text.slice(0, MAX_DESCRIPTION))
 }
 
-function sendRoot(storedIcs: ParsedIcs, method: string): ICAL.Component {
+export function sendRoot(storedIcs: ParsedIcs, method: string): ICAL.Component {
   const root =
     typeof storedIcs === 'string'
       ? parseCalendar(storedIcs)

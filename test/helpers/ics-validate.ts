@@ -12,11 +12,15 @@ import { offsetAtIana, isValidIana } from '@main/calendar/tz'
  * with observances that yield the right UTC offset on the event's dates.
  */
 
-export type ItipSendMethod = 'REQUEST' | 'CANCEL' | 'REPLY'
+export type ItipSendMethod =
+  'REQUEST' | 'CANCEL' | 'REPLY' | 'COUNTER' | 'DECLINECOUNTER' | 'PUBLISH'
 
 export interface ItipExpectation {
   method: ItipSendMethod
-  /** Address the mail is sent from: the ORGANIZER (REQUEST/CANCEL) or the ATTENDEE (REPLY) */
+  /**
+   * Address the mail is sent from: the ORGANIZER (REQUEST, CANCEL, DECLINECOUNTER,
+   * PUBLISH) or the ATTENDEE (REPLY, COUNTER)
+   */
   from?: string
 }
 
@@ -172,7 +176,8 @@ export function validateItip(ics: string, expect: ItipExpectation): string[] {
       if (!address(a.getFirstValue())) problems.push(`${label}: ATTENDEE is not a mailto`)
     }
     const isCancelOfOccurrence = expect.method === 'CANCEL' && ev.hasProperty('recurrence-id')
-    if (!ev.hasProperty('dtstart') && !isCancelOfOccurrence)
+    // DECLINECOUNTER names the proposal by UID, SEQUENCE and RECURRENCE-ID alone (RFC 5546 §3.2.8)
+    if (!ev.hasProperty('dtstart') && !isCancelOfOccurrence && expect.method !== 'DECLINECOUNTER')
       problems.push(`${label}: DTSTART missing`)
     if (ev.hasProperty('dtend') && ev.hasProperty('duration'))
       problems.push(`${label}: both DTEND and DURATION`)
@@ -208,6 +213,25 @@ export function validateItip(ics: string, expect: ItipExpectation): string[] {
         problems.push(`${label}: REPLY ATTENDEE without PARTSTAT`)
       if (from && a && address(a.getFirstValue()) !== from)
         problems.push(`${label}: ATTENDEE is not the sender ${from}`)
+    }
+    if (expect.method === 'COUNTER') {
+      if (!ev.hasProperty('sequence')) problems.push(`${label}: SEQUENCE missing`)
+      if (attendees.length !== 1)
+        problems.push(`${label}: COUNTER must carry the proposing ATTENDEE`)
+      if (from && attendees[0] && address(attendees[0].getFirstValue()) !== from)
+        problems.push(`${label}: ATTENDEE is not the sender ${from}`)
+    }
+    if (expect.method === 'DECLINECOUNTER') {
+      if (!ev.hasProperty('sequence')) problems.push(`${label}: SEQUENCE missing`)
+      if (attendees.length === 0) problems.push(`${label}: DECLINECOUNTER without ATTENDEE`)
+      if (from && organizer && organizer !== from)
+        problems.push(`${label}: ORGANIZER ${organizer} is not the sender ${from}`)
+    }
+    if (expect.method === 'PUBLISH') {
+      if (attendees.length > 0) problems.push(`${label}: PUBLISH must not carry ATTENDEE`)
+      if (!ev.hasProperty('summary')) problems.push(`${label}: SUMMARY missing`)
+      if (from && organizer && organizer !== from)
+        problems.push(`${label}: ORGANIZER ${organizer} is not the sender ${from}`)
     }
     problems.push(...zoneProblems(root, ev, label))
   })

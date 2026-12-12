@@ -17,7 +17,7 @@ describe('migrations', () => {
 
   it('wenden alle Migrationen sauber an und setzen user_version', () => {
     db = createTestDb()
-    expect(db.pragma('user_version', { simple: true })).toBe(54)
+    expect(db.pragma('user_version', { simple: true })).toBe(55)
     const calCols = (
       db.prepare('PRAGMA table_info(cal_objects)').all() as Array<{ name: string }>
     ).map((c) => c.name)
@@ -229,7 +229,7 @@ describe('migrations', () => {
     db = createTestDb()
     const { runMigrations } = await import('@main/db/migrate')
     const result = runMigrations(db)
-    expect(result).toEqual({ from: 54, to: 54 })
+    expect(result).toEqual({ from: 55, to: 55 })
   })
 
   it('bereinigt Aufgaben aus kontenuebergreifenden Selbst-Sends', async () => {
@@ -302,11 +302,13 @@ describe('migrations', () => {
       ALTER TABLE cal_declined DROP COLUMN pending_restore;
       ALTER TABLE cal_declined DROP COLUMN pending_until;
       ALTER TABLE cal_declined DROP COLUMN restore_error;
+      ALTER TABLE cal_itip_delivery DROP COLUMN reminded_at;
+      ALTER TABLE cal_invite_state DROP COLUMN proposal;
       ALTER TABLE cal_accounts DROP COLUMN itip_sender;
     `)
     db.pragma('user_version = 11')
     const { runMigrations } = await import('@main/db/migrate')
-    expect(runMigrations(db)).toEqual({ from: 11, to: 54 })
+    expect(runMigrations(db)).toEqual({ from: 11, to: 55 })
     expect(db.prepare('SELECT count(*) count FROM tasks').get()).toEqual({ count: 0 })
     expect(
       db
@@ -369,10 +371,12 @@ describe('migrations', () => {
       conn.exec(`ALTER TABLE cal_declined DROP COLUMN pending_restore`)
       conn.exec(`ALTER TABLE cal_declined DROP COLUMN pending_until`)
       conn.exec(`ALTER TABLE cal_declined DROP COLUMN restore_error`)
+      conn.exec(`ALTER TABLE cal_itip_delivery DROP COLUMN reminded_at`)
+      conn.exec(`ALTER TABLE cal_invite_state DROP COLUMN proposal`)
       conn.exec(`ALTER TABLE cal_accounts DROP COLUMN itip_sender`)
       conn.pragma('user_version = 22')
 
-      expect(runMigrations(conn)).toEqual({ from: 22, to: 54 })
+      expect(runMigrations(conn)).toEqual({ from: 22, to: 55 })
       const backup = `${path}.bak-v22`
       expect(existsSync(backup)).toBe(true)
       const bak = new Database(backup)

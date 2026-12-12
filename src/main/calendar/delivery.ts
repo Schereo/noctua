@@ -26,6 +26,8 @@ export interface DeliveryRow {
   code: string | null
   detail: string | null
   updated_at: number
+  /** The last mail to this guest was a reminder, sent then */
+  reminded_at?: number | null
 }
 
 const MAX_DETAIL = 300
@@ -41,7 +43,7 @@ function upsert(
      ON CONFLICT(uid, recipient) DO UPDATE SET
        method = excluded.method, channel = excluded.channel, state = excluded.state,
        code = excluded.code, detail = excluded.detail, outbox_id = excluded.outbox_id,
-       updated_at = excluded.updated_at`
+       updated_at = excluded.updated_at, reminded_at = NULL`
   ).run(
     row.uid,
     row.recipient.toLowerCase(),
@@ -197,7 +199,7 @@ export function recordScheduleStatus(db: Database.Database, ics: string, now = D
 export function listDelivery(db: Database.Database, uid: string): DeliveryRow[] {
   return db
     .prepare(
-      `SELECT uid, recipient, method, channel, state, code, detail, updated_at
+      `SELECT uid, recipient, method, channel, state, code, detail, updated_at, reminded_at
          FROM cal_itip_delivery WHERE uid = ? ORDER BY recipient`
     )
     .all(uid) as DeliveryRow[]

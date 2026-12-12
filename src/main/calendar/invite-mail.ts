@@ -56,6 +56,11 @@ export type InviteMail =
       guests: string[]
       notes: string | null
       message: string | null
+      /**
+       * An invitation sent again to a guest who has not answered ('reminder'),
+       * or the event sent to someone who is not a guest ('info', METHOD:PUBLISH)
+       */
+      variant?: 'reminder' | 'info'
     }
   | {
       kind: 'update'
@@ -75,6 +80,34 @@ export type InviteMail =
       partstat: ReplyPartstat
       comment: string | null
     }
+  | {
+      /** A guest proposes another time (METHOD:COUNTER); `event.when` is the time as it stands */
+      kind: 'proposal'
+      event: MailEvent
+      attendee: MailPerson
+      proposed: MailWhen
+      comment: string | null
+    }
+  | {
+      /** The organizer keeps the time a guest wanted changed (METHOD:DECLINECOUNTER) */
+      kind: 'keep'
+      event: MailEvent
+      organizer: MailPerson
+      comment: string | null
+    }
+
+/** The short mails: one person says one thing about an event. */
+type ShortMail = Extract<InviteMail, { kind: 'reply' | 'proposal' | 'keep' }>
+type LongMail = Exclude<InviteMail, ShortMail>
+
+function isShort(mail: InviteMail): mail is ShortMail {
+  return mail.kind === 'reply' || mail.kind === 'proposal' || mail.kind === 'keep'
+}
+
+/** Who speaks in a short mail. */
+function speakerOf(mail: ShortMail): MailPerson {
+  return mail.kind === 'keep' ? mail.organizer : mail.attendee
+}
 
 export interface RenderedMail {
   subject: string
@@ -219,8 +252,21 @@ interface Copy {
   none: string
   regarding: string
   untitled: string
-  kicker: Record<'invite' | 'update' | 'cancel' | 'reply', string>
-  subject: Record<'invite' | 'update' | 'cancel' | ReplyPartstat, string>
+  kicker: Record<
+    'invite' | 'update' | 'cancel' | 'reply' | 'reminder' | 'info' | 'proposal',
+    string
+  >
+  subject: Record<
+    'invite' | 'update' | 'cancel' | ReplyPartstat | 'reminder' | 'info' | 'proposal' | 'keep',
+    string
+  >
+  proposed: string
+  reminderBanner: string
+  infoFoot: string
+  proposalFoot: string
+  keepFoot: string
+  proposes: (name: string) => string
+  keeps: (name: string) => string
   answerTitle: string
   infoTitle: string
   answer: string
@@ -263,7 +309,10 @@ const COPY: Record<MailLang, Copy> = {
       invite: 'Invitation',
       update: 'Updated invitation',
       cancel: 'Canceled',
-      reply: 'Answer'
+      reply: 'Answer',
+      reminder: 'Reminder',
+      info: 'For your information',
+      proposal: 'Proposal'
     },
     subject: {
       invite: 'Invitation',
@@ -271,8 +320,21 @@ const COPY: Record<MailLang, Copy> = {
       cancel: 'Canceled event',
       ACCEPTED: 'Accepted',
       TENTATIVE: 'Maybe',
-      DECLINED: 'Declined'
+      DECLINED: 'Declined',
+      reminder: 'Reminder',
+      info: 'For your information',
+      proposal: 'New time proposed',
+      keep: 'Time stays'
     },
+    proposed: 'Proposed',
+    reminderBanner: 'This invitation is still waiting for your answer.',
+    infoFoot:
+      'Open the attached invite.ics to add the event to your calendar. You are not asked to answer, and you will not get updates.',
+    proposalFoot:
+      'The attached calendar proposal lets your calendar show the new time. Nothing changes unless you accept it.',
+    keepFoot: 'The event stays in your calendar as it is. Your answer still stands.',
+    proposes: (name) => `${name} proposes a new time.`,
+    keeps: (name) => `${name} keeps the time.`,
     answerTitle: 'How to answer',
     infoTitle: 'In your calendar',
     answer:
@@ -318,7 +380,10 @@ const COPY: Record<MailLang, Copy> = {
       invite: 'Einladung',
       update: 'Geänderte Einladung',
       cancel: 'Abgesagt',
-      reply: 'Antwort'
+      reply: 'Antwort',
+      reminder: 'Erinnerung',
+      info: 'Zur Information',
+      proposal: 'Vorschlag'
     },
     subject: {
       invite: 'Einladung',
@@ -326,8 +391,21 @@ const COPY: Record<MailLang, Copy> = {
       cancel: 'Termin abgesagt',
       ACCEPTED: 'Zugesagt',
       TENTATIVE: 'Vielleicht',
-      DECLINED: 'Abgesagt'
+      DECLINED: 'Abgesagt',
+      reminder: 'Erinnerung',
+      info: 'Zur Information',
+      proposal: 'Neue Zeit vorgeschlagen',
+      keep: 'Zeit bleibt'
     },
+    proposed: 'Vorgeschlagen',
+    reminderBanner: 'Diese Einladung wartet noch auf eine Antwort.',
+    infoFoot:
+      'Über die angehängte Datei invite.ics lässt sich der Termin in den Kalender übernehmen. Eine Antwort wird nicht erwartet, Aktualisierungen folgen nicht.',
+    proposalFoot:
+      'Über den angehängten Kalendervorschlag zeigt der Kalender die neue Zeit. Es ändert sich nichts, solange der Vorschlag nicht angenommen wird.',
+    keepFoot: 'Der Termin bleibt im Kalender, wie er ist. Die bisherige Antwort bleibt gültig.',
+    proposes: (name) => `${name} schlägt eine neue Zeit vor.`,
+    keeps: (name) => `${name} bleibt bei der Zeit.`,
     answerTitle: 'Antworten',
     infoTitle: 'Im Kalender',
     answer:
@@ -400,14 +478,34 @@ function changedFields(changes: MailChanges): ChangedField[] {
   return order.filter((f) => f in changes)
 }
 
+/** The word for what a long mail is: its kind, or what an invitation is sent as. */
+function labelOf(mail: LongMail): 'invite' | 'update' | 'cancel' | 'reminder' | 'info' {
+  return mail.kind === 'invite' && mail.variant ? mail.variant : mail.kind
+}
+
+/** The sentence a short mail opens with. */
+function statementOf(mail: ShortMail, t: Copy): string {
+  const name = displayName(speakerOf(mail))
+  if (mail.kind === 'proposal') return t.proposes(name)
+  if (mail.kind === 'keep') return t.keeps(name)
+  return t.status[mail.partstat](name)
+}
+
 function subjectOf(mail: InviteMail, t: Copy): string {
-  const prefix = mail.kind === 'reply' ? t.subject[mail.partstat] : t.subject[mail.kind]
+  const prefix =
+    mail.kind === 'reply'
+      ? t.subject[mail.partstat]
+      : isShort(mail)
+        ? t.subject[mail.kind]
+        : t.subject[labelOf(mail)]
   const title = oneLine(mail.event.title ?? '').slice(0, 200)
   return `${prefix}: ${title || t.untitled}`
 }
 
 function bannerOf(mail: InviteMail, t: Copy): { strong: string; rest: string | null } | null {
   if (mail.kind === 'cancel') return { strong: t.cancelBanner, rest: null }
+  if (mail.kind === 'invite' && mail.variant === 'reminder')
+    return { strong: t.reminderBanner, rest: null }
   if (mail.kind !== 'update') return null
   const fields = changedFields(mail.changes).map((f) => t.field[f])
   if (fields.length === 0) return null
@@ -419,6 +517,9 @@ function bannerOf(mail: InviteMail, t: Copy): { strong: string; rest: string | n
 
 function footOf(mail: InviteMail, t: Copy): [string, string] {
   if (mail.kind === 'reply') return [t.infoTitle, t.replyInfo(firstName(mail.attendee))]
+  if (mail.kind === 'proposal') return [t.infoTitle, t.proposalFoot]
+  if (mail.kind === 'keep') return [t.infoTitle, t.keepFoot]
+  if (mail.kind === 'invite' && mail.variant === 'info') return [t.infoTitle, t.infoFoot]
   if (mail.kind === 'cancel') return [t.infoTitle, t.cancelInfo]
   if (mail.kind === 'update' && !mail.needsAnswer) return [t.infoTitle, t.updateKeeps]
   return [t.answerTitle, t.answer]
@@ -432,16 +533,20 @@ function renderText(mail: InviteMail, t: Copy): string {
   const out: string[] = []
   const event = mail.event
   const title = event.title?.trim() || t.untitled
-  if (mail.kind === 'reply') {
-    out.push(t.status[mail.partstat](displayName(mail.attendee)), '')
-    if (mail.comment) out.push(`${t.commentFrom(firstName(mail.attendee))}:`, mail.comment, '')
+  if (isShort(mail)) {
+    out.push(statementOf(mail, t), '')
+    if (mail.comment) out.push(`${t.commentFrom(firstName(speakerOf(mail)))}:`, mail.comment, '')
     out.push(`${t.regarding}: ${title}`)
-    if (event.when) out.push(`${t.when}: ${whenLine(event.when)}`)
+    if (mail.kind === 'proposal') {
+      out.push(`${t.proposed}: ${whenLine(mail.proposed)}`)
+      if (mail.proposed.zone) out.push(`  ${mail.proposed.zone}`)
+      if (event.when) out.push(`  ${t.before}: ${whenLine(event.when)}`)
+    } else if (event.when) out.push(`${t.when}: ${whenLine(event.when)}`)
     if (event.location) out.push(`${t.where}: ${event.location}`)
     out.push('', footOf(mail, t)[1])
     return mailText(out.join('\n'))
   }
-  out.push(`${t.kicker[mail.kind]}: ${title}`)
+  out.push(`${t.kicker[labelOf(mail)]}: ${title}`)
   out.push(`${t.from} ${displayName(mail.organizer)} <${mail.organizer.email}>`, '')
   const banner = bannerOf(mail, t)
   if (banner) out.push([banner.strong, banner.rest].filter(Boolean).join(' '), '')
@@ -511,27 +616,40 @@ ${boxTitle ? `<p class="s-ink" style="margin:0 0 4px 0;font-size:14px;line-heigh
   const rows: string[] = []
   let head: string
   let messageBlock = ''
-  if (mail.kind === 'reply') {
-    const [cls, color, mark] = {
-      ACCEPTED: ['s-ok', c.ok, '✓'],
-      TENTATIVE: ['s-maybe', c.maybe, '?'],
-      DECLINED: ['s-no', c.no, '✕']
-    }[mail.partstat]
-    head = `<p class="s-muted" style="${font}margin:0 0 6px 0;font-size:14px;line-height:20px;color:${c.muted};">${esc(t.kicker.reply)} · ${esc(mail.attendee.email)}</p>
-<h1 class="${cls}" style="margin:0 0 20px 0;font-family:${theme.head};font-size:24px;line-height:30px;font-weight:${headWeight};color:${color};"><span aria-hidden="true">${mark}&nbsp;</span>${esc(t.status[mail.partstat](displayName(mail.attendee)))}</h1>`
+  if (isShort(mail)) {
+    const speaker = speakerOf(mail)
+    // An answer carries its colour and mark; a proposal and its refusal are plain statements
+    const [cls, color, mark] =
+      mail.kind === 'reply'
+        ? {
+            ACCEPTED: ['s-ok', c.ok, '✓'],
+            TENTATIVE: ['s-maybe', c.maybe, '?'],
+            DECLINED: ['s-no', c.no, '✕']
+          }[mail.partstat]
+        : ['s-ink', c.ink, '']
+    const kicker = mail.kind === 'proposal' ? t.kicker.proposal : t.kicker.reply
+    head = `<p class="s-muted" style="${font}margin:0 0 6px 0;font-size:14px;line-height:20px;color:${c.muted};">${esc(kicker)} · ${esc(speaker.email)}</p>
+<h1 class="${cls}" style="margin:0 0 20px 0;font-family:${theme.head};font-size:24px;line-height:30px;font-weight:${headWeight};color:${color};">${mark ? `<span aria-hidden="true">${mark}&nbsp;</span>` : ''}${esc(statementOf(mail, t))}</h1>`
     rows.push(
       row(
         t.regarding,
-        `<strong class="s-ink" style="color:${c.ink};">${esc(title)}</strong>${event.when ? `<br>${esc(whenLine(event.when))}` : ''}`
+        `<strong class="s-ink" style="color:${c.ink};">${esc(title)}</strong>${event.when && mail.kind !== 'proposal' ? `<br>${esc(whenLine(event.when))}` : ''}`
       )
     )
+    if (mail.kind === 'proposal') {
+      const when = [esc(mail.proposed.date)]
+      if (mail.proposed.time) when.push(esc(mail.proposed.time))
+      if (mail.proposed.zone) when.push(muted(mail.proposed.zone))
+      rows.push(
+        row(t.proposed, when.join('<br>') + (event.when ? before(whenLine(event.when)) : ''))
+      )
+    }
     if (event.location) rows.push(row(t.where, esc(event.location)))
-    if (mail.comment)
-      messageBlock = box(t.commentFrom(firstName(mail.attendee)), lines(mail.comment))
+    if (mail.comment) messageBlock = box(t.commentFrom(firstName(speaker)), lines(mail.comment))
   } else {
     const changes: MailChanges = mail.kind === 'update' ? mail.changes : {}
     const mark = (field: ChangedField): string => (field in changes ? changedTag : '')
-    head = `<p class="s-acc" style="${font}margin:0 0 6px 0;font-size:14px;line-height:20px;font-weight:600;color:${c.acc};">${esc(t.kicker[mail.kind])}</p>
+    head = `<p class="s-acc" style="${font}margin:0 0 6px 0;font-size:14px;line-height:20px;font-weight:600;color:${c.acc};">${esc(t.kicker[labelOf(mail)])}</p>
 <h1 class="s-ink" style="margin:0 0 6px 0;font-family:${theme.head};font-size:26px;line-height:32px;font-weight:${headWeight};color:${c.ink};">${esc(title)}</h1>
 ${'title' in changes ? before(changes.title) : ''}<p class="s-muted" style="${font}margin:${'title' in changes ? '6px' : '0'} 0 20px 0;font-size:14px;line-height:20px;color:${c.muted};">${esc(t.from)} ${esc(displayName(mail.organizer))} · ${esc(mail.organizer.email)}</p>`
     if (event.when) {
@@ -582,7 +700,7 @@ ${'title' in changes ? before(changes.title) : ''}<p class="s-muted" style="${fo
   const table = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 20px 0;">${rows.join('')}
 <tr><td colspan="2" class="s-line" style="border-top:1px solid ${c.line};font-size:0;line-height:0;">&nbsp;</td></tr></table>`
   const notes =
-    mail.kind !== 'reply' && mail.notes
+    !isShort(mail) && mail.notes
       ? `<p class="s-ink" style="${font}margin:0 0 4px 0;font-size:14px;line-height:20px;font-weight:600;color:${c.ink};">${esc(t.notes)}${mail.kind === 'update' && mail.changes.notes ? ` · <span class="s-acc" style="color:${c.acc};">${esc(t.changed)}</span>` : ''}</p>
 <p class="s-body" style="${font}margin:0 0 20px 0;font-size:16px;line-height:24px;color:${c.body};">${lines(mail.notes)}</p>`
       : ''
@@ -591,7 +709,7 @@ ${'title' in changes ? before(changes.title) : ''}<p class="s-muted" style="${fo
 
   // "Letter" opens with the personal message, as a letter would
   const parts =
-    look === 'letter' && mail.kind !== 'reply'
+    look === 'letter' && !isShort(mail)
       ? [messageBlock, head, bannerBlock, table, notes, foot]
       : [head, bannerBlock, messageBlock, table, notes, foot]
 
