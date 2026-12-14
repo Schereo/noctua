@@ -52,7 +52,7 @@
     "openai": "^7.31.0",
     "openpgp": "npm:@protontech/openpgp@6.3.1",
     "pkijs": "^4.0.1",
-    "postal-mime": "^2.7.5",
+    "postal-mime": "^4.2.1",
     "sharp": "^0.35.6",
     "sqlite-vec": "^0.1.9"
   },
