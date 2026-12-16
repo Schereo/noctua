@@ -43,6 +43,8 @@ import {
 import { diagnostics } from './diagnostics/service'
 import { diagnosticsAppInfo } from './diagnostics/app-info'
 import { metrics } from './diagnostics/metrics'
+import { errorLog } from './diagnostics/error-log'
+import { installMainErrorCapture } from './diagnostics/error-capture'
 import { trafficLightPosition } from './window-chrome'
 import {
   APP_CSP,
@@ -84,6 +86,9 @@ const trustedPages = (): TrustedAppPages => ({
 // conflicts and duplicate IMAP sync.
 // A Company Edition (org configuration) in turn gets its own name.
 if (!isDev) app.setName(packagedAppName())
+
+// Crashes and unexpected failures go to the local error log (see diagnostics/error-log.ts)
+installMainErrorCapture()
 
 const mainModuleLoadedAt = performance.now()
 let startupWindowMeasured = false
@@ -158,6 +163,16 @@ function createWindow(startupCreateStartAt?: number): BrowserWindow {
       console.log(`[renderer:${event.level}] ${event.message}`)
     })
   }
+
+  // A hung window is a bug too; it may come back, so it is only recorded
+  win.on('unresponsive', () => {
+    errorLog.record({
+      source: 'process',
+      where: 'renderer',
+      name: 'Unresponsive',
+      message: 'The window stopped responding'
+    })
+  })
 
   // The renderer may never navigate or open windows; external links go
   // exclusively through the system browser (https/mailto only).
@@ -260,6 +275,11 @@ app
   .whenReady()
   .then(async () => {
     const appReadyAt = performance.now()
+    // Local error log first: whatever fails from here on is on record
+    errorLog.init({
+      dir: join(app.getPath('userData'), 'diagnostics'),
+      appVersion: app.getVersion()
+    })
     electronApp.setAppUserModelId(appId())
 
     const perfSmoke = __NOCTUA_DEV_HARNESS__ && isDev && process.env.NOCTUA_PERF_SMOKE === '1'

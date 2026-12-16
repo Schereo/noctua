@@ -259,6 +259,64 @@
 .error-panel__actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-top: 4px;
+}
+
+/* "Report a problem": the scrubbed report, reviewed before it is shared */
+.report-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 54px 24px;
+  background: rgba(23, 21, 15, 0.28);
+}
+.report-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(680px, 100%);
+  max-height: 100%;
+  padding: 16px 18px;
+  color: var(--ink);
+  text-align: left;
+}
+.report-card__text {
+  margin: 0;
+  font: 400 var(--fs-sm)/1.5 var(--serif);
+}
+.report-card__label {
+  margin-top: 4px;
+  font: 500 var(--fs-xs) var(--mono);
+  color: var(--muted);
+}
+.report-card__input {
+  resize: vertical;
+  padding: 6px 8px;
+  border: 1px solid var(--hairline);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--fs-sm) var(--serif);
+}
+.report-card__preview {
+  flex: 1 1 auto;
+  min-height: 120px;
+  max-height: 40vh;
+  margin: 0;
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--hairline);
+  background: var(--paper);
+  font: 400 var(--fs-xs)/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.report-card__status {
+  min-height: 1.2em;
+  font: 400 var(--fs-xs) var(--mono);
+  color: var(--muted);
 }

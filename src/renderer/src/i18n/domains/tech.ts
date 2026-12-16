@@ -12,6 +12,45 @@ export const TECH_STRINGS = {
   errPanelRetry: { en: 'Try again', de: 'Noch einmal versuchen' },
   errPanelReload: { en: 'Reload window', de: 'Fenster neu laden' },
   errPanelCloseEditor: { en: 'Close the editor', de: 'Editor schließen' },
+  // ── Report a problem: local error log, reviewed before sharing ──
+  reportTitle: { en: 'Report a problem', de: 'Problem melden' },
+  reportIntro: {
+    en: 'Nothing is sent automatically. Below is what Noctua recorded on this device, with addresses, file paths and server names removed. Read it, then copy it or open the report form.',
+    de: 'Nichts wird automatisch gesendet. Unten steht, was Noctua auf diesem Gerät festgehalten hat, ohne Adressen, Dateipfade und Servernamen. Lies es durch, dann kopiere es oder öffne das Meldeformular.'
+  },
+  reportDescribe: { en: 'What were you doing?', de: 'Was hast du gerade gemacht?' },
+  reportDescribePlaceholder: {
+    en: 'e.g. I changed the date of a meeting to make it a series',
+    de: 'z. B. Ich habe das Datum eines Termins geändert, um eine Serie daraus zu machen'
+  },
+  reportPreview: { en: 'Report · {n} recorded errors', de: 'Bericht · {n} erfasste Fehler' },
+  reportLoading: { en: 'Loading the error log…', de: 'Fehlerprotokoll wird geladen …' },
+  reportLoadFailed: {
+    en: 'The error log could not be read.',
+    de: 'Das Fehlerprotokoll konnte nicht gelesen werden.'
+  },
+  reportOpenGithub: { en: 'Copy and open GitHub issue', de: 'Kopieren und GitHub-Issue öffnen' },
+  reportOpenSupport: { en: 'Copy and contact support', de: 'Kopieren und Support kontaktieren' },
+  reportCopy: { en: 'Copy report', de: 'Bericht kopieren' },
+  reportClear: { en: 'Delete error log', de: 'Fehlerprotokoll löschen' },
+  reportClose: { en: 'Close', de: 'Schließen' },
+  reportCopied: { en: 'Report copied.', de: 'Bericht kopiert.' },
+  reportCopyFailed: { en: 'Copying failed.', de: 'Kopieren fehlgeschlagen.' },
+  reportOpened: {
+    en: 'Opened in your browser. The full report is on the clipboard.',
+    de: 'Im Browser geöffnet. Der vollständige Bericht liegt in der Zwischenablage.'
+  },
+  reportOpenFailed: {
+    en: 'Could not open the browser. The report is on the clipboard.',
+    de: 'Browser konnte nicht geöffnet werden. Der Bericht liegt in der Zwischenablage.'
+  },
+  reportCleared: { en: 'Error log deleted.', de: 'Fehlerprotokoll gelöscht.' },
+  reportSettingsHead: { en: 'Error log', de: 'Fehlerprotokoll' },
+  reportSettingsText: {
+    en: 'Crashes and unexpected errors, kept on this device only (at most 200, scrubbed). Nothing is sent unless you report it.',
+    de: 'Abstürze und unerwartete Fehler, nur auf diesem Gerät gespeichert (höchstens 200, bereinigt). Gesendet wird nur, was du selbst meldest.'
+  },
+  reportSettingsCount: { en: '{n} recorded', de: '{n} erfasst' },
   // ── Technology page: "How the owl thinks" (pipelines in pictures) ──
   cmdTech: { en: 'How the owl thinks', de: 'Wie die Eule denkt' },
   cmdTechNote: { en: 'every pipeline, one picture', de: 'jeder Ablauf als Bild' },

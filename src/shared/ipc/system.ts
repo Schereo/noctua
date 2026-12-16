@@ -13,6 +13,12 @@ import {
   RENDERER_COUNTER_NAMES,
   RENDERER_TIMING_NAMES
 } from '../diagnostics-metrics'
+import {
+  errorLogEntrySchema,
+  errorReportEnvSchema,
+  rendererErrorInputSchema,
+  reportTargetSchema
+} from '../error-log'
 import { isRendererSettingReadable, isRendererSettingWritable } from '../settings-keys'
 
 // Key allowlists (settings-keys.ts) already apply in the schema; the handlers
@@ -260,6 +266,30 @@ export const systemInvokeContract = {
       at: z.number().finite().nonnegative()
     }),
     output: z.object({ ok: z.literal(true) })
+  },
+  // Local error log (src/main/diagnostics/error-log.ts): the window reports
+  // what it caught; the log, scrubbed, comes back for "Report a problem".
+  'errors:report': {
+    input: rendererErrorInputSchema,
+    output: z.object({ ok: z.literal(true) })
+  },
+  'errors:list': {
+    input: z.void(),
+    output: z.object({
+      entries: z.array(errorLogEntrySchema),
+      env: errorReportEnvSchema,
+      target: reportTargetSchema
+    })
+  },
+  'errors:clear': {
+    input: z.void(),
+    output: z.object({ ok: z.literal(true) })
+  },
+  // Opens the report target (issue form or support link) in the browser with
+  // the text the user reviewed; main picks the address, never the renderer.
+  'errors:openReport': {
+    input: z.object({ title: z.string().max(300), body: z.string().max(100_000) }),
+    output: z.object({ opened: z.boolean() })
   },
   // Local only (privacy.localOnly): soft switch, see src/main/privacy.ts
   'privacy:getLocalOnly': {

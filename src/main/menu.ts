@@ -54,6 +54,7 @@ const L = {
   onGithub: { de: 'Noctua auf GitHub', en: 'Noctua on GitHub' },
   homepage: { de: '{name}-Startseite', en: '{name} Website' },
   support: { de: 'Support', en: 'Support' },
+  reportProblem: { de: 'Problem melden …', en: 'Report a Problem…' },
   copyright: { de: 'E-Mail-Client mit KI · Tim Sigl', en: 'AI email client · Tim Sigl' }
 } as const
 
@@ -249,6 +250,7 @@ export function installAppMenu(push: PushFn, getWindow: () => BrowserWindow | nu
           accelerator: 'Cmd+/',
           click: () => send('shortcuts')
         },
+        { label: tr('reportProblem'), click: () => send('reportProblem') },
         {
           label: links.homepageIsUpstream ? tr('onGithub') : tr('homepage'),
           click: () => void shell.openExternal(links.homepage)

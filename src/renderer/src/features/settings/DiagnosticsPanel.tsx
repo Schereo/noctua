@@ -9,6 +9,7 @@ import {
   setRendererDiagnosticsEnabled
 } from '@renderer/lib/diagnostics'
 import { toast } from '@renderer/stores/toast'
+import { useReportProblem } from '@renderer/stores/report-problem'
 import type { InvokeOutput } from '@shared/ipc-contract'
 import type { BudgetPoolName } from '@shared/diagnostics-metrics'
 
@@ -444,6 +445,47 @@ export function DiagnosticsPanel(): React.JSX.Element {
           </span>
         )}
       </div>
+
+      <ErrorLogSection />
     </section>
+  )
+}
+
+/** Local error log: always on, on this device; reported only by the user. */
+function ErrorLogSection(): React.JSX.Element {
+  const t = useT()
+  const reportOpen = useReportProblem((s) => s.open)
+  const setReportOpen = useReportProblem((s) => s.setOpen)
+  const errors = useQuery({
+    // Under 'diagnostics' so "delete measurements" refreshes it too
+    queryKey: ['diagnostics', 'errors', reportOpen],
+    queryFn: () => invoke('errors:list', undefined)
+  })
+  return (
+    <div style={{ marginTop: 16, borderTop: '1px solid var(--hairline)', paddingTop: 12 }}>
+      <div className="mlabel" style={{ color: 'var(--ink)' }}>
+        {t('reportSettingsHead')}
+      </div>
+      <div
+        style={{
+          font: '400 var(--fs-xs)/1.6 var(--serif)',
+          fontStyle: 'italic',
+          color: 'var(--secondary)',
+          marginTop: 6
+        }}
+      >
+        {t('reportSettingsText')}
+      </div>
+      <div className="flex flex-wrap items-center gap-3" style={{ marginTop: 10 }}>
+        <button type="button" className="btn-ghost" onClick={() => setReportOpen(true)}>
+          {t('reportTitle')}
+        </button>
+        {errors.data && (
+          <span style={{ ...mono(9), color: 'var(--faint)' }}>
+            {t('reportSettingsCount', { n: errors.data.entries.length })}
+          </span>
+        )}
+      </div>
+    </div>
   )
 }

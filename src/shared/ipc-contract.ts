@@ -109,6 +109,7 @@ export const pushContract = {
       'calendar',
       'waiting',
       'checkUpdates',
+      'reportProblem',
       // Message menu: routed to the open mail like the single-key shortcuts
       'reply',
       'replyAll',
