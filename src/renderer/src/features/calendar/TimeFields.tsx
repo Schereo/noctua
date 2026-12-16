@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import type { CalendarSummary } from '@shared/calendar-types'
 import { useT } from '@renderer/lib/i18n'
-import { parseTimeInput, systemTz } from './dates'
+import { isCompleteDay, parseTimeInput, systemTz } from './dates'
 import { withAllDay, withStart, type EventForm } from './event-form'
 
 // Shared time fields of editor and quick create: 24-h time field (independent
@@ -52,24 +52,42 @@ export function TimeField({
   )
 }
 
+/**
+ * Date field that hands over complete days only. Chromium reports every
+ * keystroke: typing the year passes through 0002, 0020, 0202 (and it takes
+ * five-digit years). Those stay a draft in the field; the form only gets a
+ * real day with a four-digit year from 1000 on, so nothing else ever
+ * computes with a half-typed date. Leaving the field drops an unfinished draft.
+ */
 export function DateField({
   value,
   onChange,
-  label
+  label,
+  id,
+  className = 'paper-input cal-date-input'
 }: {
   value: string
   onChange: (v: string) => void
   label: string
+  id?: string
+  className?: string
 }): React.JSX.Element {
+  const [draft, setDraft] = useState<string | null>(null)
   return (
     <input
+      id={id}
       type="date"
-      className="paper-input cal-date-input"
+      className={className}
       aria-label={label}
-      value={value}
+      value={draft ?? value}
       onChange={(e) => {
-        if (e.target.value) onChange(e.target.value)
+        const next = e.target.value
+        if (isCompleteDay(next)) {
+          setDraft(null)
+          onChange(next)
+        } else setDraft(next)
       }}
+      onBlur={() => setDraft(null)}
     />
   )
 }
