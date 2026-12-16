@@ -41,6 +41,10 @@ and versioning follows [SemVer](https://semver.org/).
 
 ### Fixed
 
+- **Typing a date no longer blanks the window.** Typing the year of a series end date (or a start date) by hand went through values like year 0002 or 20271, which crashed the event editor and left an empty window. Such half-typed dates are now simply invalid until they are a real day.
+- **A broken part of the window no longer takes the whole app down.** If a view, a side pane or the event editor fails to show, Noctua shows a short message in its place with "Try again" and "Reload window"; the rest of the app keeps working.
+- **Updates reach your other own addresses.** When you invite another address of your own (for example a second account), changes such as a new note now count it as a guest in the editor: Noctua asks whether to send the update instead of quietly saving only.
+- The event editor says why an event could not be loaded (for example "Event not found" when it was deleted while open).
 - Editing an event again before its invitations went out no longer drops the invitation for guests the second edit did not concern.
 - An update that has not gone out yet is renewed when you edit the event again, also when that edit is saved without telling guests: the email always carries the event as it now is and names everything that changed since the guests last heard.
 - A guest whose invitation has not gone out yet gets the invitation as the event is now, with your message, instead of an "update" to something they never received. Removing such a guest, or deleting the event, sends them nothing.

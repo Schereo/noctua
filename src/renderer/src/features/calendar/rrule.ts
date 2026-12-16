@@ -1,4 +1,4 @@
-import { parseDayKey, pad2, utcToWall, wallToUtc, systemTz } from './dates'
+import { isDayKey, parseDayKey, pad2, utcToWall, wallToUtc, systemTz } from './dates'
 
 // RRULE builder for the representable subset (editor): FREQ (daily/weekly/
 // monthly/yearly), INTERVAL, BYDAY (weekly only, plain weekdays), end via
@@ -43,7 +43,8 @@ export function weekdayOf(dateKey: string): Weekday {
 
 function untilValue(date: string, ctx: RruleContext): string {
   const compact = date.replaceAll('-', '')
-  if (ctx.allDay) return compact
+  // Not a day (yet): the form refuses to save it, so there is nothing to convert
+  if (ctx.allDay || !isDayKey(date)) return compact
   // For timed events: UTC instant "end of day" in the event's zone
   const utc = wallToUtc(`${date}T23:59:59`, ctx.tzid ?? systemTz())
   const d = new Date(utc)

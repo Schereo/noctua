@@ -9,6 +9,7 @@ import type {
 } from '@shared/calendar-types'
 import {
   classifyChanges,
+  guestsBesidesOrganizer,
   notifyOption,
   saveAction,
   sendPreview,
@@ -175,7 +176,11 @@ function EditorForm({
   const patch = baseline ? diffFields(baseline, next) : {}
   const changedKeys = Object.keys(patch)
   const changes = classifyChanges(changedKeys)
-  const others = (list: readonly string[]): string[] => list.filter((e) => !mine.has(e))
+  // Everyone but the organizer hears of the change, also the user's other own addresses:
+  // the main process sends to them as well (inviteRecipients), so the line and the prompt
+  // must count them
+  const others = (list: readonly string[]): string[] =>
+    guestsBesidesOrganizer(list, organizer?.email ?? null)
   const names = useMemo(() => {
     const map = new Map<string, string>()
     for (const a of [...baseAttendees, ...attendees])
@@ -763,7 +768,11 @@ function ExistingEditor({
   const t = useT()
   const closeEditor = useCalendar((s) => s.closeEditor)
   const q = useCalendarEventDetail(objectId, recurrenceId)
-  if (q.isError) return <Skeleton text={t('cvLoadFailed')} onClose={closeEditor} />
+  if (q.isError) {
+    // e.g. "Event not found": deleted, declined or replaced by a sync while the editor was open
+    const reason = cleanIpcError(q.error instanceof Error ? q.error.message : String(q.error))
+    return <Skeleton text={`${t('cvLoadFailed')} ${reason}`} onClose={closeEditor} />
+  }
   if (!q.data) return <Skeleton text={t('cvLoading')} onClose={closeEditor} />
   return (
     <EditorForm

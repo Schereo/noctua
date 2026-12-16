@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   classifyChanges,
+  guestsBesidesOrganizer,
   notifyOption,
   saveAction,
   sendPreview,
@@ -119,5 +120,25 @@ describe('send preview', () => {
       detailFields: [],
       privateChanged: false
     })
+  })
+})
+
+describe('guestsBesidesOrganizer', () => {
+  it('leaves out only the organizer; the user’s other own addresses are guests', () => {
+    expect(
+      guestsBesidesOrganizer(
+        ['me@home.example', 'Me2@work.example', 'ana@example.org'],
+        'ME@home.example'
+      )
+    ).toEqual(['Me2@work.example', 'ana@example.org'])
+    expect(guestsBesidesOrganizer(['ana@example.org'], null)).toEqual(['ana@example.org'])
+  })
+
+  it('a note change to an own second address asks to send the update', () => {
+    const guests = guestsBesidesOrganizer(
+      ['me@home.example', 'me2@work.example'],
+      'me@home.example'
+    )
+    expect(sendPreview({ ...base, guests, detailFields: ['notes'] }).kind).toBe('ask')
   })
 })

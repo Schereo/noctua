@@ -52,6 +52,18 @@ export type SendPreview =
   | { kind: 'silent' }
   | { kind: 'unchanged'; privateChanged: boolean }
 
+/**
+ * Addresses that get the invitation mails: every guest except the organizer.
+ * The user's other own addresses count as guests, as in the main process.
+ */
+export function guestsBesidesOrganizer(
+  addresses: readonly string[],
+  organizer: string | null
+): string[] {
+  const org = organizer?.trim().toLowerCase() ?? null
+  return addresses.filter((a) => a.trim().toLowerCase() !== org)
+}
+
 /** The primary button's label. */
 export type SaveAction = 'save' | 'send' | 'send-update' | 'silent'
 

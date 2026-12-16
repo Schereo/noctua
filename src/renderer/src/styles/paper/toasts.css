@@ -235,3 +235,30 @@
   background: var(--ac);
 }
 
+/* Error boundary: in place of a part of the window that stopped rendering */
+.error-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 460px;
+  margin: 24px auto;
+  padding: 16px 18px;
+  border: 1px solid var(--hairline);
+  background: var(--paper);
+  color: var(--ink);
+}
+.error-panel__text {
+  margin: 0;
+  font: 400 var(--fs-sm) var(--serif);
+}
+.error-panel__detail {
+  font: 400 var(--fs-xs) var(--mono);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.error-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}

@@ -290,6 +290,24 @@ describe('as the organizer: a guest proposes another time', () => {
     expect(after.pending).toBeNull()
   })
 
+  it('after an accepted proposal, a new note still reaches every guest', async () => {
+    const uid = ownEvent()
+    const inv = view(await ingest(counter(uid), 'jonas@partner.example.net', 'COUNTER'))
+    answerInvitation(db, { invitationId: inv.id, partstat: 'ACCEPTED' })
+    commitAnswer(db, inv.id)
+    db.prepare('DELETE FROM cal_pending_ops').run()
+    flushItipQueue(db, calAccount)
+    sent = []
+    const obj = findObjectByUid(db, uid)!
+    updateEvent(obj.id, 'all', null, { description: 'Agenda folgt' }, db, undefined, {
+      notifyAttendees: true
+    })
+    db.prepare('DELETE FROM cal_pending_ops').run()
+    flushItipQueue(db, calAccount)
+    expect(sent).toHaveLength(1)
+    expect(sent[0].to.sort()).toEqual(['jonas@partner.example.net', 'marta@partner.example.net'])
+  })
+
   it('keeps the time: only the proposing guest is told, with the message', async () => {
     const uid = ownEvent()
     const inv = view(await ingest(counter(uid), 'jonas@partner.example.net', 'COUNTER'))

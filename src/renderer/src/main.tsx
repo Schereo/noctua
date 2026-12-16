@@ -14,10 +14,13 @@ import { createRoot } from 'react-dom/client'
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import App from './App'
 import { AppLockGate } from './components/AppLockGate'
+import { ErrorBoundary, ErrorPanel } from './components/ErrorBoundary'
 import { startLongTaskObserver } from './lib/diagnostics'
+import { installGlobalErrorHandlers } from './lib/error-report'
 import { foregroundPerf, registerQueryCacheProbe } from './lib/foreground-perf'
 import { configureBudgetReporting } from './lib/perf-budget'
 
+installGlobalErrorHandlers()
 startLongTaskObserver()
 configureBudgetReporting()
 foregroundPerf.markBoot()
@@ -41,10 +44,14 @@ registerQueryCacheProbe((queryKey) => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <AppLockGate>
-        <App />
-      </AppLockGate>
-    </QueryClientProvider>
+    <ErrorBoundary
+      fallback={({ error, reset }) => <ErrorPanel error={error} onRetry={reset} whole />}
+    >
+      <QueryClientProvider client={queryClient}>
+        <AppLockGate>
+          <App />
+        </AppLockGate>
+      </QueryClientProvider>
+    </ErrorBoundary>
   </StrictMode>
 )
