@@ -124,6 +124,7 @@ export function ReportProblemDialog({ onClose }: { onClose: () => void }): React
           <button
             type="button"
             className="btn-bare"
+            style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--muted)' }}
             disabled={!log || log.entries.length === 0}
             onClick={() => void clear()}
           >

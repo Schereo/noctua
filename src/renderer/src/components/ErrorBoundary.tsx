@@ -86,7 +86,12 @@ export function ErrorPanel({
         <button type="button" className="btn-ghost" onClick={() => window.location.reload()}>
           {t('errPanelReload')}
         </button>
-        <button type="button" className="btn-bare" onClick={() => setReporting(true)}>
+        <button
+          type="button"
+          className="btn-bare"
+          style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--muted)' }}
+          onClick={() => setReporting(true)}
+        >
           {t('reportTitle')}
         </button>
       </div>
