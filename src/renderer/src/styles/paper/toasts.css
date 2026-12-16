@@ -14,8 +14,8 @@
   flex-direction: column;
   background: var(--ink);
   color: var(--on-ink);
-  border: 1px solid var(--ink);
-  box-shadow: 4px 4px 0 rgba(23, 21, 15, 0.2);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
 }
 
 .toast-bar[data-kind='error'] {
@@ -146,7 +146,7 @@
 }
 
 .toast-btn:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -158,7 +158,7 @@
 }
 
 .toast-btn:hover .toast-btn__kbd {
-  border-color: var(--ink);
+  border-color: var(--border);
 }
 
 .toast-bar[data-kind='error'] .toast-btn {
@@ -195,7 +195,7 @@
   appearance: none;
   width: 26px;
   height: 26px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border);
   background: var(--sheet);
   color: var(--ink);
   cursor: pointer;

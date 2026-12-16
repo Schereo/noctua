@@ -52,12 +52,12 @@ export function installPaperKeymap(accountIds: () => readonly number[]): () => v
       )
       return
     }
-    // ⌘F = search: opens the Owl view with the field focused (also runs
-    // via the native menu; here for the case without an app menu).
+    // ⌘F = search: the search overlay, like / and ⌘K (also runs via the
+    // native menu; here for the case without an app menu).
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'f' || e.key === 'F')) {
       e.preventDefault()
-      paper.setView('chat')
-      useOwl.getState().requestFocus()
+      paper.setHelpOpen(false)
+      paper.setPaletteOpen(true)
       return
     }
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'd' || e.key === 'D')) {
@@ -230,7 +230,11 @@ export function installPaperKeymap(accountIds: () => readonly number[]): () => v
       return
     }
     if (k === 'n') {
-      if (view === 'chat') dispatch('owl', 'new')
+      // Ask the owl: a new question, from anywhere
+      if (view !== 'chat') paper.setView('chat')
+      dispatch('owl', 'new')
+      useOwl.getState().newQuestion()
+      useOwl.getState().requestFocus()
       return
     }
     if (k === 'i') {
@@ -247,10 +251,10 @@ export function installPaperKeymap(accountIds: () => readonly number[]): () => v
       return
     }
     if (k === '/') {
-      // Mail search lives with the owl: open the view and focus the field (⌘K stays the palette)
+      // The search overlay: mail, the owl and commands in one place (like ⌘K)
       e.preventDefault()
-      paper.setView('chat')
-      useOwl.getState().requestFocus()
+      paper.setHelpOpen(false)
+      paper.setPaletteOpen(true)
       return
     }
     if (k === ' ') {

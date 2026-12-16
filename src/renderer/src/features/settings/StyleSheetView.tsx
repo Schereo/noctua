@@ -197,7 +197,7 @@ function VoiceCard({ account }: { account: AccountSummary }): React.JSX.Element 
             style={{
               font: '500 var(--fs-xs) var(--mono)',
               letterSpacing: 0,
-              border: '1px solid var(--ink)',
+              border: '1px solid var(--border)',
               color: 'var(--ink)',
               padding: '4px 10px'
             }}

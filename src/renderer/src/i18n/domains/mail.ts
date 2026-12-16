@@ -448,7 +448,7 @@ export const MAIL_STRINGS = {
     de: 'Eigene Ordner erscheinen nach dem nächsten Abgleich.'
   },
   setAppearance: { en: 'Appearance', de: 'Darstellung' },
-  setAppearanceSub: { en: 'layout, folders', de: 'Layout, Ordner' },
+  setAppearanceSub: { en: 'theme, light or dark, text size', de: 'Farbschema, hell oder dunkel, Textgröße' },
   appearanceHead: { en: 'Appearance', de: 'Darstellung' },
   appearanceSub: {
     en: 'Same email, same owl — pick the frame that feels like home.',

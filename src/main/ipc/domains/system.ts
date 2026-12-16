@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog } from 'electron'
+import { app, dialog } from 'electron'
 import { basename, join } from 'node:path'
 import { UserError } from '@shared/errors'
 import type { IpcHandlers } from '@shared/ipc-contract'
@@ -30,7 +30,6 @@ import { isLocalOnly, setLocalOnly } from '../../privacy'
 import { ensureStartupStage, reportInboxUsable } from '../../startup/stages'
 import { automaticChecksAllowed, checkForUpdates } from '../../updates'
 import { openExternalSafe } from '../../util/links'
-import { trafficLightPosition } from '../../window-chrome'
 
 export type SystemHandlers = Pick<IpcHandlers, keyof typeof systemInvokeContract>
 
@@ -48,15 +47,6 @@ export const systemHandlers: SystemHandlers = {
       getSetting('privacy.stripLinkTracking') === '0' ? url : stripTrackingParams(url)
     )
   }),
-
-  'app:setWindowChrome': ({ layout }) => {
-    if (process.platform === 'darwin') {
-      for (const win of BrowserWindow.getAllWindows()) {
-        win.setWindowButtonPosition(trafficLightPosition(layout))
-      }
-    }
-    return { ok: true }
-  },
 
   // Startup milestone (functional, not telemetry): releases the staged
   // background starts. One-shot in main; extra signals are ignored there.

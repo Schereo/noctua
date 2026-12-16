@@ -241,7 +241,7 @@ function ModelList({
           >
             <span
               className="flex flex-none items-center justify-center"
-              style={{ width: 11, height: 11, border: '1.5px solid var(--ink)' }}
+              style={{ width: 11, height: 11, border: '1.5px solid var(--border-strong)' }}
             >
               {seld && <span style={{ width: 5, height: 5, background: 'var(--ink)' }} />}
             </span>

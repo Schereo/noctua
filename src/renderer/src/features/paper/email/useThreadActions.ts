@@ -334,6 +334,14 @@ export function useThreadActions({
     return () => window.removeEventListener('paper:mail', onAction)
   }, [handleMailAction])
 
+  // A list row's quick action: only once its own thread is open and loaded
+  const rowAction = usePaper((s) => s.rowAction)
+  useEffect(() => {
+    if (!rowAction || rowAction.threadKey !== threadKey || !messages) return
+    usePaper.setState({ rowAction: null })
+    handleMailAction(rowAction.action)
+  }, [rowAction, threadKey, messages, handleMailAction])
+
   // Deferred cross-view commands queued before EmailSheet mounted (e.g. from command palette)
   useEffect(() => {
     if (!pendingMailAction) return

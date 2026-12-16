@@ -37,6 +37,10 @@ interface OwlState {
   pendingFocus: boolean
   requestFocus: () => void
   clearFocusRequest: () => void
+  /** A question from the search overlay, asked as soon as the owl view is up. */
+  pendingAsk: boolean
+  askFromSearch: (question: string) => void
+  clearAskRequest: () => void
   /**
    * Ask a question: appends the user turn + streaming answer and returns
    * the history for ai:chat (history BEFORE this question). null if a question
@@ -112,6 +116,9 @@ export const useOwl = create<OwlState>((set, get) => ({
   pendingFocus: false,
   requestFocus: () => set({ pendingFocus: true }),
   clearFocusRequest: () => set({ pendingFocus: false }),
+  pendingAsk: false,
+  askFromSearch: (question) => set({ query: question, pendingAsk: true, pendingFocus: true }),
+  clearAskRequest: () => set({ pendingAsk: false }),
 
   beginAsk: (question, hits = []) => {
     const state = get()

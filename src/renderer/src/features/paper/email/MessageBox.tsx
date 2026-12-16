@@ -95,14 +95,7 @@ export function MessageBox({
   const hasQuote = parts.quoted !== null
 
   return (
-    <div
-      className="message-box"
-      style={{
-        background: latest ? 'var(--sheet)' : 'var(--card-tint)',
-        border: `1px solid ${latest ? 'var(--ink)' : 'var(--hairline)'}`,
-        boxShadow: latest ? '3px 3px 0 rgba(23,21,15,.08)' : 'none'
-      }}
-    >
+    <div className="message-box" data-latest={latest}>
       <button
         type="button"
         className="message-header-toggle"
@@ -140,7 +133,7 @@ export function MessageBox({
             <div
               key={i}
               style={{
-                font: '400 var(--fs-base)/1.7 var(--serif)',
+                font: '400 var(--fs-base)/1.7 var(--font-reading)',
                 color: 'var(--body-text)',
                 marginTop: 10
               }}

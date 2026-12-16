@@ -86,7 +86,7 @@ function CredentialsRow({
   const buttonStyle: React.CSSProperties = {
     font: '500 var(--fs-xs) var(--mono)',
     letterSpacing: 0,
-    border: failed ? '1px solid var(--ink)' : '1px solid var(--rule, var(--faint))',
+    border: failed ? '1px solid var(--border)' : '1px solid var(--rule, var(--faint))',
     color: failed ? 'var(--ink)' : 'var(--muted)',
     padding: '4px 10px'
   }
@@ -289,7 +289,7 @@ function AccountRowActions({
             style={{
               font: '500 var(--fs-xs) var(--mono)',
               letterSpacing: 0,
-              border: '1px solid var(--ink)',
+              border: '1px solid var(--border)',
               color: 'var(--ink)',
               padding: '4px 10px'
             }}
@@ -524,7 +524,7 @@ function ColorRow({ account }: { account: AccountSummary }): React.JSX.Element {
               height: 14,
               background: c,
               boxSizing: 'border-box',
-              border: active ? '2px solid var(--ink)' : '1px solid var(--hairline)'
+              border: active ? '2px solid var(--accent)' : '1px solid var(--hairline)'
             }}
           />
         )

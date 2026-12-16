@@ -45,7 +45,7 @@ import { diagnosticsAppInfo } from './diagnostics/app-info'
 import { metrics } from './diagnostics/metrics'
 import { errorLog } from './diagnostics/error-log'
 import { installMainErrorCapture } from './diagnostics/error-capture'
-import { trafficLightPosition } from './window-chrome'
+import { TRAFFIC_LIGHT_POSITION } from './window-chrome'
 import {
   APP_CSP,
   isPermissionAllowed,
@@ -107,16 +107,15 @@ function createWindow(startupCreateStartAt?: number): BrowserWindow {
   const win = new BrowserWindow({
     width: 1320,
     height: 860,
-    // Letterpress design: layout is built for >=1180px (README handoff)
-    minWidth: 1180,
+    // Sidebar (collapsible), list and reading pane fit from 960 px; the owl
+    // rail and the list fold away first (pane-layout.ts)
+    minWidth: 960,
     minHeight: 760,
     show: false,
     title: productName(),
-    backgroundColor: '#F4F1EA',
+    backgroundColor: '#F3F4F6',
     titleBarStyle: 'hiddenInset',
-    // Start with the Letterpress position; the renderer reports a different layout
-    // via app:setWindowChrome (window-chrome.ts explains the values).
-    trafficLightPosition: trafficLightPosition('letterpress'),
+    trafficLightPosition: { ...TRAFFIC_LIGHT_POSITION },
     ...(process.platform !== 'darwin' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

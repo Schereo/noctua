@@ -70,7 +70,7 @@ export function OverrideMenu({ thread }: { thread: ThreadListItem }): React.JSX.
         style={{ width: 'min(380px, calc(100% - 48px))', margin: '20vh auto 0' }}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--ink)' }}>
+        <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--border)' }}>
           <span className="mlabel" style={{ color: 'var(--ac)' }}>
             {t('overrideTitle')}
           </span>

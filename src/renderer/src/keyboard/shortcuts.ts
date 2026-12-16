@@ -124,8 +124,7 @@ export const SHORTCUTS: readonly ShortcutHelp[] = [
   { group: 'organize', keys: ['space'], label: 'helpTaskToggle' },
   { group: 'organize', keys: ['o'], label: 'helpTaskOpenSource' },
   // Navigate
-  { group: 'navigate', keys: ['/', 'mod+f'], label: 'helpSearch' },
-  { group: 'navigate', keys: ['mod+k'], label: 'helpPalette' },
+  { group: 'navigate', keys: ['/', 'mod+k', 'mod+f'], label: 'helpSearch' },
   { group: 'navigate', keys: ['mod+1…4'], label: 'helpViews' },
   { group: 'navigate', keys: ['mod+,'], label: 'helpSettings' },
   { group: 'navigate', keys: ['n'], label: 'helpOwlNew' },

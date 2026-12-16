@@ -9,6 +9,7 @@ import { OWL_STRINGS } from '@renderer/i18n/domains/owl'
 import { SECURITY_STRINGS } from '@renderer/i18n/domains/security'
 import { SETTINGS_STRINGS } from '@renderer/i18n/domains/settings'
 import { TECH_STRINGS } from '@renderer/i18n/domains/tech'
+import { FRAME_STRINGS } from '@renderer/i18n/domains/frame'
 
 /**
  * Copy hygiene for the string table (see docs/GLOSSARY.md). Not a test of
@@ -35,7 +36,8 @@ describe('String-Tabelle: Vollständigkeit', () => {
       ['onboarding', ONBOARDING_STRINGS],
       ['settings', SETTINGS_STRINGS],
       ['tech', TECH_STRINGS],
-      ['security', SECURITY_STRINGS]
+      ['security', SECURITY_STRINGS],
+      ['frame', FRAME_STRINGS]
     ] as const
     const seen = new Map<string, string>()
     let sum = 0

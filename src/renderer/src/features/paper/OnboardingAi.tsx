@@ -70,7 +70,7 @@ function OptionCard({
             height: 12,
             marginTop: 3,
             borderRadius: '50%',
-            border: '1.5px solid var(--ink)',
+            border: '1.5px solid var(--border-strong)',
             background: selected ? 'var(--ink)' : 'transparent',
             boxShadow: selected ? 'inset 0 0 0 2px var(--card-tint)' : 'none'
           }}

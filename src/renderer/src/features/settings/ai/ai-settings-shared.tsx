@@ -35,7 +35,7 @@ export function ManagedTag(): React.JSX.Element {
         font: '500 var(--fs-xs) var(--mono)',
         letterSpacing: 0,
         padding: '1px 5px',
-        border: '1px solid var(--ink)',
+        border: '1px solid var(--border)',
         color: 'var(--ink)'
       }}
     >

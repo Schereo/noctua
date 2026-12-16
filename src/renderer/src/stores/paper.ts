@@ -4,9 +4,11 @@ import { PANE_LIMITS, clampPaneWidth, type PaneId } from '@renderer/features/pap
 import { foregroundPerf } from '@renderer/lib/foreground-perf'
 import { invoke } from '@renderer/lib/ipc'
 import { toast } from './toast'
+import { appearanceFromSettings } from '@renderer/theme/apply'
+import type { ColorMode, ColorTheme } from '@renderer/theme/themes'
 import type { ComposerAttachment } from '@renderer/lib/outgoing-attachments'
 
-// Central UI state of the Letterpress frame (M19). The composer state machine
+// Central UI state of the app frame (M19). The composer state machine
 // lives here so the Owl rail and list chips ("DRAFT READY") can see it.
 
 export type PaperView = 'inbox' | 'waiting' | 'tasks' | 'calendar' | 'settings' | 'chat' | 'compose'
@@ -59,10 +61,12 @@ export const SETTINGS_ORDER: readonly SettingsSection[] = [
   'intel',
   'tech'
 ]
-/** Layout (setting ui.layout): Letterpress original or Outlook-like Classic. */
-export type PaperLayout = 'letterpress' | 'classic'
 export type Mbox = 'inbox' | 'sent' | 'spam'
-export type PaperTheme = 'light' | 'dark'
+/** Quick actions on a list row (hover): run on that thread once it is open. */
+export type RowAction = 'file' | 'delete' | 'toggleFlag'
+
+/** Mail list rows (setting ui.density): two lines plus owl summary, or one tight block. */
+export type Density = 'comfortable' | 'compact'
 export type TextSize = 'default' | 'large' | 'larger'
 export const TEXT_SIZES: readonly TextSize[] = ['default', 'large', 'larger']
 /** Multiplier for the type tokens (--fs-scale); the layout itself does not scale. */
@@ -104,23 +108,27 @@ interface PaperState {
   folderId: number | null
   /** Pick a folder: account + view in one step; folderId only for own folders/archive. */
   openFolder: (target: { accountId: number | null; mbox: Mbox; folderId: number | null }) => void
-  // Layout (persisted in settings ui.layout / mail.showFolders)
-  layout: PaperLayout
-  setLayout: (layout: PaperLayout) => void
+  // Appearance (settings ui.colorTheme / ui.colorMode / ui.density)
+  colorTheme: ColorTheme
+  setColorTheme: (theme: ColorTheme) => void
+  colorMode: ColorMode
+  setColorMode: (mode: ColorMode) => void
+  density: Density
+  setDensity: (density: Density) => void
+  /** Sidebar with labels, or collapsed to icons (ui.sidebarOpen). */
+  sidebarOpen: boolean
+  toggleSidebar: () => void
+  /** Folders of every account in the sidebar (mail.showFolders); off = one unified view. */
   showFolders: boolean
   setShowFolders: (show: boolean) => void
-  theme: PaperTheme
-  setTheme: (theme: PaperTheme) => void
   textSize: TextSize
   setTextSize: (size: TextSize) => void
   /** ⌘+ / ⌘− step through TEXT_SIZES; ⌘0 resets. */
   stepTextSize: (delta: 1 | -1 | 0) => void
-  // Columns: width (dragged) and folder bar on/off (Classic)
+  // Columns: width (dragged)
   paneWidths: Record<PaneId, number>
   /** persist=false while dragging, true on release (settings ui.paneWidths). */
   setPaneWidth: (id: PaneId, width: number, persist?: boolean) => void
-  showFolderPane: boolean
-  toggleFolderPane: () => void
   /** Columns that should stay open despite lack of space (session, not persisted). */
   pinnedPanes: ReadonlySet<PaneId>
   /** Click on a bar: expand it, or pin it when space is short. */
@@ -164,6 +172,9 @@ interface PaperState {
   undoArchive: () => boolean
   /** Hide/show a thread without a timer (undo window when sending). */
   setThreadHidden: (threadKey: string, hidden: boolean) => void
+  /** A row's quick action, waiting until that thread is open (useThreadActions). */
+  rowAction: { threadKey: string; action: RowAction } | null
+  runRowAction: (threadKey: string, action: RowAction) => void
   /** Cross-view command queued for EmailSheet/useThreadActions when switching to inbox. */
   pendingMailAction: string | null
   queueMailAction: (action: string) => void
@@ -274,20 +285,32 @@ export const usePaper = create<PaperState>((set, get) => ({
       }
       return { filter: accountId, mbox, folderId, selThreadKey: null, view: 'inbox' }
     }),
-  layout: 'letterpress',
-  setLayout: (layout) => {
-    void invoke('settings:set', { key: 'ui.layout', value: layout })
-    set({ layout })
+  colorTheme: 'noctua',
+  setColorTheme: (colorTheme) => {
+    void invoke('settings:set', { key: 'ui.colorTheme', value: colorTheme })
+    set({ colorTheme })
   },
+  colorMode: 'light',
+  setColorMode: (colorMode) => {
+    void invoke('settings:set', { key: 'ui.colorMode', value: colorMode })
+    set({ colorMode })
+  },
+  density: 'comfortable',
+  setDensity: (density) => {
+    void invoke('settings:set', { key: 'ui.density', value: density })
+    set({ density })
+  },
+  sidebarOpen: true,
+  toggleSidebar: () =>
+    set((s) => {
+      const next = !s.sidebarOpen
+      void invoke('settings:set', { key: 'ui.sidebarOpen', value: next ? '1' : '0' })
+      return { sidebarOpen: next }
+    }),
   singleKeys: true,
   setSingleKeys: (singleKeys) => {
     void invoke('settings:set', { key: 'keyboard.singleKeys', value: singleKeys ? '1' : '0' })
     set({ singleKeys })
-  },
-  theme: 'light',
-  setTheme: (theme) => {
-    void invoke('settings:set', { key: 'ui.theme', value: theme })
-    set({ theme })
   },
   textSize: 'default',
   setTextSize: (textSize) => {
@@ -300,7 +323,6 @@ export const usePaper = create<PaperState>((set, get) => ({
     if (TEXT_SIZES[next] !== get().textSize) get().setTextSize(TEXT_SIZES[next])
   },
   paneWidths: {
-    folders: PANE_LIMITS.folders.default,
     list: PANE_LIMITS.list.default,
     rail: PANE_LIMITS.rail.default
   },
@@ -312,13 +334,6 @@ export const usePaper = create<PaperState>((set, get) => ({
       }
       return { paneWidths }
     }),
-  showFolderPane: true,
-  toggleFolderPane: () =>
-    set((s) => {
-      const next = !s.showFolderPane
-      void invoke('settings:set', { key: 'ui.showFolderPane', value: next ? '1' : '0' })
-      return { showFolderPane: next }
-    }),
   pinnedPanes: new Set<PaneId>(),
   expandPane: (id, autoCollapsed) => {
     const s = usePaper.getState()
@@ -326,7 +341,6 @@ export const usePaper = create<PaperState>((set, get) => ({
       set({ pinnedPanes: new Set([...s.pinnedPanes, id]) })
       return
     }
-    if (id === 'folders' && !s.showFolderPane) s.toggleFolderPane()
     if (id === 'list' && !s.showList) s.toggleList()
     if (id === 'rail' && !railOpen(s)) s.toggleRail()
   },
@@ -335,7 +349,6 @@ export const usePaper = create<PaperState>((set, get) => ({
     const pinned = new Set(s.pinnedPanes)
     pinned.delete(id)
     set({ pinnedPanes: pinned })
-    if (id === 'folders' && s.showFolderPane) s.toggleFolderPane()
     if (id === 'list' && s.showList) s.toggleList()
     if (id === 'rail' && railOpen(s)) s.toggleRail()
   },
@@ -444,6 +457,13 @@ export const usePaper = create<PaperState>((set, get) => ({
       else next.delete(threadKey)
       return { hiddenThreads: next }
     }),
+  rowAction: null,
+  runRowAction: (threadKey, action) => {
+    const s = get()
+    if (s.view !== 'inbox') s.setView('inbox')
+    s.setSelThreadKey(threadKey)
+    set({ rowAction: { threadKey, action } })
+  },
   pendingMailAction: null,
   queueMailAction: (pendingMailAction) => set({ pendingMailAction }),
   consumeMailAction: () => {
@@ -462,14 +482,19 @@ export const STARTUP_FRAME_SETTING_KEYS = [
   'ui.showList',
   'ui.showRail',
   'ui.railByView',
-  'ui.layout',
+  'ui.colorTheme',
+  'ui.colorMode',
+  'ui.density',
+  'ui.sidebarOpen',
   'mail.showFolders',
-  'ui.theme',
   'ui.textSize',
-  'ui.showFolderPane',
   'ui.paneWidths',
   'ui.language',
-  'keyboard.singleKeys'
+  'keyboard.singleKeys',
+  'noctua.onboarded',
+  // Before themes: read once to carry the old look over (appearanceFromSettings)
+  'ui.layout',
+  'ui.theme'
 ] as const
 
 export type StartupFrameSettings = Partial<Record<string, string | null>>
@@ -498,19 +523,26 @@ export function applyStartupFrameSettings(values: StartupFrameSettings): void {
       // broken value: rail closed outside the inbox
     }
   }
-  if (values['ui.layout'] === 'classic') patch.layout = 'classic'
+  const { appearance, migrated } = appearanceFromSettings(values)
+  patch.colorTheme = appearance.theme
+  patch.colorMode = appearance.mode
+  if (migrated) {
+    // Stored once, so the old keys are never needed again
+    void invoke('settings:set', { key: 'ui.colorTheme', value: appearance.theme }).catch(() => {})
+    void invoke('settings:set', { key: 'ui.colorMode', value: appearance.mode }).catch(() => {})
+  }
+  if (values['ui.density'] === 'compact') patch.density = 'compact'
+  if (values['ui.sidebarOpen'] === '0') patch.sidebarOpen = false
   if (values['mail.showFolders'] === '1') patch.showFolders = true
-  if (values['ui.theme'] === 'dark') patch.theme = 'dark'
   const textSize = values['ui.textSize']
   if (textSize === 'large' || textSize === 'larger') patch.textSize = textSize
-  if (values['ui.showFolderPane'] === '0') patch.showFolderPane = false
   if (values['keyboard.singleKeys'] === '0') patch.singleKeys = false
   const rawWidths = values['ui.paneWidths']
   if (rawWidths) {
     try {
       const saved = JSON.parse(rawWidths) as Partial<Record<PaneId, unknown>>
       const widths = { ...usePaper.getState().paneWidths }
-      for (const id of ['folders', 'list', 'rail'] as const) {
+      for (const id of ['list', 'rail'] as const) {
         if (typeof saved[id] === 'number') widths[id] = clampPaneWidth(id, saved[id])
       }
       patch.paneWidths = widths

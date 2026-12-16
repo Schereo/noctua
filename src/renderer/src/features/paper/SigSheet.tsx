@@ -53,7 +53,7 @@ function swatchStyle(selected: boolean, value: string | null): React.CSSProperti
     padding: 0,
     flex: 'none',
     cursor: 'pointer',
-    border: selected ? '2px solid var(--ink)' : '1px solid var(--hairline)',
+    border: selected ? '2px solid var(--accent)' : '1px solid var(--hairline)',
     background:
       value ??
       'linear-gradient(135deg, var(--sheet) 45%, var(--hairline) 45%, var(--hairline) 55%, var(--sheet) 55%)'
@@ -234,7 +234,7 @@ export function SigSheet(): React.JSX.Element {
     letterSpacing: 0,
     padding: '5px 10px',
     ...(active
-      ? { color: 'var(--paper)', background: 'var(--ink)', border: '1px solid var(--ink)' }
+      ? { color: 'var(--paper)', background: 'var(--ink)', border: '1px solid var(--border)' }
       : { color: 'var(--muted)', border: '1px solid var(--hairline)', background: 'var(--sheet)' })
   })
 
@@ -593,7 +593,7 @@ export function SigSheet(): React.JSX.Element {
 
       <div
         style={{
-          border: '1px solid var(--ink)',
+          border: '1px solid var(--border)',
           background: 'var(--rail)',
           padding: 14,
           marginTop: 12,

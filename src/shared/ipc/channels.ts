@@ -14,7 +14,6 @@ export const INVOKE_CHANNEL_NAMES = [
   'settings:getMany',
   'settings:set',
   'app:openExternal',
-  'app:setWindowChrome',
   'startup:inboxUsable',
   'diagnostics:status',
   'diagnostics:setEnabled',

@@ -2,8 +2,8 @@
 
 .sheet-card {
   background: var(--sheet);
-  border: 1px solid var(--ink);
-  box-shadow: 6px 6px 0 rgba(23, 21, 15, 0.1);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
 }
 
 .tint-card {
@@ -13,19 +13,19 @@
 
 .ink-card {
   background: var(--card-tint);
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border);
 }
 
 .rail-card {
   background: var(--sheet);
-  border: 1px solid var(--ink);
-  box-shadow: 3px 3px 0 rgba(23, 21, 15, 0.08);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
 }
 
 .overlay-card {
   background: var(--sheet);
-  border: 1px solid var(--ink);
-  box-shadow: 8px 8px 0 rgba(23, 21, 15, 0.18);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
 }
 
 .palette-card {
@@ -44,7 +44,7 @@
   align-items: center;
   gap: 12px;
   padding: 13px 17px;
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--border-strong);
 }
 
 .palette-input-row__prompt {
@@ -133,7 +133,7 @@
 
 .palette-command-row:focus-visible,
 .palette-mail-row:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -301,7 +301,7 @@
   align-items: center;
   gap: 12px;
   padding: 15px 20px;
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--border-strong);
 }
 
 .owl-input-row__prompt {
@@ -360,7 +360,7 @@
 }
 
 .owl-ask-row:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -414,7 +414,7 @@
 
 .owl-hit-row:hover,
 .owl-hit-row[data-active='true'] {
-  border-left-color: var(--ink);
+  border-left-color: var(--border);
   background: var(--paper);
   color: var(--ink);
 }
@@ -553,7 +553,7 @@
 }
 
 .owl-source-row__open:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -626,7 +626,7 @@
 }
 
 .owl-chip:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -650,7 +650,7 @@
 }
 
 .owl-new-btn:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -670,7 +670,7 @@
 }
 
 .owl-conv-row__delete:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -689,7 +689,7 @@
 }
 
 .owl-key-btn:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -702,12 +702,12 @@
 
 /* Double line between mail and composer */
 .double-rule {
-  border-top: 1px solid var(--ink);
+  border-top: 1px solid var(--border);
 }
 .double-rule::after {
   content: '';
   display: block;
   margin-top: 2px;
-  border-top: 1px solid var(--ink);
+  border-top: 1px solid var(--border);
 }
 

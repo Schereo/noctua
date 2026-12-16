@@ -78,7 +78,7 @@ function Legend(): React.JSX.Element {
   return (
     <div
       style={{
-        borderTop: '1px solid var(--ink)',
+        borderTop: '1px solid var(--border)',
         borderBottom: '1px solid var(--hairline)',
         padding: '10px 2px',
         marginTop: 16

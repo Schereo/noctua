@@ -60,7 +60,8 @@ const PERF_SETTINGS = [
   'privacy.localOnly',
   'tasks.autoCreate',
   'security.autoJunk',
-  'ui.layout'
+  'ui.colorTheme',
+  'ui.density'
 ]
 
 export function collectDatasetStats(db: Database.Database, dbPath: string | null): DatasetStats {

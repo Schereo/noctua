@@ -88,7 +88,7 @@ export function OwlView(): React.JSX.Element {
   const visibleSelection = reconcilePaletteSelection(selection, entryIds)
   const activeId = visibleSelection.id
 
-  // Fulfill focus requests (/, ⌘F, Masthead SEARCH, n) once the view is up
+  // Fulfill focus requests (the sidebar, n, the search overlay) once the view is up
   const pendingFocus = useOwl((s) => s.pendingFocus)
   useEffect(() => {
     if (!pendingFocus) return
@@ -188,6 +188,15 @@ export function OwlView(): React.JSX.Element {
         useOwl.getState().failAsk(error instanceof Error ? error.message : String(error), seq)
       )
   }
+
+  // A question handed over by the search overlay (⌘↵ or "Ask the owl")
+  const pendingAsk = useOwl((s) => s.pendingAsk)
+  useEffect(() => {
+    if (!pendingAsk) return
+    useOwl.getState().clearAskRequest()
+    ask(useOwl.getState().query)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ask once per request
+  }, [pendingAsk])
 
   const moveSelection = (delta: -1 | 1): void => {
     if (entryIds.length === 0) return
@@ -449,8 +458,8 @@ export function OwlView(): React.JSX.Element {
               <div className="mmeta" style={{ letterSpacing: 0, marginTop: 5 }}>
                 {t('owlYouAsked', { time: rowTime(lang, question?.at ?? null) })}
               </div>
-              <div style={{ borderTop: '1px solid var(--ink)', marginTop: 18 }} />
-              <div style={{ borderTop: '1px solid var(--ink)', marginTop: 2 }} />
+              <div style={{ borderTop: '1px solid var(--border)', marginTop: 18 }} />
+              <div style={{ borderTop: '1px solid var(--border)', marginTop: 2 }} />
               {answers.map((message, i) => renderTurn(message, exchange.start + 1 + i))}
             </div>
           )

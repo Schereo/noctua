@@ -106,7 +106,10 @@ export const OWL_STRINGS = {
   palHitClear: { en: 'Clear match', de: 'Klarer Treffer' },
   palHitPossible: { en: 'Possible', de: 'Möglich' },
   palIndexLocal: { en: 'Local email search', de: 'Lokale E-Mail-Suche' },
-  helpSearch: { en: 'search & ask the owl', de: 'suchen & die Eule fragen' },
+  helpSearch: {
+    en: 'search email, ask the owl, run a command',
+    de: 'E-Mails suchen, die Eule fragen, Befehle ausführen'
+  },
   palChoose: { en: '↑↓ Choose', de: '↑↓ Wählen' },
   palRun: { en: '↵ Run', de: '↵ Ausführen' },
   cmdReviewNudge: { en: 'Review nudge for {name}', de: 'Stups an {name} prüfen' },
@@ -189,7 +192,7 @@ export const OWL_STRINGS = {
   helpWaitingDrop: { en: 'waiting: stop waiting', de: 'Ausstehend: nicht mehr warten' },
   helpTaskToggle: { en: 'tasks: mark done / open', de: 'Aufgaben: erledigt / offen' },
   helpTaskOpenSource: { en: 'tasks: open the source email', de: 'Aufgaben: Quell-E-Mail öffnen' },
-  helpOwlNew: { en: 'owl: new conversation', de: 'Eule: neues Gespräch' },
+  helpOwlNew: { en: 'ask the owl: new question', de: 'die Eule fragen: neue Frage' },
   helpShowHelp: { en: 'show this help', de: 'diese Hilfe zeigen' },
   helpSingleKeysOff: {
     en: 'Single-key shortcuts are off — turn them on in Settings › Appearance.',

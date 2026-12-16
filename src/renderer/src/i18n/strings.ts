@@ -1,8 +1,8 @@
-// String table of the Letterpress design (from the original design handoff).
-// ("Noctua Mail.dc.html" = EN canonical, "Noctua Mail DE.dc.html" = DE).
+// String table of the app, English and German.
 // Placeholders in {braces} are replaced by t().
 
 import { CALENDAR_STRINGS } from './domains/calendar'
+import { FRAME_STRINGS } from './domains/frame'
 import { INVITATION_STRINGS } from './domains/invitations'
 import { MAIL_STRINGS } from './domains/mail'
 import { ONBOARDING_STRINGS } from './domains/onboarding'
@@ -23,7 +23,8 @@ const table = {
   ...ONBOARDING_STRINGS,
   ...SETTINGS_STRINGS,
   ...TECH_STRINGS,
-  ...SECURITY_STRINGS
+  ...SECURITY_STRINGS,
+  ...FRAME_STRINGS
 } as const
 
 export type StringKey = keyof typeof table

@@ -117,83 +117,12 @@ export function EmailSheet(): React.JSX.Element {
   }
 
   const newestFirst = [...(messages.data ?? [])].reverse()
-  const threadUnread = (messages.data ?? []).some((m) => !m.seen)
-  const threadFlagged = (messages.data ?? []).some((m) => m.flagged)
 
   return (
-    <div className="sheet-card min-w-0 flex-1 overflow-y-auto" style={{ padding: '24px 28px' }}>
-      <div style={{ font: '500 var(--fs-xl) var(--serif)' }}>
+    <div className="sheet-card email-sheet min-w-0 flex-1 overflow-y-auto">
+      <h1 className="email-sheet__subject reading">
         {listItem?.subject ?? lastMsg?.subject ?? '—'}
-      </div>
-
-      <div className="mail-actions" role="toolbar" aria-label={t('mailActionsAria')}>
-        {mbox === 'inbox' && (
-          <>
-            <button
-              type="button"
-              className="mail-actions__btn mail-actions__btn--reply"
-              aria-pressed={reply.replyOpen && !reply.isReplyAll}
-              onClick={reply.manualReply}
-            >
-              {t('barReply')} <kbd>R</kbd>
-            </button>
-            <button
-              type="button"
-              className="mail-actions__btn mail-actions__btn--reply"
-              aria-pressed={reply.replyOpen && reply.isReplyAll}
-              onClick={reply.replyAllReply}
-            >
-              {t('barReplyAll')} <kbd>A</kbd>
-            </button>
-          </>
-        )}
-        <button type="button" className="mail-actions__btn" onClick={actions.forward}>
-          {t('mailActForward')} <kbd>F</kbd>
-        </button>
-        <button
-          type="button"
-          className="mail-actions__btn"
-          data-testid="schedule-meeting"
-          onClick={actions.scheduleMeeting}
-        >
-          {t('otSchedule')}
-        </button>
-        <span className="mail-actions__gap" aria-hidden="true" />
-        {mbox === 'inbox' && (
-          <button type="button" className="mail-actions__btn" onClick={actions.archive}>
-            {t('mailActArchive')} <kbd>E</kbd>
-          </button>
-        )}
-        <button
-          type="button"
-          className="mail-actions__btn"
-          onClick={() => actions.stageRemoval('delete')}
-        >
-          {t('mailActDelete')} <kbd>⌫</kbd>
-        </button>
-        <button type="button" className="mail-actions__btn" onClick={actions.toggleRead}>
-          {threadUnread ? t('mailActMarkRead') : t('mailActMarkUnread')} <kbd>U</kbd>
-        </button>
-        <button
-          type="button"
-          className="mail-actions__btn"
-          data-tone="flag"
-          aria-pressed={threadFlagged}
-          onClick={actions.toggleFlag}
-        >
-          {threadFlagged ? t('mailActUnflag') : t('mailActFlag')} <kbd>S</kbd>
-        </button>
-        {mbox === 'inbox' && (
-          <button
-            type="button"
-            className="mail-actions__btn"
-            onClick={() => actions.removeThread('spam')}
-            title={t('barJunk')}
-          >
-            {t('mailActJunk')}
-          </button>
-        )}
-      </div>
+      </h1>
 
       {/* Writing space (audit B1/B2): opens above the conversation while keeping it readable below */}
       {mbox === 'inbox' && reply.replyOpen && (

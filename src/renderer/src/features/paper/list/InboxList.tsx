@@ -3,7 +3,7 @@ import type { ThreadListItem } from '@shared/types'
 import { useFolders, useMboxCounts, useThreads } from '@renderer/queries/threads'
 import { useDrafts } from '@renderer/queries/drafts'
 import { useAccounts } from '@renderer/queries/accounts'
-import { usePaper, type Mbox } from '@renderer/stores/paper'
+import { usePaper, type Mbox, type RowAction } from '@renderer/stores/paper'
 import { useComposer } from '@renderer/stores/composer'
 import { echoConfirmedBy, useSendState } from '@renderer/stores/send'
 import { useI18n, useT, rowTime } from '@renderer/lib/i18n'
@@ -13,10 +13,10 @@ import { reportStartupInboxUsable } from '@renderer/lib/startup-signal'
 import { accountLabels } from '@renderer/lib/accountLabels'
 import { applyFilters, filterCounts } from '@renderer/features/paper/inbox-filters'
 import { InboxFilterMenu } from '@renderer/features/paper/InboxFilterMenu'
-import { FolderTree } from '@renderer/features/paper/FolderTree'
+import { Icon } from '@renderer/components/frame/Icon'
 import { VirtualRowList } from '@renderer/features/paper/VirtualRowList'
 import { AccountFilter } from './AccountFilter'
-import { Empty, FoldersToggle, PriorityTick, RefreshButton, SendingDots } from './ListChrome'
+import { Empty, PriorityTick, RefreshButton, SendingDots } from './ListChrome'
 import { badgeStyle, nextSelectionIndex, usePaperMove } from './list-helpers'
 
 /**
@@ -35,6 +35,7 @@ const MailRow = memo(function MailRow({
   chipDraft,
   mbox,
   lang,
+  singleKeys,
   onOpen,
   t
 }: {
@@ -46,82 +47,94 @@ const MailRow = memo(function MailRow({
   chipDraft: boolean
   mbox: Mbox
   lang: 'en' | 'de'
+  singleKeys: boolean
   onOpen: (threadKey: string) => void
   t: ReturnType<typeof useT>
 }): React.JSX.Element {
   probeRender('row')
+  const who =
+    mbox === 'sent'
+      ? t('toName', { name: row.toNames[0] ?? row.subject ?? '—' })
+      : (row.fromNames[0] ?? row.subject ?? '—')
+  const rowActions: Array<{ action: RowAction; icon: 'archive' | 'trash' | 'flag'; label: string }> =
+    [
+      ...(mbox === 'inbox'
+        ? [{ action: 'file' as const, icon: 'archive' as const, label: keyed(t('barArchive'), 'E') }]
+        : []),
+      { action: 'delete', icon: 'trash', label: keyed(t('barDelete'), '⌫') },
+      { action: 'toggleFlag', icon: 'flag', label: keyed(t('barFlagToggle'), 'S') }
+    ]
+  function keyed(label: string, key: string): string {
+    return singleKeys || key === '⌫' ? t('frameKeyHint', { label, key }) : label
+  }
   return (
-    <div className="list-row" data-selected={selected} onClick={() => onOpen(row.threadKey)}>
-      <div className="flex items-baseline gap-1.5">
-        <PriorityTick aiPriority={row.aiPriority} />
-        <span style={badgeStyle(color)}>{accountLabel.slice(0, 1)}</span>
-        <span
-          className="min-w-0 truncate"
-          style={{
-            font: `${row.unread ? 600 : 400} var(--fs-md) var(--serif)`,
-            color: row.unread ? 'var(--ink)' : 'var(--secondary)'
-          }}
-        >
-          {mbox === 'sent'
-            ? t('toName', { name: row.toNames[0] ?? row.subject ?? '—' })
-            : (row.fromNames[0] ?? row.subject ?? '—')}
-        </span>
-        {row.unread && (
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              background: 'var(--ac)',
-              flex: 'none',
-              display: 'inline-block'
-            }}
-          />
+    <div
+      className="list-row mail-row"
+      data-selected={selected}
+      data-unread={row.unread}
+      onClick={() => onOpen(row.threadKey)}
+    >
+      <span className="mail-row__dot-slot" aria-hidden="true">
+        {row.unread && <span className="mail-row__dot dot" />}
+      </span>
+      <div className="mail-row__body">
+        <div className="mail-row__line">
+          <PriorityTick aiPriority={row.aiPriority} />
+          <span style={badgeStyle(color)} title={accountLabel}>
+            {accountLabel.slice(0, 1)}
+          </span>
+          <span className="mail-row__from">{who}</span>
+          {row.unread && <span className="sr-only">{t('rowUnread')}</span>}
+          <span className="mail-row__time">{rowTime(lang, row.date)}</span>
+        </div>
+        <div className="mail-row__line">
+          <span className="mail-row__subject">{row.subject || '—'}</span>
+          {row.flagged && (
+            <span className="mail-row__flag" role="img" aria-label={t('rowFlagged')}>
+              <Icon name="flag" size={14} strokeWidth={2} />
+            </span>
+          )}
+          {row.hasAttachments && (
+            <span className="mail-row__clip" role="img" aria-label={t('rowAttachment')}>
+              <Icon name="clip" size={14} strokeWidth={2} />
+            </span>
+          )}
+        </div>
+        {row.aiSummary && (
+          <div className="mail-row__summary">
+            <span className="mail-row__sparkle" role="img" aria-label={t('rowOwlSummary')}>
+              <Icon name="sparkle" size={12} strokeWidth={2} />
+            </span>
+            <span className="mail-row__summary-text">{row.aiSummary}</span>
+          </div>
         )}
-        <span className="mmeta ml-auto flex-none">{rowTime(lang, row.date)}</span>
+        {(chipTask || chipDraft) && (
+          <div className="mail-row__chips">
+            {chipTask && (
+              <span className="mail-chip">
+                {t('chipTask')}
+                {row.suggestedTask?.due ? ` · ${row.suggestedTask.due}` : ''}
+              </span>
+            )}
+            {chipDraft && <span className="mail-chip mail-chip--draft">{t('chipDraftReady')}</span>}
+          </div>
+        )}
       </div>
-      {row.aiSummary && (
-        <div
-          className="truncate"
-          style={{
-            font: '400 var(--fs-sm) var(--serif)',
-            fontStyle: 'italic',
-            color: row.unread ? 'var(--secondary)' : 'var(--meta)',
-            marginTop: 2
-          }}
-        >
-          ↳ {row.aiSummary}
-        </div>
-      )}
-      {!row.aiSummary && row.subject && (
-        <div
-          className="truncate"
-          style={{ font: '400 var(--fs-sm) var(--serif)', color: 'var(--meta)', marginTop: 2 }}
-        >
-          {row.subject}
-        </div>
-      )}
-      {(chipTask || chipDraft) && (
-        <div className="mt-1.5 flex gap-1.5">
-          {chipTask && (
-            <span className="mchip" style={{ color: 'var(--paper)', background: 'var(--ink)' }}>
-              {t('chipTask')}
-              {row.suggestedTask?.due ? ` · ${row.suggestedTask.due.toUpperCase()}` : ''}
-            </span>
-          )}
-          {chipDraft && (
-            <span
-              className="mchip"
-              style={{
-                color: 'var(--ac)',
-                border: '1px solid var(--ac)',
-                padding: '0 5px'
-              }}
-            >
-              {t('chipDraftReady')}
-            </span>
-          )}
-        </div>
-      )}
+      <div className="mail-row__actions" onClick={(e) => e.stopPropagation()}>
+        {rowActions.map((item) => (
+          <button
+            key={item.action}
+            type="button"
+            className="icon-btn icon-btn--small"
+            aria-label={item.label}
+            title={item.label}
+            tabIndex={-1}
+            onClick={() => usePaper.getState().runRowAction(row.threadKey, item.action)}
+          >
+            <Icon name={item.icon} size={16} />
+          </button>
+        ))}
+      </div>
     </div>
   )
 })
@@ -155,9 +168,10 @@ export function InboxList(): React.JSX.Element {
   }, [])
   const threadsQuery = useThreads(filter, mbox, folderId)
   const counts = useMboxCounts(filter)
-  const layout = usePaper((s) => s.layout)
   const showFolders = usePaper((s) => s.showFolders)
-  const folders = useFolders(layout === 'classic' || showFolders)
+  const singleKeys = usePaper((s) => s.singleKeys)
+  const density = usePaper((s) => s.density)
+  const folders = useFolders(showFolders || folderId !== null)
   const accounts = useAccounts()
   const labels = useMemo(() => accountLabels(accounts.data ?? []), [accounts.data])
   // One lookup map instead of an accounts array scan per row and render.
@@ -226,6 +240,7 @@ export function InboxList(): React.JSX.Element {
     })
   }, [listTargetKey, listStatus, listIsFetching, listHasRows, folderNavToken])
 
+  const unreadCount = useMemo(() => allRows.filter((r) => r.unread).length, [allRows])
   const locationLabel = useMemo(() => {
     const folder = folderId !== null ? folders.data?.find((f) => f.id === folderId) : undefined
     const place = folder
@@ -237,7 +252,9 @@ export function InboxList(): React.JSX.Element {
             ? t('folderSent')
             : folder.name
       : filter === null && mbox === 'inbox'
-        ? t('folderUnified')
+        ? showFolders
+          ? t('folderUnified')
+          : t('frameAllAccounts')
         : mbox === 'sent'
           ? t('folderSent')
           : mbox === 'spam'
@@ -245,7 +262,9 @@ export function InboxList(): React.JSX.Element {
             : t('folderInbox')
     const account = accounts.data?.find((a) => a.id === filter)
     return account ? `${account.accountName || account.email} › ${place}` : place
-  }, [folderId, folders.data, filter, mbox, accounts.data, t])
+    // lang: t reads the language when called, so the label follows a switch
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [folderId, folders.data, filter, mbox, accounts.data, showFolders, t, lang])
 
   // Optimistic echoes: show freshly sent mail immediately until the server copy arrives
   const echoes = useSendState((s) => s.echoes)
@@ -340,6 +359,7 @@ export function InboxList(): React.JSX.Element {
         chipDraft={chipDraft}
         mbox={mbox}
         lang={lang}
+        singleKeys={singleKeys}
         onOpen={openThread}
         t={t}
       />
@@ -347,25 +367,16 @@ export function InboxList(): React.JSX.Element {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col" data-density={density}>
       <div className="inbox-controls">
-        {layout === 'classic' ? (
-          <div className="classic-list-head">
-            <span className="classic-list-head__title">{locationLabel}</span>
-            <RefreshButton />
-          </div>
-        ) : showFolders ? (
-          <>
-            <div className="flex items-stretch gap-1.5">
-              <div className="folder-panel-head min-w-0 flex-1">{locationLabel}</div>
-              <FoldersToggle />
-              <RefreshButton />
-            </div>
-            <div className="folder-tree-box">
-              <FolderTree showUserFolders />
-            </div>
-          </>
-        ) : (
+        <div className="list-head">
+          <h2 className="list-head__title">{locationLabel}</h2>
+          {unreadCount > 0 && (
+            <span className="list-head__meta">{t('frameUnread', { n: unreadCount })}</span>
+          )}
+          <RefreshButton />
+        </div>
+        {!showFolders && (
           <>
             <AccountFilter
               accounts={accounts.data ?? []}
@@ -373,41 +384,29 @@ export function InboxList(): React.JSX.Element {
               filter={filter}
               onChange={(accountId) => usePaper.getState().setFilter(accountId)}
             />
-            <div className="flex items-stretch gap-1.5">
-              <div
-                className="mailbox-tabs min-w-0 flex-1"
-                role="group"
-                aria-label={t('mailboxTabsAria')}
-              >
-                {(
-                  [
-                    ['inbox', t('mboxInbox'), counts.data?.inbox],
-                    ['sent', t('mboxSent'), counts.data?.sent],
-                    ['spam', t('mboxSpam'), counts.data?.spam]
-                  ] as Array<['inbox' | 'sent' | 'spam', string, number | undefined]>
-                ).map(([key, label, count], i) => {
-                  const active = mbox === key
-                  return (
-                    <button
-                      type="button"
-                      aria-pressed={active}
-                      key={key}
-                      onClick={() => usePaper.getState().setMbox(key)}
-                      className="mailbox-tab"
-                      data-first={i === 0}
-                    >
-                      {label} <span>{count ?? ''}</span>
-                    </button>
-                  )
-                })}
-              </div>
-              <FoldersToggle />
-              <RefreshButton />
+            <div className="mailbox-tabs" role="group" aria-label={t('mailboxTabsAria')}>
+              {(
+                [
+                  ['inbox', t('mboxInbox'), counts.data?.inbox],
+                  ['sent', t('mboxSent'), counts.data?.sent],
+                  ['spam', t('mboxSpam'), counts.data?.spam]
+                ] as Array<['inbox' | 'sent' | 'spam', string, number | undefined]>
+              ).map(([key, label, count]) => (
+                <button
+                  type="button"
+                  aria-pressed={mbox === key}
+                  key={key}
+                  onClick={() => usePaper.getState().setMbox(key)}
+                  className="mailbox-tab"
+                >
+                  {label} <span>{count ? count : ''}</span>
+                </button>
+              ))}
             </div>
           </>
         )}
         {mbox === 'inbox' && (
-          <div style={{ marginTop: 7 }}>
+          <div>
             <InboxFilterMenu counts={inboxFilterCounts} totalRows={allRows.length} />
           </div>
         )}

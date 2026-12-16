@@ -166,7 +166,7 @@ export function AccountsSheet(): React.JSX.Element {
           style={{
             font: '500 var(--fs-xs) var(--mono)',
             color: 'var(--ink)',
-            border: '1px solid var(--ink)',
+            border: '1px solid var(--border)',
             padding: '5px 12px',
             opacity: oauthWaiting ? 0.55 : 1
           }}
@@ -185,7 +185,7 @@ export function AccountsSheet(): React.JSX.Element {
                 height: 15,
                 boxSizing: 'border-box',
                 font: '600 var(--fs-xs) var(--mono)',
-                border: '1px solid var(--ink)',
+                border: '1px solid var(--border)',
                 background: 'var(--sheet)'
               }}
             >

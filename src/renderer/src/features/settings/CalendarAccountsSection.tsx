@@ -495,7 +495,7 @@ function CalendarAccountCard({
             className="btn-bare"
             style={{
               ...BTN_GHOST,
-              ...(failed ? { border: '1px solid var(--ink)', color: 'var(--ink)' } : {})
+              ...(failed ? { border: '1px solid var(--border)', color: 'var(--ink)' } : {})
             }}
             onClick={() => setPwOpen(true)}
           >
