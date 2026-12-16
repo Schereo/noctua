@@ -316,7 +316,7 @@ export function Onboarding(): React.JSX.Element {
     letterSpacing: 0,
     padding: '9px 18px',
     ...(enabled
-      ? { color: 'var(--paper)', background: 'var(--ink)' }
+      ? { color: 'var(--on-accent)', background: 'var(--accent)' }
       : { color: 'var(--faint)', border: '1px solid var(--hairline)' })
   })
 
@@ -479,7 +479,7 @@ export function Onboarding(): React.JSX.Element {
                           padding: '5px 12px',
                           ...(done
                             ? { color: 'var(--muted)', border: '1px solid var(--hairline)' }
-                            : { color: 'var(--paper)', background: 'var(--ink)' })
+                            : { color: 'var(--on-accent)', background: 'var(--accent)' })
                         }}
                       >
                         {done ? t('obConnected') : busy === p.key ? '···' : t('obConnect')}
@@ -536,8 +536,8 @@ export function Onboarding(): React.JSX.Element {
                             className="btn-bare"
                             style={{
                               font: '500 var(--fs-xs) var(--mono)',
-                              color: 'var(--paper)',
-                              background: 'var(--ink)',
+                              color: 'var(--on-accent)',
+                              background: 'var(--accent)',
                               padding: '5px 12px'
                             }}
                           >
@@ -767,8 +767,8 @@ export function Onboarding(): React.JSX.Element {
                   style={{
                     font: '500 var(--fs-xs) var(--mono)',
                     letterSpacing: 0,
-                    color: 'var(--paper)',
-                    background: 'var(--ink)',
+                    color: 'var(--on-accent)',
+                    background: 'var(--accent)',
                     padding: '5px 12px'
                   }}
                 >

@@ -4,8 +4,8 @@
   cursor: pointer;
   font: 500 var(--fs-xs) var(--mono);
   letter-spacing: 0;
-  color: var(--paper);
-  background: var(--ink);
+  color: var(--on-accent);
+  background: var(--accent);
   border: 1px solid var(--border);
   padding: 3px 12px;
   display: inline-flex;
@@ -693,8 +693,8 @@
 
 .waiting-action-primary {
   border-color: var(--border);
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .waiting-action-primary:hover:not(:disabled) {
@@ -720,4 +720,3 @@
   border: 1px solid currentColor;
   font-size: var(--fs-xs);
 }
-

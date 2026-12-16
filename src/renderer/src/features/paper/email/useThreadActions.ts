@@ -46,7 +46,7 @@ export function useThreadActions({
     manualReply: () => void
     replyAllReply: () => void
     redraft: () => void
-    elaborate: () => void
+    focusOwlBar: () => void
     cancelTransient: () => void
   }
 }): ThreadActions {
@@ -251,7 +251,7 @@ export function useThreadActions({
     manualReply,
     replyAllReply,
     redraft,
-    elaborate,
+    focusOwlBar,
     cancelTransient
   } = composerActions
 
@@ -269,7 +269,7 @@ export function useThreadActions({
       } else if (action === 'reply') manualReply()
       else if (action === 'replyAll') replyAllReply()
       else if (action === 'redraft') redraft()
-      else if (action === 'elaborate') elaborate()
+      else if (action === 'owlBar') focusOwlBar()
       else if (action === 'summarize') {
         if (listItem?.aiSummary)
           toast.info(t('toastOwlGist', { gist: listItem.aiSummary }), { owl: true })
@@ -312,7 +312,7 @@ export function useThreadActions({
       manualReply,
       replyAllReply,
       redraft,
-      elaborate,
+      focusOwlBar,
       undoArchive,
       decideTask,
       cancelTransient,

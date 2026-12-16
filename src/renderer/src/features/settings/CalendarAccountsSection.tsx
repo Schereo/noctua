@@ -18,8 +18,8 @@ type Discovered = InvokeOutput<'calendar:accounts:discover'>
 
 const BTN_PRIMARY: React.CSSProperties = {
   font: '500 var(--fs-xs) var(--mono)',
-  color: 'var(--paper)',
-  background: 'var(--ink)',
+  color: 'var(--on-accent)',
+  background: 'var(--accent)',
   padding: '5px 12px'
 }
 const BTN_GHOST: React.CSSProperties = {
@@ -417,12 +417,12 @@ function CalendarAccountCard({
             >
               <span
                 className="toggle-track"
-                style={{ background: c.visible ? 'var(--ink)' : 'transparent' }}
+                style={{ background: c.visible ? 'var(--accent)' : 'transparent' }}
               >
                 <span
                   className="toggle-dot"
                   style={{
-                    background: c.visible ? 'var(--paper)' : 'var(--ink)',
+                    background: c.visible ? 'var(--on-accent)' : 'var(--text-2)',
                     marginLeft: c.visible ? 12 : 0
                   }}
                 />

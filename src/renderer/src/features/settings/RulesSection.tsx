@@ -210,12 +210,15 @@ export function RulesSection(): React.JSX.Element {
               className="toggle-track flex-none"
               aria-pressed={rule.enabled}
               title={rule.enabled ? t('rulesActive') : t('rulesInactive')}
-              style={{ background: rule.enabled ? 'var(--ink)' : 'transparent', cursor: 'pointer' }}
+              style={{
+                background: rule.enabled ? 'var(--accent)' : 'transparent',
+                cursor: 'pointer'
+              }}
             >
               <span
                 className="toggle-dot"
                 style={{
-                  background: rule.enabled ? 'var(--paper)' : 'var(--ink)',
+                  background: rule.enabled ? 'var(--on-accent)' : 'var(--text-2)',
                   marginLeft: rule.enabled ? 12 : 0
                 }}
               />

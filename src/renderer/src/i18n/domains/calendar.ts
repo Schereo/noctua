@@ -86,7 +86,6 @@ export const CALENDAR_STRINGS = {
   },
 
   // ── Calendar view (Phase 2.2) ──
-  navCalendar: { en: 'Calendar', de: 'Kalender' },
   cmdGoCalendar: { en: 'Go to Calendar', de: 'Zum Kalender' },
   helpCalView: {
     en: 'calendar: day · week · month · today',

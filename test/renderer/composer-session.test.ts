@@ -59,8 +59,7 @@ describe('stepDraftChunk', () => {
       currentText: 'seed idea',
       payload: makePayload({
         chunk: 'Hi Sam,',
-        subject: 'Meeting',
-        compositionMode: 'idea'
+        subject: 'Meeting'
       }),
       emptyGenerationError: 'Empty response'
     })
@@ -70,8 +69,7 @@ describe('stepDraftChunk', () => {
       thinking: 'clear',
       text: 'Hi Sam,',
       generationStarted: true,
-      subject: 'Meeting',
-      compositionMode: 'idea'
+      subject: 'Meeting'
     })
 
     const next = stepDraftChunk({
@@ -87,8 +85,7 @@ describe('stepDraftChunk', () => {
       thinking: 'clear',
       text: 'Hi Sam,\nSee you tomorrow.',
       generationStarted: true,
-      subject: null,
-      compositionMode: null
+      subject: null
     })
   })
 
@@ -99,8 +96,7 @@ describe('stepDraftChunk', () => {
       currentText: 'draft',
       payload: makePayload({
         chunk: 'Complete reply',
-        done: true,
-        compositionMode: 'dictation'
+        done: true
       }),
       emptyGenerationError: 'Empty response'
     })
@@ -109,8 +105,7 @@ describe('stepDraftChunk', () => {
       draftId: 'draft-1',
       thinking: 'clear',
       text: 'Complete reply',
-      subject: null,
-      compositionMode: 'dictation'
+      subject: null
     })
   })
 
@@ -143,8 +138,7 @@ describe('stepDraftChunk', () => {
       draftId: 'draft-1',
       thinking: 'clear',
       text: null,
-      subject: 'Re: Follow up',
-      compositionMode: null
+      subject: 'Re: Follow up'
     })
   })
 

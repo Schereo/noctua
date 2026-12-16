@@ -13,8 +13,8 @@ import type { Endpoint, OnboardingAi } from '@renderer/features/paper/useOnboard
 const SMALL_BTN: React.CSSProperties = {
   font: '500 var(--fs-xs) var(--mono)',
   letterSpacing: 0,
-  color: 'var(--paper)',
-  background: 'var(--ink)',
+  color: 'var(--on-accent)',
+  background: 'var(--accent)',
   padding: '8px 14px'
 }
 const SMALL_BTN_GHOST: React.CSSProperties = {
@@ -71,7 +71,7 @@ function OptionCard({
             marginTop: 3,
             borderRadius: '50%',
             border: '1.5px solid var(--border-strong)',
-            background: selected ? 'var(--ink)' : 'transparent',
+            background: selected ? 'var(--accent)' : 'transparent',
             boxShadow: selected ? 'inset 0 0 0 2px var(--card-tint)' : 'none'
           }}
         />
@@ -485,8 +485,8 @@ function LocalBody({ ai }: { ai: OnboardingAi }): React.JSX.Element {
                     ...SMALL_BTN_GHOST,
                     ...(ai.dictMode === mode
                       ? {
-                          color: 'var(--paper)',
-                          background: 'var(--ink)',
+                          color: 'var(--on-accent)',
+                          background: 'var(--accent)',
                           borderColor: 'var(--ink)'
                         }
                       : {})
@@ -558,7 +558,11 @@ function CloudBody({
             style={{
               ...SMALL_BTN_GHOST,
               ...(ai.cloudKind === k
-                ? { color: 'var(--paper)', background: 'var(--ink)', borderColor: 'var(--ink)' }
+                ? {
+                    color: 'var(--on-accent)',
+                    background: 'var(--accent)',
+                    borderColor: 'var(--ink)'
+                  }
                 : {})
             }}
           >

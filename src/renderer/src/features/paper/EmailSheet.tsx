@@ -94,7 +94,7 @@ export function EmailSheet(): React.JSX.Element {
       manualReply: reply.manualReply,
       replyAllReply: reply.replyAllReply,
       redraft: reply.redraft,
-      elaborate: reply.elaborate,
+      focusOwlBar: reply.focusOwlBar,
       cancelTransient: reply.cancelTransient
     }
   })
@@ -175,8 +175,8 @@ export function EmailSheet(): React.JSX.Element {
             className="btn-bare flex-none"
             style={{
               font: '500 var(--fs-xs) var(--mono)',
-              color: 'var(--paper)',
-              background: 'var(--ink)',
+              color: 'var(--on-accent)',
+              background: 'var(--accent)',
               padding: '2px 8px'
             }}
           >
@@ -255,8 +255,8 @@ export function EmailSheet(): React.JSX.Element {
               className="btn-bare flex-none"
               style={{
                 font: '500 var(--fs-xs) var(--mono)',
-                color: 'var(--paper)',
-                background: 'var(--ink)',
+                color: 'var(--on-accent)',
+                background: 'var(--accent)',
                 padding: '4px 10px'
               }}
             >

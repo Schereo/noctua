@@ -312,8 +312,8 @@
 }
 
 .mailbox-refresh:hover {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--hover);
+  color: var(--text);
 }
 
 .mailbox-refresh svg {
@@ -340,8 +340,8 @@
 }
 
 .mailbox-tab[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--selected);
+  color: var(--text);
 }
 
 .mailbox-tab[aria-pressed='true'] span {
@@ -495,8 +495,8 @@
 
 .reply-extra-btn:hover,
 .reply-extra-btn[data-open='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--hover);
+  color: var(--text);
 }
 
 .reply-extra-btn[data-active='true'] {
@@ -550,8 +550,8 @@
 
 .reply-chip__drop:hover,
 .reply-chip__drop:focus-visible {
-  color: var(--paper);
-  background: var(--ink);
+  color: var(--text);
+  background: var(--hover);
 }
 
 .reply-chips__empty {
@@ -786,4 +786,3 @@
     opacity 0.18s ease;
   overflow: hidden;
 }
-

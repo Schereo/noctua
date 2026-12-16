@@ -37,10 +37,16 @@ export function DraftCalendarToggle(): React.JSX.Element {
       </div>
       <div className="flex flex-wrap items-center gap-3" style={{ marginTop: 12 }}>
         <span onClick={toggle} className="flex cursor-pointer items-center gap-1.5">
-          <span className="toggle-track" style={{ background: on ? 'var(--ink)' : 'transparent' }}>
+          <span
+            className="toggle-track"
+            style={{ background: on ? 'var(--accent)' : 'transparent' }}
+          >
             <span
               className="toggle-dot"
-              style={{ background: on ? 'var(--paper)' : 'var(--ink)', marginLeft: on ? 12 : 0 }}
+              style={{
+                background: on ? 'var(--on-accent)' : 'var(--text-2)',
+                marginLeft: on ? 12 : 0
+              }}
             />
           </span>
           <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--ink)' }}>

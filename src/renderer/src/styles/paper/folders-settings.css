@@ -1,8 +1,8 @@
 /* ── Folder view (mail.showFolders) ──────────────────────────────────── */
 
 .mailbox-refresh[data-active='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--hover);
+  color: var(--text);
 }
 
 .folder-panel-head {
@@ -53,8 +53,8 @@
 }
 
 .folder-tree__item[data-active='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--selected);
+  color: var(--text);
 }
 
 .folder-tree__item[data-junk='true']:not([data-active='true']) {
@@ -203,4 +203,3 @@
   color: var(--secondary);
   font: 400 var(--fs-md)/1.5 var(--serif);
 }
-

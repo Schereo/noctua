@@ -78,3 +78,6 @@ export function layoutPanes(
   }
   return out
 }
+
+/** Width of the sidebar, open and collapsed to icons (CSS .sidebar). */
+export const SIDEBAR_WIDTH = { open: 208, collapsed: 64 } as const

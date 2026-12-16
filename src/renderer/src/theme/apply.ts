@@ -78,7 +78,7 @@ export function cachedAppearance(): Appearance {
  * look came from the layout: Letterpress users keep their paper look as the
  * Letterpress theme, Classic users move to Noctua, and ui.theme gave the mode.
  * New users start on Noctua, light. `migrated` says the values were derived
- * and should be stored once.
+ * and should be stored once (for new users too, see below).
  */
 export function appearanceFromSettings(values: Partial<Record<string, string | null>>): {
   appearance: Appearance
@@ -90,7 +90,9 @@ export function appearanceFromSettings(values: Partial<Record<string, string | n
     return { appearance: { theme, mode: isColorMode(mode) ? mode : 'light' }, migrated: false }
   }
   const existingUser = values['noctua.onboarded'] === '1'
-  if (!existingUser) return { appearance: DEFAULT_APPEARANCE, migrated: false }
+  // A new install stores the default right away: once onboarding has run,
+  // a missing theme would otherwise read as an old Letterpress setup.
+  if (!existingUser) return { appearance: DEFAULT_APPEARANCE, migrated: true }
   return {
     appearance: {
       theme: values['ui.layout'] === 'classic' ? 'noctua' : 'paper',

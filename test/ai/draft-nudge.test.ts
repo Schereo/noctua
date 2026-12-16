@@ -32,7 +32,7 @@ interface DraftResult {
 /** Starts the nudge draft and collects all chunks until done. */
 function collectNudge(
   db: Database.Database,
-  input: { messageId: number; idea?: string }
+  input: { messageId: number; instruction?: string; reviseText?: string }
 ): Promise<DraftResult> {
   return new Promise((resolve) => {
     let text = ''
@@ -126,14 +126,19 @@ describe('startDraftNudge — Signatur & Idee', () => {
     expect(systemPrompt).toContain("the user's sign-off")
   })
 
-  it('reicht eine Nutzer-Idee (bearbeiteter Stups/Diktat) in den Prompt durch', async () => {
+  it('reicht Eulen-Notiz und bearbeiteten Stups in den Prompt durch', async () => {
     const { messageId } = seedSentMail()
     modelStreams('Hallo Heike, dringlicher Stups.')
 
-    await collectNudge(db, { messageId, idea: 'Bitte deutlich dringlicher, Frist Freitag.' })
+    await collectNudge(db, {
+      messageId,
+      instruction: 'Bitte deutlich dringlicher, Frist Freitag.',
+      reviseText: 'Hallo Heike, kurze Nachfrage.'
+    })
 
     const userPrompt = fakeCreate.mock.calls[0][0].messages[1].content as string
     expect(userPrompt).toContain('Bitte deutlich dringlicher, Frist Freitag.')
+    expect(userPrompt).toContain('---DRAFT---\nHallo Heike, kurze Nachfrage.\n---END DRAFT---')
     expect(userPrompt).not.toContain('Write the follow-up.')
   })
 

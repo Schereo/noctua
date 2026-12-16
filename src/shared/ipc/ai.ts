@@ -234,8 +234,8 @@ export const aiInvokeContract = {
   'ai:draftReply': {
     input: z.object({
       threadKey: z.string().max(512),
-      instruction: z.string().max(2000).optional(),
-      idea: z.string().max(20_000).optional(),
+      // Owl bar note (only the owl reads it) and the editor text (the email).
+      instruction: z.string().max(4000).optional(),
       reviseText: z.string().max(20_000).optional()
     }),
     output: z.object({ draftId: z.string() })
@@ -245,8 +245,8 @@ export const aiInvokeContract = {
       accountId: z.number().int(),
       to: z.array(z.string().max(320)).max(50).default([]),
       subject: z.string().max(500).default(''),
-      idea: z.string().min(1).max(20_000),
-      instruction: z.string().max(2000).optional()
+      instruction: z.string().max(4000).optional(),
+      reviseText: z.string().max(20_000).optional()
     }),
     output: z.object({ draftId: z.string() })
   },

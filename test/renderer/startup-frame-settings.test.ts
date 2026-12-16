@@ -98,7 +98,11 @@ describe('Startup-Frame-Einstellungen', () => {
     invokeMock.mockClear()
     applyStartupFrameSettings({ 'noctua.onboarded': null })
     expect(usePaper.getState().colorTheme).toBe('noctua')
-    expect(invokeMock).not.toHaveBeenCalled()
+    // Stored right away, so after onboarding the app does not read it as an old setup
+    expect(invokeMock).toHaveBeenCalledWith('settings:set', {
+      key: 'ui.colorTheme',
+      value: 'noctua'
+    })
   })
 
   it('wendet alle gespeicherten Werte in einem einzigen Update an', () => {

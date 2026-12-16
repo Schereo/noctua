@@ -72,8 +72,8 @@ export const ONBOARDING_STRINGS = {
   obDone: { en: 'Done', de: 'Fertig' },
   obEnterCta: { en: 'Go to your inbox — ↵', de: 'Zum Posteingang – ↵' },
   obRetrainNote: {
-    en: 'you can retrain any time under STYLE',
-    de: 'du kannst den Stil jederzeit unter STIL neu lernen lassen'
+    en: 'you can retrain any time under Style',
+    de: 'du kannst den Stil jederzeit unter Stil neu lernen lassen'
   },
 
   // ── Onboarding — key step + paused training (Design 1b) ──

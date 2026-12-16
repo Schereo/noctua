@@ -28,10 +28,10 @@ function Toggle({
       disabled={disabled}
       onClick={onClick}
     >
-      <span className="toggle-track" style={{ background: on ? 'var(--ink)' : 'transparent' }}>
+      <span className="toggle-track" style={{ background: on ? 'var(--accent)' : 'transparent' }}>
         <span
           className="toggle-dot"
-          style={{ background: on ? 'var(--paper)' : 'var(--ink)', marginLeft: on ? 12 : 0 }}
+          style={{ background: on ? 'var(--on-accent)' : 'var(--text-2)', marginLeft: on ? 12 : 0 }}
         />
       </span>
     </button>

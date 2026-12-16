@@ -53,7 +53,11 @@ function ThemeSwatch({ theme }: { theme: ColorTheme }): React.JSX.Element {
   )
 }
 
-export function ThemePicker({ withDescriptions }: { withDescriptions: boolean }): React.JSX.Element {
+export function ThemePicker({
+  withDescriptions
+}: {
+  withDescriptions: boolean
+}): React.JSX.Element {
   const t = useT()
   const theme = usePaper((s) => s.colorTheme)
   const setTheme = usePaper((s) => s.setColorTheme)

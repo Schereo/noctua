@@ -74,9 +74,9 @@ describe('Keymap — Wartet-Ansicht', () => {
     expect(dispatched).toContainEqual({ type: 'paper:waiting', detail: 'dictate' })
   })
 
-  it('⌘J formuliert den Stups neu', () => {
+  it('⌘J springt in die Eulen-Zeile des Stups', () => {
     handler(fakeKey({ key: 'j', metaKey: true }))
-    expect(dispatched).toContainEqual({ type: 'paper:waiting', detail: 'elaborate' })
+    expect(dispatched).toContainEqual({ type: 'paper:waiting', detail: 'owlBar' })
   })
 
   it('Esc erreicht den Stups-Composer (Abbruch von Diktat/Formulieren)', () => {
@@ -91,7 +91,7 @@ describe('Keymap — Wartet-Ansicht', () => {
     handler(fakeKey({ key: 'j', metaKey: true }))
     expect(dispatched.filter((d) => d.type === 'paper:waiting')).toHaveLength(0)
     expect(dispatched).toContainEqual({ type: 'paper:mail', detail: 'dictate' })
-    expect(dispatched).toContainEqual({ type: 'paper:mail', detail: 'elaborate' })
+    expect(dispatched).toContainEqual({ type: 'paper:mail', detail: 'owlBar' })
   })
 })
 

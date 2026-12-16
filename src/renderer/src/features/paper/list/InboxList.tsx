@@ -56,14 +56,21 @@ const MailRow = memo(function MailRow({
     mbox === 'sent'
       ? t('toName', { name: row.toNames[0] ?? row.subject ?? '—' })
       : (row.fromNames[0] ?? row.subject ?? '—')
-  const rowActions: Array<{ action: RowAction; icon: 'archive' | 'trash' | 'flag'; label: string }> =
-    [
-      ...(mbox === 'inbox'
-        ? [{ action: 'file' as const, icon: 'archive' as const, label: keyed(t('barArchive'), 'E') }]
-        : []),
-      { action: 'delete', icon: 'trash', label: keyed(t('barDelete'), '⌫') },
-      { action: 'toggleFlag', icon: 'flag', label: keyed(t('barFlagToggle'), 'S') }
-    ]
+  const rowActions: Array<{
+    action: RowAction
+    icon: 'archive' | 'trash' | 'flag'
+    label: string
+  }> = [
+    ...(mbox === 'inbox'
+      ? [{ action: 'file' as const, icon: 'archive' as const, label: keyed(t('barArchive'), 'E') }]
+      : []),
+    { action: 'delete', icon: 'trash', label: keyed(t('barDelete'), '⌫') },
+    {
+      action: 'toggleFlag',
+      icon: 'flag',
+      label: keyed(t(row.flagged ? 'barUnflag' : 'barFlag'), 'S')
+    }
+  ]
   function keyed(label: string, key: string): string {
     return singleKeys || key === '⌫' ? t('frameKeyHint', { label, key }) : label
   }
@@ -399,7 +406,7 @@ export function InboxList(): React.JSX.Element {
                   onClick={() => usePaper.getState().setMbox(key)}
                   className="mailbox-tab"
                 >
-                  {label} <span>{count ? count : ''}</span>
+                  {label} <span>{count ?? ''}</span>
                 </button>
               ))}
             </div>

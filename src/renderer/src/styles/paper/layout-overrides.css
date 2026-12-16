@@ -277,8 +277,8 @@ body.pane-resizing iframe {
   margin-top: 6px;
   padding: 9px 16px;
   border: 1px solid var(--border);
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--accent);
+  color: var(--on-accent);
   cursor: pointer;
   font: 500 var(--fs-xs) var(--mono);
   letter-spacing: 0;
@@ -405,60 +405,6 @@ body.pane-resizing iframe {
   color: var(--ac);
 }
 
-/* Mail actions above the open mail (audit A4/A5): archive, delete,
-   unread, flag, forward, each with its key. */
-.mail-actions {
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 14px;
-  margin-top: 8px;
-}
-
-.mail-actions__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: none;
-  background: none;
-  padding: 2px 0;
-  font: 500 var(--fs-xs) var(--mono);
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.mail-actions__btn:hover,
-.mail-actions__btn[aria-pressed='true'] {
-  color: var(--ink);
-}
-
-.mail-actions__btn[data-tone='flag'][aria-pressed='true'] {
-  color: var(--ac);
-}
-
-.mail-actions__btn:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.mail-actions__btn--reply {
-  color: var(--ink);
-}
-
-.mail-actions__btn--reply[aria-pressed='true'] {
-  color: var(--ac);
-}
-
-.mail-actions__gap {
-  width: 1px;
-  height: 14px;
-  background: var(--hairline);
-}
-
-/* Classic has the same actions in its command bar (audit E5) */
-.mail-actions {
-  display: none;
-}
-
 /* Writing space (audit B1/B2): the reply sits above the conversation */
 .reply-card {
   margin-top: 14px;
@@ -497,13 +443,6 @@ body.pane-resizing iframe {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
-}
-
-.mail-actions__btn kbd {
-  font: 500 var(--fs-xs) var(--mono);
-  border: 1px solid var(--hairline);
-  color: var(--muted);
-  padding: 0 4px;
 }
 
 /* Reply subject (audit A3): shown in the reply header, editable on click. */

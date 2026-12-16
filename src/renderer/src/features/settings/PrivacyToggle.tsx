@@ -18,11 +18,11 @@ export function PrivacyToggle({
         aria-pressed={on}
         className="btn-bare flex items-center gap-1.5"
       >
-        <span className="toggle-track" style={{ background: on ? 'var(--ink)' : 'transparent' }}>
+        <span className="toggle-track" style={{ background: on ? 'var(--accent)' : 'transparent' }}>
           <span
             className="toggle-dot"
             style={{
-              background: on ? 'var(--paper)' : 'var(--ink)',
+              background: on ? 'var(--on-accent)' : 'var(--text-2)',
               marginLeft: on ? 12 : 0
             }}
           />

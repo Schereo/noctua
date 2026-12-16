@@ -10,9 +10,6 @@ import { FolderTree } from '@renderer/features/paper/FolderTree'
 import { useOwl } from '@renderer/stores/owl'
 import { Icon, type IconName } from './Icon'
 
-/** Width of the sidebar, open and collapsed to icons (CSS .sidebar). */
-export const SIDEBAR_WIDTH = { open: 208, collapsed: 64 } as const
-
 interface ViewItem {
   id: string
   label: StringKey

@@ -141,11 +141,11 @@ export function createAiHandlers(getPush: () => PushFn): AiHandlers {
       }
     },
 
-    'ai:draftReply': ({ threadKey, instruction, idea, reviseText }) =>
-      startDraftReply(getDb(), getPush(), { threadKey, instruction, idea, reviseText }),
+    'ai:draftReply': ({ threadKey, instruction, reviseText }) =>
+      startDraftReply(getDb(), getPush(), { threadKey, instruction, reviseText }),
 
-    'ai:draftNew': ({ accountId, to, subject, idea, instruction }) =>
-      startDraftNew(getDb(), getPush(), { accountId, to, subject, idea, instruction }),
+    'ai:draftNew': ({ accountId, to, subject, instruction, reviseText }) =>
+      startDraftNew(getDb(), getPush(), { accountId, to, subject, instruction, reviseText }),
 
     'ai:chat': ({ question, history }) => startChat(getDb(), getPush(), { question, history }),
 

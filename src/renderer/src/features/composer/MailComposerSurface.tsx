@@ -6,6 +6,8 @@ import type { ComposerAttachment } from '@renderer/lib/outgoing-attachments'
 import { attachmentBadge, formatAttachmentSize } from '@renderer/lib/attachments'
 import { sanitizeComposerHtml } from './composer-html'
 import { ComposerSpellcheck } from './ComposerSpellcheck'
+import { OwlBar, type ComposerOwl } from './OwlBar'
+import { Icon } from '@renderer/components/frame/Icon'
 import {
   composerShortcut,
   escapeHtml,
@@ -19,7 +21,7 @@ export interface ComposerDocument {
   html: string
 }
 
-export type ComposerResultKind = 'transcribed' | 'dictation' | 'idea' | 'generated'
+export type ComposerResultKind = 'transcribed' | 'generated'
 
 type ComposerFontSize = '2' | '3' | '4'
 
@@ -50,9 +52,11 @@ interface MailComposerSurfaceProps {
   resultKind?: ComposerResultKind | null
   error?: ComposerError | null
   canSend: boolean
-  /** Subtle mono hint next to the send actions — e.g. NO SUBJECT (Design 3a). */
+  /** Quiet hint next to the send actions, e.g. no subject. */
   sendNote?: string | null
-  /** Encryption line (OpenPGP), a band right above the send actions. */
+  /** The owl bar on top: a note only the owl reads, never sent. */
+  owl: ComposerOwl
+  /** Encryption band (OpenPGP), on top of the composer above the owl bar. */
   securityControl?: React.ReactNode
   /** reply: total TO+CC count for reply-all — the send label becomes "SEND TO {n}". */
   sendRecipientCount?: number | null
@@ -61,7 +65,6 @@ interface MailComposerSurfaceProps {
   onStartDictation: () => void
   onStopDictation: () => void
   onCancelTransient: () => void
-  onGenerate: () => void
   onSend: () => void
   onRestoreOriginal?: () => void
   onDiscard?: () => void
@@ -102,6 +105,7 @@ export const MailComposerSurface = forwardRef<MailComposerHandle, MailComposerSu
   function MailComposerSurface(props, forwardedRef): React.JSX.Element {
     const t = useT()
     const editorRef = useRef<HTMLDivElement>(null)
+    const sectionRef = useRef<HTMLElement>(null)
     const selectionRef = useRef<Range | null>(null)
     const [showFormatting, setShowFormatting] = useState(false)
     const [linkOpen, setLinkOpen] = useState(false)
@@ -123,7 +127,6 @@ export const MailComposerSurface = forwardRef<MailComposerHandle, MailComposerSu
       props.activity === 'generating' ||
       props.activity === 'sending'
     const listening = props.activity === 'listening'
-    const canGenerate = props.document.text.trim().length > 0 && !busy && !listening
     const editorLocked = busy
 
     useImperativeHandle(forwardedRef, () => ({
@@ -240,9 +243,9 @@ export const MailComposerSurface = forwardRef<MailComposerHandle, MailComposerSu
         if (listening) props.onStopDictation()
         else props.onStartDictation()
       } else if (shortcut === 'generate') {
-        if (!canGenerate) return
+        // ⌘J: from the email to the owl bar (the bar has its own ⌘J back)
         event.preventDefault()
-        props.onGenerate()
+        sectionRef.current?.querySelector<HTMLTextAreaElement>('.owl-bar__input')?.focus()
       } else if (shortcut === 'format') {
         if (busy || listening) return
         event.preventDefault()
@@ -258,19 +261,12 @@ export const MailComposerSurface = forwardRef<MailComposerHandle, MailComposerSu
     const mm = String(Math.floor(props.recordingSeconds / 60)).padStart(2, '0')
     const ss = String(props.recordingSeconds % 60).padStart(2, '0')
     const previewHtml = safePreviewHtml(props.document)
-    const resultLabel =
-      props.resultKind === 'transcribed'
-        ? t('composerDictationInserted')
-        : props.resultKind === 'dictation'
-          ? t('composeDictationPolished')
-          : props.resultKind === 'idea'
-            ? t('composeIdeaDrafted')
-            : props.resultKind === 'generated'
-              ? t('composerGenerated')
-              : null
+    const resultLabel = props.resultKind === 'transcribed' ? t('composerDictationInserted') : null
+    const sendNote = props.sendNote ?? (props.owl.unused ? t('owlNoteUnused') : null)
 
     return (
       <section
+        ref={sectionRef}
         className="mail-composer"
         data-variant={props.variant}
         data-state={props.activity}
@@ -296,6 +292,18 @@ export const MailComposerSurface = forwardRef<MailComposerHandle, MailComposerSu
         }}
       >
         <div className="mail-composer__frame">
+          {props.securityControl}
+
+          <OwlBar
+            owl={props.owl}
+            written={props.resultKind === 'generated'}
+            variant={props.variant}
+            hasText={props.document.text.trim().length > 0}
+            busy={busy || listening}
+            onToMail={() => editorRef.current?.focus()}
+            onError={props.onErrorMessage}
+          />
+
           {showFormatting && (
             <div
               className="mail-composer__formatbar"
@@ -608,10 +616,8 @@ export const MailComposerSurface = forwardRef<MailComposerHandle, MailComposerSu
             </div>
           )}
 
-          {props.securityControl}
-
-          {/* One primary Send; the owl stays a labelled button; dictation,
-              attachments and formatting are compact (audit B4). */}
+          {/* One primary Send and Dictate; attachments and formatting are
+              compact. The owl lives in the bar on top. */}
           <div
             className="mail-composer__actions"
             role="toolbar"
@@ -624,6 +630,7 @@ export const MailComposerSurface = forwardRef<MailComposerHandle, MailComposerSu
               disabled={!props.canSend || busy || listening}
               aria-keyshortcuts="Meta+Enter Control+Enter"
             >
+              <Icon name="send" size={16} strokeWidth={1.9} />
               <span>
                 {props.activity === 'sending'
                   ? t('composerSending')
@@ -639,34 +646,25 @@ export const MailComposerSurface = forwardRef<MailComposerHandle, MailComposerSu
             </button>
             <button
               type="button"
-              className="composer-action composer-action--ai"
-              onClick={props.onGenerate}
-              disabled={!canGenerate}
-              aria-keyshortcuts="Meta+J Control+J"
-              title={canGenerate ? undefined : t('composerGenerateHint')}
+              className="composer-action composer-action--dictate"
+              data-active={listening}
+              onClick={listening ? props.onStopDictation : props.onStartDictation}
+              disabled={busy}
+              aria-pressed={listening}
+              aria-keyshortcuts="Meta+D Control+D"
+              title={`${listening ? t('composerStopRecording') : t('composerDictate')} (⌘D)`}
             >
-              <span className="composer-action__icon" aria-hidden="true">
-                ✦
+              {listening ? (
+                <span className="composer-action__record-mark" aria-hidden="true" />
+              ) : (
+                <Icon name="mic" size={16} strokeWidth={1.9} className="composer-action__mic" />
+              )}
+              <span className="composer-action__label">
+                {listening ? t('composerStopRecording') : t('composerDictate')}
               </span>
-              <span>{t('composerGenerate')}</span>
-              <kbd>⌘J</kbd>
+              <kbd>⌘D</kbd>
             </button>
             <span className="mail-composer__tools">
-              <button
-                type="button"
-                className="composer-action composer-action--tool"
-                data-active={listening}
-                onClick={listening ? props.onStopDictation : props.onStartDictation}
-                disabled={busy}
-                aria-pressed={listening}
-                aria-keyshortcuts="Meta+D Control+D"
-                title={`${listening ? t('composerStopRecording') : t('composerDictate')} (⌘D)`}
-              >
-                <span className="composer-action__record-mark" aria-hidden="true" />
-                <span className="composer-action__label">
-                  {listening ? t('composerStopRecording') : t('composerDictate')}
-                </span>
-              </button>
               {canAttach && (
                 <>
                   <button
@@ -674,12 +672,10 @@ export const MailComposerSurface = forwardRef<MailComposerHandle, MailComposerSu
                     className="composer-action composer-action--tool composer-action--attach"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={busy || listening}
+                    aria-label={t('composeAttach')}
                     title={t('composeAttach')}
                   >
-                    <svg className="composer-action__glyph" viewBox="0 0 16 16" aria-hidden="true">
-                      <path d="M10.5 4.5 5.6 9.4a1.6 1.6 0 0 0 2.3 2.3l5-5a3 3 0 0 0-4.3-4.3l-5 5a4.4 4.4 0 0 0 6.2 6.2l4-4" />
-                    </svg>
-                    <span className="composer-action__label">{t('composerAttachShort')}</span>
+                    <Icon name="clip" size={18} />
                   </button>
                   <input
                     ref={fileInputRef}
@@ -713,9 +709,9 @@ export const MailComposerSurface = forwardRef<MailComposerHandle, MailComposerSu
                 </span>
               </button>
             </span>
-            {props.sendNote && (
+            {sendNote && (
               <span className="mail-composer__send-note" role="status">
-                {props.sendNote}
+                {sendNote}
               </span>
             )}
             {props.onDiscard && (props.document.text.trim() || attachments.length > 0) ? (

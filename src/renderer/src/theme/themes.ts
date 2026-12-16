@@ -82,7 +82,7 @@ export const PALETTES: Record<ColorTheme, Record<ColorScheme, Palette>> = {
       owl: '#5b3fa0',
       owlBg: '#f4f0fc',
       owlLine: '#8a72c8',
-      onOwl: '#ffffff',
+      onOwl: '#ffffff'
     },
     dark: {
       app: '#0f1114',
@@ -112,7 +112,7 @@ export const PALETTES: Record<ColorTheme, Record<ColorScheme, Palette>> = {
       owl: '#c9b8f5',
       owlBg: '#2c2740',
       owlLine: '#8a76c4',
-      onOwl: '#1b1e22',
+      onOwl: '#1b1e22'
     }
   },
   paper: {
@@ -144,7 +144,7 @@ export const PALETTES: Record<ColorTheme, Record<ColorScheme, Palette>> = {
       owl: '#6a3f8a',
       owlBg: '#f3ecf3',
       owlLine: '#8d6aa6',
-      onOwl: '#ffffff',
+      onOwl: '#ffffff'
     },
     dark: {
       app: '#121009',
@@ -174,7 +174,7 @@ export const PALETTES: Record<ColorTheme, Record<ColorScheme, Palette>> = {
       owl: '#dcbde9',
       owlBg: '#30252f',
       owlLine: '#9a78b3',
-      onOwl: '#1e1b15',
+      onOwl: '#1e1b15'
     }
   },
   nord: {
@@ -206,7 +206,7 @@ export const PALETTES: Record<ColorTheme, Record<ColorScheme, Palette>> = {
       owl: '#7a4f74',
       owlBg: '#f5eff4',
       owlLine: '#a27d9c',
-      onOwl: '#ffffff',
+      onOwl: '#ffffff'
     },
     dark: {
       app: '#242933',
@@ -216,7 +216,7 @@ export const PALETTES: Record<ColorTheme, Record<ColorScheme, Palette>> = {
       hover: '#3b4252',
       selected: '#3e4a5c',
       border: '#3b4252',
-      borderStrong: '#7b88a1',
+      borderStrong: '#8c97ae',
       text: '#eceff4',
       text2: '#d8dee9',
       text3: '#c5ccd8',
@@ -236,7 +236,7 @@ export const PALETTES: Record<ColorTheme, Record<ColorScheme, Palette>> = {
       owl: '#d7b9d1',
       owlBg: '#463f53',
       owlLine: '#b48ead',
-      onOwl: '#323846',
+      onOwl: '#323846'
     }
   },
   catppuccin: {
@@ -268,7 +268,7 @@ export const PALETTES: Record<ColorTheme, Record<ColorScheme, Palette>> = {
       owl: '#7027d6',
       owlBg: '#f2ecfd',
       owlLine: '#8839ef',
-      onOwl: '#ffffff',
+      onOwl: '#ffffff'
     },
     dark: {
       app: '#11111b',
@@ -298,7 +298,7 @@ export const PALETTES: Record<ColorTheme, Record<ColorScheme, Palette>> = {
       owl: '#cba6f7',
       owlBg: '#3a3150',
       owlLine: '#9a7cc9',
-      onOwl: '#1e1e2e',
+      onOwl: '#1e1e2e'
     }
   },
   contrast: {
@@ -330,7 +330,7 @@ export const PALETTES: Record<ColorTheme, Record<ColorScheme, Palette>> = {
       owl: '#4b0099',
       owlBg: '#f3eaff',
       owlLine: '#4b0099',
-      onOwl: '#ffffff',
+      onOwl: '#ffffff'
     },
     dark: {
       app: '#000000',
@@ -360,7 +360,7 @@ export const PALETTES: Record<ColorTheme, Record<ColorScheme, Palette>> = {
       owl: '#e0c8ff',
       owlBg: '#1e0f33',
       owlLine: '#c9a6ff',
-      onOwl: '#000000',
+      onOwl: '#000000'
     }
   }
 }

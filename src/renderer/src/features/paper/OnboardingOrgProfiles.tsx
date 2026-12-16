@@ -74,8 +74,8 @@ function OrgProfileRow({ profile }: { profile: AiProfile }): React.JSX.Element {
             style={{
               font: '500 var(--fs-xs) var(--mono)',
               letterSpacing: 0,
-              color: 'var(--paper)',
-              background: 'var(--ink)',
+              color: 'var(--on-accent)',
+              background: 'var(--accent)',
               padding: '8px 14px'
             }}
           >

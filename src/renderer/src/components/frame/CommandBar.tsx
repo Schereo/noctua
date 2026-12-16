@@ -1,7 +1,7 @@
 import { usePaper } from '@renderer/stores/paper'
 import { useT } from '@renderer/lib/i18n'
 import type { StringKey } from '@renderer/i18n/strings'
-import { useThreads } from '@renderer/queries/threads'
+import { useThread, useThreads } from '@renderer/queries/threads'
 import { Icon, type IconName } from './Icon'
 
 type CmdAction =
@@ -29,9 +29,21 @@ interface CmdItem {
 }
 
 const READ_FLAG: CmdItem[] = [
-  { action: 'toggleRead', icon: 'unread', label: 'barReadToggle', kbd: 'U' },
-  { action: 'toggleFlag', icon: 'flag', label: 'barFlagToggle', kbd: 'S' }
+  { action: 'toggleRead', icon: 'unread', label: 'barMarkUnread', kbd: 'U' },
+  { action: 'toggleFlag', icon: 'flag', label: 'barFlag', kbd: 'S' }
 ]
+
+interface ThreadState {
+  unread: boolean
+  flagged: boolean
+}
+
+/** Read and flag buttons say what they will do for the open thread. */
+function labelFor(item: CmdItem, state: ThreadState): StringKey {
+  if (item.action === 'toggleRead') return state.unread ? 'barMarkRead' : 'barMarkUnread'
+  if (item.action === 'toggleFlag') return state.flagged ? 'barUnflag' : 'barFlag'
+  return item.label
+}
 
 function itemsFor(mbox: 'inbox' | 'sent' | 'spam'): CmdItem[][] {
   if (mbox === 'spam') {
@@ -87,6 +99,12 @@ export function CommandBar(): React.JSX.Element {
   const singleKeys = usePaper((s) => s.singleKeys)
   const threads = useThreads(filter, mbox, folderId)
   const hasThread = (threads.data ?? []).some((r) => !hiddenThreads.has(r.threadKey))
+  const selThreadKey = usePaper((s) => s.selThreadKey)
+  const messages = useThread(selThreadKey)
+  const state: ThreadState = {
+    unread: (messages.data ?? []).some((m) => !m.seen),
+    flagged: (messages.data ?? []).some((m) => m.flagged)
+  }
   const run = (action: CmdAction): void => {
     window.dispatchEvent(new CustomEvent('paper:mail', { detail: action }))
   }
@@ -97,7 +115,7 @@ export function CommandBar(): React.JSX.Element {
       {itemsFor(mbox).map((group, index) => (
         <div key={index} className="cmdbar__group">
           {group.map((item) => {
-            const name = t(item.label)
+            const name = t(labelFor(item, state))
             const kbd = keyShown(item.kbd)
             const tip = kbd ? t('frameKeyHint', { label: name, key: kbd }) : name
             return (
@@ -108,7 +126,9 @@ export function CommandBar(): React.JSX.Element {
                 data-accent={item.accent === true}
                 disabled={!hasThread}
                 title={tip}
-                aria-label={item.labelled ? undefined : name}
+                aria-label={name}
+                aria-pressed={item.action === 'toggleFlag' ? state.flagged : undefined}
+                data-testid={item.action === 'scheduleMeeting' ? 'schedule-meeting' : undefined}
                 aria-keyshortcuts={kbd?.replace('⌘', 'Meta+')}
                 onClick={() => run(item.action)}
               >

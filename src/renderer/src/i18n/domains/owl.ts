@@ -17,7 +17,7 @@ export const OWL_STRINGS = {
   owlConvHead: { en: 'Conversations', de: 'Gespräche' },
   owlNewChat: { en: 'New', de: 'Neu' },
   owlNewChatHint: { en: 'New question (n)', de: 'Neue Frage (n)' },
-  owlConvSub: { en: "↳ = THE OWL'S ANSWER", de: '↳ = Antwort der Eule' },
+  owlConvSub: { en: '↳ = the owl’s answer', de: '↳ = Antwort der Eule' },
   owlConvEmpty: { en: 'Nothing asked yet.', de: 'Noch nichts gefragt.' },
   owlConvEmptySub: {
     en: 'The owl remembers every answer',
@@ -83,11 +83,9 @@ export const OWL_STRINGS = {
   },
 
   // ── Palette (commands only — mail search lives with the owl) ──
-  palPlaceholder: { en: 'Type a command…', de: 'Befehl eingeben…' },
   palAria: { en: 'Command palette', de: 'Befehlspalette' },
   palCommandMode: { en: 'Commands only', de: 'Nur Befehle' },
   palCommandSection: { en: 'Commands', de: 'Befehle' },
-  palFooterOwl: { en: 'Email search: / — with the owl', de: 'E-Mail-Suche: / – bei der Eule' },
   palSearchError: {
     en: 'Local search is unavailable right now. Please try again.',
     de: 'Die lokale Suche ist gerade nicht verfügbar. Bitte versuche es erneut.'
@@ -111,7 +109,6 @@ export const OWL_STRINGS = {
     de: 'E-Mails suchen, die Eule fragen, Befehle ausführen'
   },
   palChoose: { en: '↑↓ Choose', de: '↑↓ Wählen' },
-  palRun: { en: '↵ Run', de: '↵ Ausführen' },
   cmdReviewNudge: { en: 'Review nudge for {name}', de: 'Stups an {name} prüfen' },
   cmdDictate: { en: 'Dictate a reply to {name}', de: 'Antwort an {name} diktieren' },
   cmdHeroMove: { en: 'the hero move', de: 'der Königsweg' },
@@ -139,7 +136,6 @@ export const OWL_STRINGS = {
   cmdReplayOnboarding: { en: 'Replay onboarding', de: 'Einführung wiederholen' },
   cmdCompose: { en: 'New email', de: 'Neue E-Mail' },
   cmdOwlSearch: { en: 'Search & ask the owl', de: 'Suchen & die Eule fragen' },
-  cmdOwlSearchNote: { en: 'email search lives here now', de: 'die E-Mail-Suche ist jetzt hier' },
   cmdLanguage: { en: 'Sprache: Deutsch', de: 'Language: English' },
 
   // ── Help ──
@@ -160,7 +156,10 @@ export const OWL_STRINGS = {
     de: 'Empfänger der Antwort umschalten (im Editor)'
   },
   helpRedraft: { en: 'redraft — another take', de: 'neu entwerfen – andere Fassung' },
-  helpIdeaToMail: { en: 'idea → email (in the composer)', de: 'Idee → E-Mail (beim Schreiben)' },
+  helpIdeaToMail: {
+    en: 'owl bar ↔ email (only the owl reads the bar)',
+    de: 'Eulen-Zeile ↔ E-Mail (die Zeile liest nur die Eule)'
+  },
   sigImgReadError: { en: 'Could not read the image', de: 'Das Bild konnte nicht gelesen werden' },
   sigGreetingFallback: { en: 'Best regards', de: 'Viele Grüße' },
   helpTask: { en: 'accept / dismiss a found task', de: 'gefundene Aufgabe übernehmen / verwerfen' },
@@ -207,7 +206,6 @@ export const OWL_STRINGS = {
     de: 'r, a, e, j/k und andere Tasten ohne ⌘ lösen außerhalb von Textfeldern Befehle aus. Schalte sie aus, wenn du Spracheingabe nutzt oder versehentlich Tasten drückst; ⌘-Kürzel, Esc und die Pfeiltasten funktionieren weiter.'
   },
   helpFilter: { en: 'filter by account · 0 shows all', de: 'nach Konto filtern · 0 zeigt alle' },
-  helpPalette: { en: 'commands', de: 'Befehle' },
   helpViews: {
     en: 'go straight to inbox · waiting · tasks · calendar',
     de: 'direkt zu Posteingang · Ausstehend · Aufgaben · Kalender'

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { createTestDb, closeTestDb, seedAccount, seedFolder, makeEnvelope } from '../helpers/db'
 import { upsertEnvelope } from '@main/mail/ingest'
-import { createCompositionModeParser, createSubjectProtocolParser } from '@main/ai/drafts'
+import { createSubjectProtocolParser, owlRequestPrompt } from '@main/ai/drafts'
 import { listThreads } from '@main/db/repos/threads'
 
 describe('createSubjectProtocolParser', () => {
@@ -53,24 +53,28 @@ describe('createSubjectProtocolParser', () => {
   })
 })
 
-describe('createCompositionModeParser', () => {
-  it('erkennt ein zerhacktes Diktat-Protokoll und entfernt die Moduszeile', () => {
-    const parser = createCompositionModeParser()
-    const first = parser.feed('MO')
-    const second = parser.feed('DE: DICTA')
-    const third = parser.feed('TION\nSUBJECT: Treffen\n---\nHallo Sabine,')
-    expect(first).toEqual({ mode: null, text: '' })
-    expect(second).toEqual({ mode: null, text: '' })
-    expect(third).toEqual({
-      mode: 'dictation',
-      text: 'SUBJECT: Treffen\n---\nHallo Sabine,'
+describe('owlRequestPrompt', () => {
+  it('revises the draft as the note asks and keeps the note out of the email', () => {
+    const prompt = owlRequestPrompt('reply', {
+      instruction: 'say yes, but Monday',
+      reviseText: 'Hi Jonas,\nlooks good.'
     })
+    expect(prompt).toContain('---DRAFT---\nHi Jonas,\nlooks good.\n---END DRAFT---')
+    expect(prompt).toContain('only you read it, never copy it into the reply): say yes, but Monday')
+    expect(prompt).toContain('Revise the draft as the note asks')
   })
 
-  it('reicht Antworten ohne Moduszeile verlustfrei durch', () => {
-    const parser = createCompositionModeParser()
-    expect(parser.feed('Hallo Sabine,')).toEqual({ mode: null, text: 'Hallo Sabine,' })
-    expect(parser.feed('\nwie geht es dir?').text).toBe('\nwie geht es dir?')
+  it('polishes lightly when there is only a draft', () => {
+    const prompt = owlRequestPrompt('email', { reviseText: 'hi anna passt dienstag' })
+    expect(prompt).toContain('Polish this draft lightly')
+    expect(prompt).not.toContain("user's note")
+  })
+
+  it('writes from the note alone, and returns nothing without either', () => {
+    expect(owlRequestPrompt('follow-up', { instruction: 'friendly' })).toContain(
+      'Write the follow-up as the note asks.'
+    )
+    expect(owlRequestPrompt('reply', { instruction: '  ', reviseText: '' })).toBe('')
   })
 })
 

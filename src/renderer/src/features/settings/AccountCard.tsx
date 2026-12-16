@@ -264,8 +264,8 @@ function AccountRowActions({
           style={{
             font: '500 var(--fs-xs) var(--mono)',
             letterSpacing: 0,
-            color: 'var(--paper)',
-            background: 'var(--ink)',
+            color: 'var(--on-accent)',
+            background: 'var(--accent)',
             padding: '6px 12px'
           }}
         >

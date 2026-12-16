@@ -34,11 +34,16 @@ import {
   installUpdateNotices
 } from '@renderer/features/updates/update-notices'
 import { TopBar } from '@renderer/components/frame/TopBar'
-import { SIDEBAR_WIDTH, Sidebar } from '@renderer/components/frame/Sidebar'
+import { Sidebar } from '@renderer/components/frame/Sidebar'
 import { CommandBar } from '@renderer/components/frame/CommandBar'
 import { ListPane } from '@renderer/features/paper/ListPane'
 import { PaneStrip, ResizablePane } from '@renderer/features/paper/PaneFrame'
-import { layoutPanes, type PaneId, type PaneInput } from '@renderer/features/paper/pane-layout'
+import {
+  SIDEBAR_WIDTH,
+  layoutPanes,
+  type PaneId,
+  type PaneInput
+} from '@renderer/features/paper/pane-layout'
 import { EmailSheet } from '@renderer/features/paper/EmailSheet'
 import { WaitingSheet } from '@renderer/features/paper/WaitingSheet'
 import { TaskSheet } from '@renderer/features/paper/TaskSheet'

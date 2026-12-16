@@ -129,49 +129,31 @@ export function AccountsSheet(): React.JSX.Element {
           type="button"
           onClick={() => setAddForm(addForm === 'gmail' ? null : 'gmail')}
           disabled={oauthWaiting !== null}
-          className="btn-bare"
+          className="btn-ghost"
           aria-expanded={addForm === 'gmail'}
-          style={{
-            font: '500 var(--fs-xs) var(--mono)',
-            color: 'var(--paper)',
-            background: 'var(--ink)',
-            padding: '6px 12px',
-            opacity: oauthWaiting ? 0.55 : 1
-          }}
+          style={{ opacity: oauthWaiting ? 0.55 : 1 }}
         >
-          G GOOGLE
+          Google
         </button>
         <button
           type="button"
           onClick={() => setAddForm(addForm === 'microsoft' ? null : 'microsoft')}
           disabled={oauthWaiting !== null}
-          className="btn-bare"
+          className="btn-ghost"
           aria-expanded={addForm === 'microsoft'}
-          style={{
-            font: '500 var(--fs-xs) var(--mono)',
-            color: 'var(--paper)',
-            background: 'var(--ink)',
-            padding: '6px 12px',
-            opacity: oauthWaiting ? 0.55 : 1
-          }}
+          style={{ opacity: oauthWaiting ? 0.55 : 1 }}
         >
-          M MICROSOFT
+          Microsoft
         </button>
         <button
           type="button"
           onClick={() => setAddForm(addForm === 'imap' ? null : 'imap')}
           disabled={oauthWaiting !== null}
-          className="btn-bare"
+          className="btn-ghost"
           aria-expanded={addForm === 'imap'}
-          style={{
-            font: '500 var(--fs-xs) var(--mono)',
-            color: 'var(--ink)',
-            border: '1px solid var(--border)',
-            padding: '5px 12px',
-            opacity: oauthWaiting ? 0.55 : 1
-          }}
+          style={{ opacity: oauthWaiting ? 0.55 : 1 }}
         >
-          @ IMAP
+          IMAP
         </button>
       </div>
       {oauthWaiting && (
@@ -289,13 +271,7 @@ export function AccountsSheet(): React.JSX.Element {
               type="button"
               onClick={() => (addForm === 'imap' ? connectImapish('imap') : addOauth(addForm))}
               disabled={busy}
-              className="btn-bare"
-              style={{
-                font: '500 var(--fs-xs) var(--mono)',
-                color: 'var(--paper)',
-                background: 'var(--ink)',
-                padding: '5px 12px'
-              }}
+              className="btn-primary"
             >
               {busy ? '···' : t('connect')}
             </button>

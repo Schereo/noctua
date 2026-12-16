@@ -191,10 +191,12 @@ describe('app lock (Touch ID)', () => {
   it('lets only the lock screen talk to the main process while locked', () => {
     expect(allowedWhileLocked('appLock:unlock', undefined)).toBe(true)
     expect(allowedWhileLocked('appLock:status', undefined)).toBe(true)
-    expect(allowedWhileLocked('settings:getMany', { keys: ['ui.language', 'ui.colorTheme'] })).toBe(true)
-    expect(allowedWhileLocked('settings:getMany', { keys: ['ui.colorTheme', 'compose.draft'] })).toBe(
-      false
+    expect(allowedWhileLocked('settings:getMany', { keys: ['ui.language', 'ui.colorTheme'] })).toBe(
+      true
     )
+    expect(
+      allowedWhileLocked('settings:getMany', { keys: ['ui.colorTheme', 'compose.draft'] })
+    ).toBe(false)
     expect(allowedWhileLocked('settings:get', { key: 'sig.1' })).toBe(false)
     expect(allowedWhileLocked('threads:list', {})).toBe(false)
     expect(allowedWhileLocked('appLock:configure', { enabled: false })).toBe(false)

@@ -51,8 +51,8 @@
 }
 
 .cal-head__num[data-today='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .cal-allday {
@@ -425,8 +425,8 @@
 }
 
 .cal-cell__num[data-today='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .cal-chip {
@@ -550,8 +550,8 @@
 }
 
 .cal-seg button[data-on='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--selected);
+  color: var(--text);
 }
 
 /* Editor sheet, quick create, dialog */
@@ -655,9 +655,9 @@
 }
 
 .cal-daytoggle[data-on='true'] {
-  background: var(--ink);
-  border-color: var(--border-strong);
-  color: var(--paper);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .cal-scope-btn {
@@ -738,8 +738,8 @@
 }
 
 .cal-mini__day[aria-selected='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .cal-check {
@@ -924,4 +924,3 @@
 .cal-fb-axis span:last-child {
   transform: translateX(-100%);
 }
-

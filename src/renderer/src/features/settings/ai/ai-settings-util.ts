@@ -4,8 +4,8 @@ import type { InvokeOutput } from '@shared/ipc-contract'
 
 export const BTN_PRIMARY: React.CSSProperties = {
   font: '500 var(--fs-xs) var(--mono)',
-  color: 'var(--paper)',
-  background: 'var(--ink)',
+  color: 'var(--on-accent)',
+  background: 'var(--accent)',
   padding: '6px 14px'
 }
 

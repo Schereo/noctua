@@ -42,7 +42,7 @@ for (const [w, h] of SIZES) {
       test('reading and replying', async ({ launchApp }) => {
         const { page } = await launchApp(opts)
         await openThread(page, 'The Weekly Dispatch')
-        await expectReachable(page, btn(page, /^reply r$/i), 'Reply')
+        await expectReachable(page, btn(page, /^reply( r)?$/i), 'Reply')
         await expectReachable(page, btn(page, /^archive/i), 'Archive')
         await page.keyboard.press('r')
         await page.keyboard.type('Thanks!')

@@ -257,9 +257,13 @@ export const mailInvokeContract = {
     output: z.object({ ok: z.literal(true) })
   },
   'followups:draftNudge': {
-    // idea: edited text/dictation from the nudge composer — the owl reworks
-    // the follow-up from it (⌘J) without losing the meaning.
-    input: z.object({ messageId: z.number().int(), idea: z.string().max(10_000).optional() }),
+    // instruction: owl bar note (only the owl reads it); reviseText: the
+    // nudge in the editor, which the owl reworks instead of starting fresh.
+    input: z.object({
+      messageId: z.number().int(),
+      instruction: z.string().max(4000).optional(),
+      reviseText: z.string().max(10_000).optional()
+    }),
     output: z.object({ draftId: z.string() })
   },
   'followups:dismiss': {

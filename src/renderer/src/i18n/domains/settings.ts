@@ -198,8 +198,8 @@ export const SETTINGS_STRINGS = {
     de: 'den Schreib-Anbieter gibt es nicht mehr – wähle einen unter Einstellungen → KI'
   },
   noProfileYet: {
-    en: 'not learned yet — press RETRAIN',
-    de: 'noch nicht gelernt – drück NEU LERNEN'
+    en: 'not learned yet — press Retrain',
+    de: 'noch nicht gelernt – drück Neu lernen'
   },
   tryIt: { en: 'Try it', de: 'Probier es aus' },
   tryItLine: {
@@ -577,14 +577,6 @@ export const SETTINGS_STRINGS = {
   },
   composeToPh: { en: 'name or address…', de: 'Name oder Adresse…' },
   composeSubjectPh: { en: 'what is it about?', de: 'worum geht’s?' },
-  composeDictationPolished: {
-    en: '✓ Dictation lightly polished',
-    de: '✓ Diktat leicht geglättet'
-  },
-  composeIdeaDrafted: {
-    en: '✓ Drafted from your idea',
-    de: '✓ Aus deiner idee formuliert'
-  },
   composeFormatting: { en: 'formatting', de: 'Formatierung' },
   composeHideFormatting: { en: 'Hide formatting', de: 'Formatierung ausblenden' },
   composeBold: { en: 'Bold', de: 'Fett' },
@@ -598,14 +590,8 @@ export const SETTINGS_STRINGS = {
   composeApply: { en: 'Apply', de: 'Übernehmen' },
   composerListening: { en: 'Recording', de: 'Aufnahme läuft' },
   composerStopRecording: { en: 'Stop recording', de: 'Aufnahme stoppen' },
-  composerNewPlaceholder: {
-    en: 'Write your message, notes, or an instruction…',
-    de: 'Schreib deine Nachricht, Stichpunkte oder eine Anweisung…'
-  },
-  composerReplyPlaceholder: {
-    en: 'Write your reply, notes, or an instruction…',
-    de: 'Schreib deine Antwort, Stichpunkte oder eine Anweisung…'
-  },
+  composerNewPlaceholder: { en: 'Write your email', de: 'Schreib deine E-Mail' },
+  composerReplyPlaceholder: { en: 'Write your reply', de: 'Schreib deine Antwort' },
   replyScopeLabel: { en: 'Reply to', de: 'Antwort an' },
   replyAllToggle: { en: 'Reply all', de: 'Allen antworten' },
   replyAllPlus: { en: '+{N}', de: '+{N}' },
@@ -652,24 +638,17 @@ export const SETTINGS_STRINGS = {
     de: 'Die Eule hat keinen Entwurf geliefert. Dein ursprünglicher Text ist noch da.'
   },
   composerDictationInserted: { en: '✓ Dictation inserted', de: '✓ Diktat eingefügt' },
-  composerGenerated: { en: '✓ Written from your text', de: '✓ Aus deinem Text formuliert' },
   composerRetry: { en: 'Try again', de: 'Erneut versuchen' },
   composerDismiss: { en: 'Dismiss', de: 'Schließen' },
   composerRestoreOriginal: { en: 'Restore original', de: 'Original wiederherstellen' },
   composerSendReply: { en: 'Send reply', de: 'Antwort senden' },
   composerSendMessage: { en: 'Send email', de: 'E-Mail senden' },
   composerSending: { en: 'Sending…', de: 'Wird gesendet…' },
-  composerGenerate: { en: 'Let the owl write it', de: 'Lass die Eule schreiben' },
   composerDictate: { en: 'Dictate', de: 'Diktieren' },
   composerFormat: { en: 'Format', de: 'Format' },
   composerDiscard: { en: 'Discard draft', de: 'Entwurf verwerfen' },
   composerClose: { en: 'Close', de: 'Schließen' },
-  composerAttachShort: { en: 'Attach', de: 'Anhängen' },
   composerToolbarAria: { en: 'Send and writing tools', de: 'Senden und Schreibwerkzeuge' },
-  composerGenerateHint: {
-    en: 'Write a few words first, the owl turns them into a reply',
-    de: 'Schreib erst ein paar Stichworte, die Eule macht daraus eine Antwort'
-  },
   replyThreadBelow: { en: 'Conversation', de: 'Verlauf' },
   railCollapse: { en: 'Hide the owl', de: 'Eule ausblenden' },
   toastInvalidLink: {
@@ -678,18 +657,16 @@ export const SETTINGS_STRINGS = {
   },
   toastNoRecipient: { en: 'Add at least one recipient', de: 'Gib mindestens einen Empfänger an' },
   toastNoIdea: {
-    en: 'Type or dictate the idea first — ⌘J turns it into the email.',
-    de: 'Gib zuerst die Idee ein oder diktiere sie – ⌘J macht daraus die E-Mail.'
+    en: 'Tell the owl what to write, or write some text first.',
+    de: 'Sag der Eule, was sie schreiben soll, oder schreib zuerst etwas Text.'
   },
-  toggleListLabel: { en: 'show/hide list', de: 'Liste ein-/ausblenden' },
-  toggleRailLabel: { en: 'show/hide the owl', de: 'Eule ein-/ausblenden' },
   loading: { en: 'loading…', de: 'lädt…' },
 
   // ── Spell checking ──
   followupRadarHead: { en: 'Follow-up radar', de: 'Nachfass-Radar' },
   followupRadarSub: {
-    en: 'when unanswered sent emails appear under WAITING',
-    de: 'ab wann unbeantwortete gesendete E-Mails unter AUSSTEHEND erscheinen'
+    en: 'when unanswered sent emails appear under Waiting',
+    de: 'ab wann unbeantwortete gesendete E-Mails unter Ausstehend erscheinen'
   },
   followupDays: { en: '{n} days silent', de: '{n} Tage ohne Antwort' },
   followupFewer: { en: 'Fewer days', de: 'Weniger Tage' },

@@ -109,7 +109,7 @@ function CustomModelRow({ onPick }: { onPick: (id: string) => void }): React.JSX
             font: '500 var(--fs-xs) var(--mono)',
             padding: '6px 12px',
             ...(valid && !testing
-              ? { color: 'var(--paper)', background: 'var(--ink)' }
+              ? { color: 'var(--on-accent)', background: 'var(--accent)' }
               : { color: 'var(--faint)', border: '1px solid var(--hairline)' })
           }}
         >
@@ -139,8 +139,8 @@ function CustomModelRow({ onPick }: { onPick: (id: string) => void }): React.JSX
               onClick={() => onPick(id.trim())}
               style={{
                 font: '500 var(--fs-xs) var(--mono)',
-                color: 'var(--paper)',
-                background: 'var(--ink)',
+                color: 'var(--on-accent)',
+                background: 'var(--accent)',
                 padding: '4px 10px'
               }}
             >
@@ -446,10 +446,16 @@ function TasksAutoCard(): React.JSX.Element {
       </div>
       <div className="flex items-center gap-3" style={{ marginTop: 12 }}>
         <span onClick={toggle} className="flex cursor-pointer items-center gap-1.5">
-          <span className="toggle-track" style={{ background: on ? 'var(--ink)' : 'transparent' }}>
+          <span
+            className="toggle-track"
+            style={{ background: on ? 'var(--accent)' : 'transparent' }}
+          >
             <span
               className="toggle-dot"
-              style={{ background: on ? 'var(--paper)' : 'var(--ink)', marginLeft: on ? 12 : 0 }}
+              style={{
+                background: on ? 'var(--on-accent)' : 'var(--text-2)',
+                marginLeft: on ? 12 : 0
+              }}
             />
           </span>
           <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--ink)' }}>
@@ -567,8 +573,8 @@ export function IntelSheet(): React.JSX.Element {
             className="cursor-pointer"
             style={{
               font: '500 var(--fs-xs) var(--mono)',
-              color: 'var(--paper)',
-              background: 'var(--ink)',
+              color: 'var(--on-accent)',
+              background: 'var(--accent)',
               padding: '6px 14px'
             }}
           >

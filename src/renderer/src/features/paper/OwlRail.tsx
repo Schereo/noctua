@@ -211,8 +211,8 @@ export function OwlRail(): React.JSX.Element {
                     className="btn-bare"
                     style={{
                       font: '500 var(--fs-xs) var(--mono)',
-                      color: 'var(--paper)',
-                      background: 'var(--ink)',
+                      color: 'var(--on-accent)',
+                      background: 'var(--accent)',
                       padding: '3px 9px'
                     }}
                   >
@@ -322,7 +322,7 @@ export function OwlRail(): React.JSX.Element {
                   font: '500 var(--fs-xs) var(--mono)',
                   padding: '2px 8px',
                   ...(i === 0
-                    ? { color: 'var(--paper)', background: 'var(--ink)' }
+                    ? { color: 'var(--on-accent)', background: 'var(--accent)' }
                     : { color: 'var(--muted)', border: '1px solid var(--hairline)' })
                 }}
               >

@@ -445,7 +445,11 @@ function PaperPaletteOpen(): React.JSX.Element {
           <span className="palette-hit__text">
             <span className="palette-command-row__label">{hit.subject || '—'}</span>
             <span className="palette-command-row__note">
-              {[hit.fromName ?? hit.fromAddr, hit.date ? rowTime(lang, hit.date) : null, hit.accountName]
+              {[
+                hit.fromName ?? hit.fromAddr,
+                hit.date ? rowTime(lang, hit.date) : null,
+                hit.accountName
+              ]
                 .filter(Boolean)
                 .join(' · ')}
             </span>
@@ -565,7 +569,12 @@ function PaperPaletteOpen(): React.JSX.Element {
           bars={dictation.bars}
           onFinish={dictation.finish}
         />
-        <div id="palette-results" role="listbox" className="palette-results" aria-label={t('palAria')}>
+        <div
+          id="palette-results"
+          role="listbox"
+          className="palette-results"
+          aria-label={t('palAria')}
+        >
           {sections.map((section) => (
             <section
               key={section.id}

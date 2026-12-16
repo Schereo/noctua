@@ -27,6 +27,9 @@ export function installPaperKeymap(accountIds: () => readonly number[]): () => v
     const tag = target?.tagName ?? ''
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || !!target?.isContentEditable
     const withinComposer = !!target?.closest('.mail-composer')
+    // Nothing typed in the owl bar may send: the bar handles its own keys,
+    // and this is the backstop should one ever bubble up.
+    if (target?.closest('[data-owl-bar]') && e.key === 'Enter') return
 
     // Cmd combos (also run via the native menu; here for fullscreen & co.)
     if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
@@ -73,16 +76,16 @@ export function installPaperKeymap(accountIds: () => readonly number[]): () => v
         return
       }
     }
+    // ⌘J outside a composer: to the owl bar (inside, the composer handles it)
     if ((e.metaKey || e.ctrlKey) && (e.key === 'j' || e.key === 'J')) {
-      if (paper.view === 'inbox' && paper.mbox === 'inbox' && comp.text.trim()) {
+      if (paper.view === 'inbox' && paper.mbox === 'inbox') {
         e.preventDefault()
-        dispatch('mail', 'elaborate')
+        dispatch('mail', 'owlBar')
         return
       }
-      // Rephrase nudge — the sheet checks itself whether there is text
       if (paper.view === 'waiting') {
         e.preventDefault()
-        dispatch('waiting', 'elaborate')
+        dispatch('waiting', 'owlBar')
         return
       }
     }

@@ -39,6 +39,8 @@ import {
   type ComposerAttachment
 } from '@renderer/lib/outgoing-attachments'
 import { toast } from '@renderer/stores/toast'
+import { NEW_NOTE_SLOT, useOwlNote, useSlotNote } from '@renderer/stores/owl-note'
+import type { ComposerOwl } from '@renderer/features/composer/OwlBar'
 
 type ComposeMode = 'idle' | 'listening' | 'transcribing' | 'drafting'
 type FailureKind = 'transcription' | 'generation' | 'send' | 'attachment'
@@ -171,21 +173,14 @@ export function ComposeSheet(): React.JSX.Element {
       setFailure({ kind: 'transcription', message, retryable: true })
       setMode('idle')
     },
-    onDraftProgress: ({ text, subject: nextSubject, compositionMode }) => {
-      if (compositionMode) {
-        setCompositionResult((current) =>
-          current ? { ...current, resultKind: compositionMode } : current
-        )
-      }
+    onDraftProgress: ({ text, subject: nextSubject }) => {
       if (nextSubject) setSubject((current) => (current.trim() ? current : nextSubject))
       if (text !== null) replaceBody(text)
     },
-    onDraftDone: ({ text, subject: nextSubject, compositionMode }) => {
-      if (compositionMode) {
-        setCompositionResult((current) =>
-          current ? { ...current, resultKind: compositionMode } : current
-        )
-      }
+    onDraftDone: ({ text, subject: nextSubject }) => {
+      setCompositionResult((current) =>
+        current ? { ...current, resultKind: 'generated' } : current
+      )
       if (nextSubject) setSubject((current) => (current.trim() ? current : nextSubject))
       if (text !== null) replaceBody(text)
       setMode('idle')
@@ -383,35 +378,53 @@ export function ComposeSheet(): React.JSX.Element {
     return () => window.removeEventListener('paper:compose', onComposeAction)
   }, [setView, t, toastNow])
 
-  const draftFromIdea = useCallback((): void => {
-    if (!account) return
-    const idea = bodyValueRef.current.trim()
-    if (!idea) {
-      toastNow(t('toastNoIdea'))
-      return
-    }
-
-    const original: CompositionOriginal = {
-      body: bodyValueRef.current,
-      subject,
-      html: bodyHtmlRef.current
-    }
-    setCompositionResult({
-      ...original,
-      resultKind: null
-    })
-    setFailure(null)
-    setMode('drafting')
-
-    startGeneration('compose', original, () =>
-      invoke('ai:draftNew', {
-        accountId: account.id,
-        to: toList,
+  // Ask the owl: the owl bar note is the instruction (only the owl reads
+  // it), the editor text the email the owl revises. `base` is the state to
+  // start from (Try again: the email before the owl wrote).
+  const askOwl = useCallback(
+    (base?: CompositionOriginal): void => {
+      if (!account) return
+      const note = useOwlNote.getState().notes[NEW_NOTE_SLOT]?.trim() ?? ''
+      const original: CompositionOriginal = base ?? {
+        body: bodyValueRef.current,
         subject,
-        idea
-      })
-    )
-  }, [account, startGeneration, subject, t, toastNow, toList])
+        html: bodyHtmlRef.current
+      }
+      const reviseText = original.body.trim()
+      if (!note && !reviseText) {
+        toastNow(t('toastNoIdea'))
+        return
+      }
+      if (base) {
+        replaceBody(base.body, base.html)
+        setSubject(base.subject)
+      }
+      setCompositionResult({ ...original, resultKind: null })
+      setFailure(null)
+      setMode('drafting')
+      useOwlNote.getState().markAsked(NEW_NOTE_SLOT, note)
+
+      startGeneration('compose', original, () =>
+        invoke('ai:draftNew', {
+          accountId: account.id,
+          to: toList,
+          subject: original.subject,
+          ...(note ? { instruction: note } : {}),
+          ...(reviseText ? { reviseText: original.body } : {})
+        })
+      )
+    },
+    [account, replaceBody, startGeneration, subject, t, toastNow, toList]
+  )
+
+  const tryAgain = useCallback((): void => {
+    if (compositionResult?.resultKind !== 'generated') return
+    askOwl({
+      body: compositionResult.body,
+      subject: compositionResult.subject,
+      html: compositionResult.html
+    })
+  }, [askOwl, compositionResult])
 
   const startDictation = useCallback((): void => {
     clearRecording()
@@ -480,6 +493,7 @@ export function ComposeSheet(): React.JSX.Element {
           skipDraftSaveRef.current = true
           void saveComposeDraft(null)
           useComposerAttachments.getState().clear(NEW_MESSAGE_SLOT)
+          useOwlNote.getState().clear(NEW_NOTE_SLOT)
           beginSend({
             outboxId,
             sendAt,
@@ -520,21 +534,33 @@ export function ComposeSheet(): React.JSX.Element {
     if (failure?.kind === 'transcription' && hasRetryableRecording) {
       retryTranscription('compose')
     } else if (failure?.kind === 'generation') {
-      draftFromIdea()
+      askOwl()
     } else if (failure?.kind === 'send') {
       send()
     } else if (failure?.kind === 'attachment') {
       send(true)
     }
-  }, [draftFromIdea, failure?.kind, hasRetryableRecording, retryTranscription, send])
+  }, [askOwl, failure?.kind, hasRetryableRecording, retryTranscription, send])
 
   const discard = useCallback((): void => {
     invalidateAll()
     skipDraftSaveRef.current = true
     void saveComposeDraft(null)
     useComposerAttachments.getState().clear(NEW_MESSAGE_SLOT)
+    useOwlNote.getState().clear(NEW_NOTE_SLOT)
     setView('inbox')
   }, [invalidateAll, setView])
+
+  const slotNote = useSlotNote(NEW_NOTE_SLOT)
+  const setNote = useOwlNote((s) => s.setNote)
+  const owl: ComposerOwl = {
+    note: slotNote.note,
+    unused: slotNote.unused,
+    onNoteChange: (note) => setNote(NEW_NOTE_SLOT, note),
+    onAsk: () => askOwl(),
+    onUndo: restoreOriginal,
+    onTryAgain: tryAgain
+  }
 
   const activity: ComposerActivity = sending
     ? 'sending'
@@ -765,7 +791,7 @@ export function ComposeSheet(): React.JSX.Element {
         onStartDictation={startDictation}
         onStopDictation={stopDictation}
         onCancelTransient={cancelTransient}
-        onGenerate={draftFromIdea}
+        owl={owl}
         onSend={() => send()}
         attachments={attachments}
         onAddFiles={addFiles}

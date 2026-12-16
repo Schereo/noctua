@@ -5,38 +5,44 @@ import { test, expect } from '../support/app'
 import { btn, listRow, newEmail, openSettings, openThread } from '../support/ui'
 
 test.describe('appearance', () => {
-  test('Classic layout shows the folder pane and command bar', async ({ launchApp }) => {
+  test('Show folders puts every folder in the sidebar', async ({ launchApp }) => {
     const { page } = await launchApp()
-    await openSettings(page, 'appearance')
-    await page.getByRole('radio', { name: /^classic/i }).click()
-    await page.keyboard.press('ControlOrMeta+1')
+    await btn(page, /^show folders/i).click()
+    await expect(page.getByRole('navigation', { name: 'Folders', exact: true })).toBeVisible()
     await openThread(page, 'Jonas Weber')
     await expect(
-      page.getByRole('tree', { name: 'Folders' }).or(page.getByText('Unified inbox')).first()
+      page.getByRole('toolbar', { name: /email actions|actions/i }).first()
     ).toBeVisible()
     await page.keyboard.press('r')
     await expect(page.locator('.mail-composer')).toBeVisible()
   })
 
-  test('dark theme sticks after a restart', async ({ launchApp }) => {
+  test('Letterpress in dark sticks after a restart', async ({ launchApp }) => {
     const first = await launchApp()
     await openSettings(first.page, 'appearance')
+    await first.page.getByRole('radio', { name: /^letterpress/i }).click()
     await first.page.getByRole('radio', { name: /^dark$/i }).click()
-    await expect(first.page.locator('[data-theme]').first()).toHaveAttribute('data-theme', 'dark')
+    const html = first.page.locator('html')
+    await expect(html).toHaveAttribute('data-color-theme', 'paper')
+    await expect(html).toHaveAttribute('data-mode', 'dark')
     const bg = await first.page
-      .locator('[data-theme]')
-      .first()
+      .locator('.app-frame')
       .evaluate((e) => getComputedStyle(e).backgroundColor)
     expect(isDark(bg), `app background in dark mode: ${bg}`).toBe(true)
     await first.app.close()
     const again = await launchApp({ userDataDir: first.userDataDir })
-    await expect(again.page.locator('[data-theme]').first()).toHaveAttribute('data-theme', 'dark')
+    await expect(again.page.locator('html')).toHaveAttribute('data-color-theme', 'paper')
+    await expect(again.page.locator('html')).toHaveAttribute('data-mode', 'dark')
   })
 
-  test('the moon button toggles dark mode', async ({ launchApp }) => {
+  test('the Appearance button in the top bar switches to dark', async ({ launchApp }) => {
     const { page } = await launchApp()
-    await btn(page, /switch to dark mode/i).click()
-    await expect(btn(page, /switch to light mode/i)).toBeVisible()
+    await btn(page, /^appearance$/i).click()
+    await page
+      .getByRole('dialog', { name: /appearance/i })
+      .getByRole('radio', { name: /^dark$/i })
+      .click()
+    await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
   })
 
   test('text size Larger scales every text in the list and the open email', async ({
@@ -188,7 +194,7 @@ test.describe('language', () => {
   test('the German UI shows no English leftovers in the main views', async ({ launchApp }) => {
     const { page } = await launchApp({ lang: 'de' })
     await openThread(page, 'Jonas Weber')
-    const text = await page.locator('header, .sheet-card .mail-actions').first().innerText()
+    const text = await page.locator('.topbar, .cmdbar').first().innerText()
     expect(text).not.toMatch(/\b(Reply|Forward|Archive|Delete|Settings|New email)\b/)
     await expect(listRow(page, 'Jonas Weber')).toBeVisible()
   })

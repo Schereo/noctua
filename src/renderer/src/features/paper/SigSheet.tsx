@@ -234,7 +234,11 @@ export function SigSheet(): React.JSX.Element {
     letterSpacing: 0,
     padding: '5px 10px',
     ...(active
-      ? { color: 'var(--paper)', background: 'var(--ink)', border: '1px solid var(--border)' }
+      ? {
+          color: 'var(--on-accent)',
+          background: 'var(--accent)',
+          border: '1px solid var(--border)'
+        }
       : { color: 'var(--muted)', border: '1px solid var(--hairline)', background: 'var(--sheet)' })
   })
 

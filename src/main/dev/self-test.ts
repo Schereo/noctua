@@ -76,8 +76,8 @@ export function runDraftNewTest(db: Database.Database): void {
       accountId: account.id,
       to: [account.email],
       subject: '',
-      idea: 'morgen treffen kaffee so gegen drei fragen ob das passt und dass ich das protokoll mitbringe',
-      instruction: undefined
+      reviseText:
+        'morgen treffen kaffee so gegen drei fragen ob das passt und dass ich das protokoll mitbringe'
     })
   }, 12_000)
 }

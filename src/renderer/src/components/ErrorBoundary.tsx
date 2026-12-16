@@ -1,6 +1,7 @@
 import { Component, useState, type ErrorInfo, type ReactNode } from 'react'
 import { reportRendererError } from '@renderer/lib/error-report'
 import { ReportProblemDialog } from './ReportProblemDialog'
+import { Icon } from './frame/Icon'
 import { useT } from '@renderer/lib/i18n'
 
 // Error boundaries: when a part of the window throws while rendering, React
@@ -74,8 +75,9 @@ export function ErrorPanel({
   const [reporting, setReporting] = useState(false)
   return (
     <div role="alert" className="error-panel">
-      <div className="mlabel" style={{ color: 'var(--ac)' }}>
-        {t('errPanelHead')}
+      <div className="error-panel__head">
+        <Icon name="alert" size={20} strokeWidth={1.9} className="error-panel__icon" />
+        <h2>{t('errPanelHead')}</h2>
       </div>
       <p className="error-panel__text">{t(whole ? 'errPanelTextWhole' : 'errPanelText')}</p>
       <code className="error-panel__detail">{error.message || error.name}</code>
@@ -86,10 +88,10 @@ export function ErrorPanel({
         <button type="button" className="btn-ghost" onClick={() => window.location.reload()}>
           {t('errPanelReload')}
         </button>
+        <span className="flex-1" />
         <button
           type="button"
-          className="btn-bare"
-          style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--muted)' }}
+          className="btn-bare error-panel__quiet"
           onClick={() => setReporting(true)}
         >
           {t('reportTitle')}

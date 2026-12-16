@@ -5,76 +5,28 @@ export interface ParsedChunk {
   text: string
 }
 
-export interface ParsedCompositionMode {
-  mode: 'dictation' | 'idea' | null
-  text: string
-}
-
 /**
- * Strips the internal `MODE: DICTATION|IDEA` at the start of the stream and passes on
- * the actual output stream. If the protocol is missing, no text is lost.
+ * What the owl does with the note from the owl bar (only the owl reads it) and
+ * the text already in the editor (the email itself). Both come from the user;
+ * the note must never end up in the email. Returns '' when there is neither,
+ * so the caller writes its default request.
  */
-export function createCompositionModeParser(): {
-  feed: (delta: string) => ParsedCompositionMode
-  flush: () => ParsedCompositionMode
-} {
-  const HEADER = 'MODE:'
-  let state: 'detect' | 'mode' | 'pass' = 'detect'
-  let buffer = ''
-
-  const step = (): ParsedCompositionMode => {
-    if (state === 'detect') {
-      if (HEADER.startsWith(buffer)) {
-        if (buffer.length < HEADER.length) return { mode: null, text: '' }
-        state = 'mode'
-      } else if (buffer.startsWith(HEADER)) {
-        state = 'mode'
-      } else {
-        state = 'pass'
-        const text = buffer
-        buffer = ''
-        return { mode: null, text }
-      }
-    }
-    if (state === 'mode') {
-      const newline = buffer.indexOf('\n')
-      if (newline === -1) return { mode: null, text: '' }
-      const rawMode = buffer.slice(HEADER.length, newline).trim().toUpperCase()
-      const text = buffer.slice(newline + 1)
-      buffer = ''
-      state = 'pass'
-      return {
-        mode: rawMode === 'DICTATION' ? 'dictation' : rawMode === 'IDEA' ? 'idea' : null,
-        text
-      }
-    }
-    const text = buffer
-    buffer = ''
-    return { mode: null, text }
+export function owlRequestPrompt(
+  kind: 'reply' | 'follow-up' | 'email',
+  input: { instruction?: string; reviseText?: string }
+): string {
+  const note = input.instruction?.trim() ?? ''
+  const draft = input.reviseText?.trim() ?? ''
+  const noteLine = `The user's note to you (only you read it, never copy it into the ${kind}): ${note}`
+  const draftBlock = `The user's draft so far:\n---DRAFT---\n${draft}\n---END DRAFT---`
+  if (note && draft) {
+    return `${draftBlock}\n${noteLine}\nRevise the draft as the note asks and output the complete ${kind}. Keep everything the note does not ask to change word for word. If the draft is only notes or bullet points, write them out as the ${kind}.`
   }
-
-  return {
-    feed(delta: string): ParsedCompositionMode {
-      if (state === 'pass') return { mode: null, text: delta }
-      buffer += delta
-      return step()
-    },
-    flush(): ParsedCompositionMode {
-      if (state === 'mode') {
-        const rawMode = buffer.slice(HEADER.length).trim().toUpperCase()
-        buffer = ''
-        state = 'pass'
-        return {
-          mode: rawMode === 'DICTATION' ? 'dictation' : rawMode === 'IDEA' ? 'idea' : null,
-          text: ''
-        }
-      }
-      const text = buffer
-      buffer = ''
-      state = 'pass'
-      return { mode: null, text }
-    }
+  if (draft) {
+    return `${draftBlock}\nPolish this draft lightly and output the complete ${kind}: fix slips, typos, filler words, punctuation and paragraphs. Keep the wording, facts, order and tone, and add no content. If the draft is only notes or bullet points, write them out as full sentences and keep their meaning.`
   }
+  if (note) return `${noteLine}\nWrite the ${kind} as the note asks.`
+  return ''
 }
 
 /**

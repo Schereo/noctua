@@ -80,7 +80,7 @@ test.describe('keyboard', () => {
   test('Tab reaches the reply action buttons in a logical order', async ({ launchApp }) => {
     const { page } = await launchApp()
     await openThread(page, 'Jonas Weber')
-    await btn(page, /^reply r$/i).focus()
+    await btn(page, /^reply( r)?$/i).focus()
     await page.keyboard.press('Tab')
     const next = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '')
     expect(next).toMatch(/^reply all/i)

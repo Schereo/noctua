@@ -8,7 +8,6 @@ export interface DraftChunkPayload {
   done: boolean
   error: string | null
   subject: string | null
-  compositionMode?: 'dictation' | 'idea' | null
   thinking?: boolean
 }
 
@@ -31,7 +30,6 @@ export type DraftChunkStepResult =
       text: string | null
       generationStarted: boolean
       subject: string | null
-      compositionMode: 'dictation' | 'idea' | null
     }
   | {
       kind: 'done'
@@ -39,7 +37,6 @@ export type DraftChunkStepResult =
       thinking: 'clear'
       text: string | null
       subject: string | null
-      compositionMode: 'dictation' | 'idea' | null
     }
 
 /**
@@ -76,7 +73,6 @@ export function stepDraftChunk(input: DraftChunkStepInput): DraftChunkStepResult
     : null
   const nextStarted = input.generationStarted || hasChunk
   const subject = input.payload.subject || null
-  const compositionMode = input.payload.compositionMode ?? null
 
   if (input.payload.done) {
     if (!nextStarted) {
@@ -92,12 +88,11 @@ export function stepDraftChunk(input: DraftChunkStepInput): DraftChunkStepResult
       draftId: input.payload.draftId,
       thinking: 'clear',
       text: nextText,
-      subject,
-      compositionMode
+      subject
     }
   }
 
-  if (!hasChunk && !subject && !compositionMode && thinking === 'mark') {
+  if (!hasChunk && !subject && thinking === 'mark') {
     return { kind: 'thinking', draftId: input.payload.draftId, thinking: 'mark' }
   }
 
@@ -107,8 +102,7 @@ export function stepDraftChunk(input: DraftChunkStepInput): DraftChunkStepResult
     thinking,
     text: nextText,
     generationStarted: nextStarted,
-    subject,
-    compositionMode
+    subject
   }
 }
 

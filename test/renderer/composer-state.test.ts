@@ -4,6 +4,7 @@ import {
   appendTranscriptionHtml,
   composerShortcut,
   estimateTranscriptSkeleton,
+  owlBarKey,
   textToComposerHtml
 } from '@renderer/features/composer/composer-state'
 
@@ -170,5 +171,51 @@ describe('composerShortcut', () => {
   it('loest waehrend einer laufenden Texteingabe-Komposition nichts aus', () => {
     expect(shortcut('Enter', { metaKey: true, isComposing: true })).toBeNull()
     expect(shortcut('Escape', { isComposing: true })).toBeNull()
+  })
+})
+
+describe('owlBarKey', () => {
+  const key = (
+    k: string,
+    mods: Partial<{ metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }> = {}
+  ): ReturnType<typeof owlBarKey> =>
+    owlBarKey({ key: k, metaKey: false, ctrlKey: false, shiftKey: false, ...mods })
+
+  it('asks the owl on Enter and ⌘↵, so nothing typed in the bar can be sent', () => {
+    expect(key('Enter')).toBe('ask')
+    expect(key('Enter', { metaKey: true })).toBe('ask')
+    expect(key('Enter', { ctrlKey: true })).toBe('ask')
+    expect(key('Enter', { metaKey: true, shiftKey: true })).toBe('ask')
+    // The composer would read the same keys as send: the bar takes them all
+    for (const mods of [{}, { metaKey: true }, { ctrlKey: true }, { shiftKey: true }]) {
+      if (
+        composerShortcut({
+          key: 'Enter',
+          metaKey: false,
+          ctrlKey: false,
+          shiftKey: false,
+          ...mods
+        }) === 'send'
+      ) {
+        expect(key('Enter', mods)).not.toBeNull()
+      }
+    }
+  })
+
+  it('keeps Shift+Enter as a new line and maps ⌘J, ⌘D and Esc', () => {
+    expect(key('Enter', { shiftKey: true })).toBe('newline')
+    expect(key('j', { metaKey: true })).toBe('toMail')
+    expect(key('d', { ctrlKey: true })).toBe('dictate')
+    expect(key('Escape')).toBe('leave')
+    expect(key('a')).toBeNull()
+    expect(
+      owlBarKey({
+        key: 'Enter',
+        metaKey: false,
+        ctrlKey: false,
+        shiftKey: false,
+        isComposing: true
+      })
+    ).toBeNull()
   })
 })

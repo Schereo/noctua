@@ -258,12 +258,12 @@ function VoiceCard({ account }: { account: AccountSummary }): React.JSX.Element 
         >
           <span
             className="toggle-track"
-            style={{ background: learn ? 'var(--ink)' : 'transparent' }}
+            style={{ background: learn ? 'var(--accent)' : 'transparent' }}
           >
             <span
               className="toggle-dot"
               style={{
-                background: learn ? 'var(--paper)' : 'var(--ink)',
+                background: learn ? 'var(--on-accent)' : 'var(--text-2)',
                 marginLeft: learn ? 12 : 0
               }}
             />

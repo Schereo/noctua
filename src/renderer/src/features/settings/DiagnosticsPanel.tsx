@@ -354,12 +354,12 @@ export function DiagnosticsPanel(): React.JSX.Element {
           >
             <span
               className="toggle-track"
-              style={{ background: status.enabled ? 'var(--ink)' : 'transparent' }}
+              style={{ background: status.enabled ? 'var(--accent)' : 'transparent' }}
             >
               <span
                 className="toggle-dot"
                 style={{
-                  background: status.enabled ? 'var(--paper)' : 'var(--ink)',
+                  background: status.enabled ? 'var(--on-accent)' : 'var(--text-2)',
                   marginLeft: status.enabled ? 12 : 0
                 }}
               />
