@@ -412,6 +412,7 @@ off → 0.3 s. `npm run test:local-llm` covers both.
 | `dataset.json`   | mailbox shape, counts only: messages, threads, bodies (+ total characters), folders per role, AI jobs, index state, DB size, indexes, six performance-relevant settings; accounts as "1, 2, …" + provider type |
 | `benchmark.json` | benchmark cases and query plans (only if the benchmark ran)                                                                                                                                                    |
 | `renderer.json`  | renderer IPC round-trips, startup phases and folder/thread paint timings (`renderer-monotonic-ms`), counters, up to 500 exact samples, long tasks                                                              |
+| `errors.json`    | the local error log (see below): error type, scrubbed message and code locations, source, count, first/last time, app version                                                                                  |
 | `sessions/`      | the same main-process measurements from up to 5 earlier app sessions (saved every 5 min and on quit to `userData/diagnostics/`, mode 0600)                                                                     |
 
 Renderer timings and long tasks are only in the ZIP of the current session; the session files hold
@@ -422,8 +423,31 @@ main-process metrics and samples. The budgets are also kept in `userData/diagnos
 account names, file paths, host names, keys, passwords. A test (`test/diagnostics/profiler-benchmark.test.ts`)
 seeds mails with marker strings and asserts that none of them appear anywhere in the export.
 
-"Delete measurements" resets the in-memory data, the budgets and the renderer timings, and removes
-`userData/diagnostics/`.
+"Delete measurements" resets the in-memory data, the budgets, the renderer timings and the error
+log, and removes `userData/diagnostics/`.
+
+## Error log and "Report a problem"
+
+Always on, local only (`src/main/diagnostics/error-log.ts`, file `userData/diagnostics/errors.json`,
+mode 0600). It records:
+
+- renderer: error boundaries (with the React component stack), uncaught errors and unhandled
+  rejections (`src/renderer/src/lib/error-report.ts`, at most 30 a minute);
+- IPC: handler failures that are not a `UserError`, and input/output schema failures (Zod errors as
+  path + code only, never the rejected value);
+- main: uncaught exceptions (`uncaughtExceptionMonitor`, so Electron's own handling is unchanged),
+  unhandled rejections, renderer/helper processes that died, and a window that stopped responding.
+
+Everything is scrubbed in main before it is stored (`src/main/diagnostics/scrub.ts`): email
+addresses, absolute paths outside the app (in-app paths are kept as `app/out/…`, `app/src/…`),
+remote URLs (scheme only), host names, IP addresses, long tokens, and quoted free text. Repeats are
+merged by fingerprint (source, place, name, message, first frame) and counted; the newest 200 are
+kept.
+
+"Report a problem" (crash panel, Help menu, Settings → Diagnostics) shows the report text first.
+Only a click copies it, or copies it and opens the prefilled GitHub issue form (upstream builds) or
+the organization's support link (`links.support`; an organization build without one only copies).
+Nothing is ever sent by the app itself.
 
 ## Percentiles, sample sizes and comparability
 
