@@ -4,6 +4,7 @@ import {
   addMonths,
   dayKey,
   diffDays,
+  isDayKey,
   isoWeek,
   monthGrid,
   nextFullHour,
@@ -134,5 +135,23 @@ describe('Eingabe-Helfer', () => {
     expect(n.getHours()).toBe(15)
     expect(n.getMinutes()).toBe(0)
     expect(dayKey(parseDayKey('2026-10-05'))).toBe('2026-10-05')
+  })
+})
+
+describe('isDayKey and years before 1000', () => {
+  it('accepts real days only', () => {
+    expect(isDayKey('2026-02-28')).toBe(true)
+    expect(isDayKey('2028-02-29')).toBe(true)
+    expect(isDayKey('2026-02-29')).toBe(false)
+    expect(isDayKey('0002-12-16')).toBe(true)
+    expect(isDayKey('20271-12-16')).toBe(false)
+    expect(isDayKey('0000-01-01')).toBe(false)
+    expect(isDayKey('')).toBe(false)
+  })
+
+  it('writes a year before 1000 with four digits, so it reads back', () => {
+    const ms = wallToUtc('0202-12-16T23:59:59', 'Europe/Berlin')
+    expect(Number.isFinite(ms)).toBe(true)
+    expect(utcToWall(ms, 'UTC').slice(0, 4)).toBe('0202')
   })
 })

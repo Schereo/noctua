@@ -1,4 +1,17 @@
 export const TECH_STRINGS = {
+  // ── Error boundary: a part of the window stopped rendering ──
+  errPanelHead: { en: 'Something went wrong here', de: 'Hier ist etwas schiefgegangen' },
+  errPanelText: {
+    en: 'Noctua stopped this part of the window. What was already saved is safe, and the rest of the app still works.',
+    de: 'Noctua hat diesen Teil des Fensters angehalten. Bereits Gespeichertes ist sicher, der Rest der App läuft weiter.'
+  },
+  errPanelTextWhole: {
+    en: 'Noctua stopped the window. What was already saved is safe. Try again, or reload the window.',
+    de: 'Noctua hat das Fenster angehalten. Bereits Gespeichertes ist sicher. Versuch es noch einmal oder lade das Fenster neu.'
+  },
+  errPanelRetry: { en: 'Try again', de: 'Noch einmal versuchen' },
+  errPanelReload: { en: 'Reload window', de: 'Fenster neu laden' },
+  errPanelCloseEditor: { en: 'Close the editor', de: 'Editor schließen' },
   // ── Technology page: "How the owl thinks" (pipelines in pictures) ──
   cmdTech: { en: 'How the owl thinks', de: 'Wie die Eule denkt' },
   cmdTechNote: { en: 'every pipeline, one picture', de: 'jeder Ablauf als Bild' },

@@ -15,6 +15,27 @@ export function dayKey(d: Date): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
 }
 
+/**
+ * A real calendar day as 'YYYY-MM-DD' (year 0001–9999). A date field can hand
+ * over a year of five or six digits while it is typed (Chromium allows years
+ * up to 275760); such a value is not a day the calendar can compute with.
+ */
+export function isDayKey(key: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key)
+  if (!m) return false
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  if (y < 1 || mo < 1 || mo > 12 || d < 1) return false
+  return d <= daysInMonth(y, mo)
+}
+
+function isLeap(y: number): boolean {
+  return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0
+}
+
+function daysInMonth(y: number, month: number): number {
+  return [31, isLeap(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
+}
+
 /** 'YYYY-MM-DD' → local midnight. */
 export function parseDayKey(key: string): Date {
   const [y, m, d] = key.split('-').map(Number)
@@ -169,7 +190,8 @@ function zoneFormat(tz: string): Intl.DateTimeFormat {
 export function utcToWall(ms: number, tz: string): string {
   const parts: Record<string, string> = {}
   for (const p of zoneFormat(tz).formatToParts(new Date(ms))) parts[p.type] = p.value
-  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`
+  // Intl writes years before 1000 without leading zeros ("2"); a wall string has four digits
+  return `${parts.year.padStart(4, '0')}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`
 }
 
 /** Wall time in `tz` → UTC timestamp (two-pass approximation, also around DST changes). */

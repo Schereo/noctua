@@ -2,6 +2,7 @@ import type { CalendarAttendee, CalendarEventFields } from '@shared/calendar-typ
 import {
   addDays,
   dayKey,
+  isDayKey,
   localWall,
   parseDayKey,
   systemTz,
@@ -139,9 +140,7 @@ function endWall(form: EventForm): string {
 
 export function validateForm(form: EventForm): FormError | null {
   const timeOk = /^([01]\d|2[0-3]):[0-5]\d$/
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(form.endDate)) {
-    return 'invalidTime'
-  }
+  if (!isDayKey(form.startDate) || !isDayKey(form.endDate)) return 'invalidTime'
   if (form.allDay) {
     if (form.endDate < form.startDate) return 'endBeforeStart'
   } else {
@@ -149,7 +148,7 @@ export function validateForm(form: EventForm): FormError | null {
     if (endWall(form) <= startWall(form)) return 'endBeforeStart'
   }
   if (form.rec.end.kind === 'until') {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.rec.end.date) || form.rec.end.date < form.startDate) {
+    if (!isDayKey(form.rec.end.date) || form.rec.end.date < form.startDate) {
       return 'invalidUntil'
     }
   }
@@ -222,6 +221,10 @@ export function fieldsFromForm(
 
 /** Change start date/time; the duration is kept (the end moves along). */
 export function withStart(form: EventForm, date: string, time: string): EventForm {
+  // A half-typed date moves nothing else; the form shows it as invalid until it is a day
+  if (!isDayKey(date) || !isDayKey(form.startDate) || !isDayKey(form.endDate)) {
+    return { ...form, startDate: date, startTime: time }
+  }
   if (form.allDay) {
     const span = parseDayKey(form.endDate).getTime() - parseDayKey(form.startDate).getTime()
     const days = Math.max(0, Math.round(span / 86_400_000))

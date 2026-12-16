@@ -32,6 +32,7 @@ import { useNow } from './useNow'
 import { TimeGrid } from './TimeGrid'
 import { MonthGrid } from './MonthGrid'
 import { DeclinedList } from './DeclinedList'
+import { PartBoundary } from '@renderer/components/ErrorBoundary'
 import { EventEditor } from './EventEditor'
 import { QuickCreate } from './QuickCreate'
 import { DeleteDialog } from './DeleteDialog'
@@ -211,6 +212,12 @@ export function CalendarSheet(): React.JSX.Element {
   const canCreate = writable.length > 0
   const docked = width >= DOCK_MIN_WIDTH
   const showEditor = cal.editor !== null
+  // Another event in the editor clears a crash of the one before
+  const editorKey = !cal.editor
+    ? null
+    : cal.editor.kind === 'new'
+      ? `new-${cal.editor.rev}`
+      : instanceKey(cal.editor.objectId, cal.editor.recurrenceId)
   const title = periodTitle(lang, cal.mode, anchorDate, days)
   const todayShown = days.some((d) => isSameDay(d, new Date(now)))
 
@@ -342,7 +349,13 @@ export function CalendarSheet(): React.JSX.Element {
 
       {showEditor && (
         <div className="cal-editor-slot" data-docked={docked}>
-          <EventEditor calendars={calendars} />
+          <PartBoundary
+            resetKeys={[editorKey]}
+            onReset={cal.closeEditor}
+            retryLabel={t('errPanelCloseEditor')}
+          >
+            <EventEditor calendars={calendars} />
+          </PartBoundary>
         </div>
       )}
       {cal.quick && (

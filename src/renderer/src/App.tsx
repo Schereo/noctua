@@ -3,7 +3,15 @@ import { useQueryClient } from '@tanstack/react-query'
 import { invoke, onPush } from '@renderer/lib/ipc'
 import { clearRendererDiagnostics, rendererDiagnostics } from '@renderer/lib/diagnostics'
 import { foregroundPerf } from '@renderer/lib/foreground-perf'
-import { loadStartupFrameSettings, railOpen, TEXT_SCALE, usePaper } from '@renderer/stores/paper'
+import {
+  loadStartupFrameSettings,
+  railOpen,
+  TEXT_SCALE,
+  usePaper,
+  type PaperView,
+  type SettingsSection
+} from '@renderer/stores/paper'
+import { PartBoundary } from '@renderer/components/ErrorBoundary'
 import { reportStartupInboxUsable } from '@renderer/lib/startup-signal'
 import { initDraftAutosave } from '@renderer/features/paper/draft-autosave'
 import { onboardingBootDecision } from '@renderer/features/paper/onboarding-steps'
@@ -130,10 +138,32 @@ function PanelGate(): React.JSX.Element {
 
   return (
     <>
-      {withFolders && pane('folders', 'left', t('foldersTreeAria'), <ClassicFolderPane />)}
-      {pane('list', 'left', t('paneList'), <ListPane />)}
+      {withFolders &&
+        pane(
+          'folders',
+          'left',
+          t('foldersTreeAria'),
+          <PartBoundary>
+            <ClassicFolderPane />
+          </PartBoundary>
+        )}
+      {pane(
+        'list',
+        'left',
+        t('paneList'),
+        <PartBoundary resetKeys={[view]}>
+          <ListPane />
+        </PartBoundary>
+      )}
       <CenterSheet />
-      {pane('rail', 'right', t('classicOwl'), <OwlRail />)}
+      {pane(
+        'rail',
+        'right',
+        t('classicOwl'),
+        <PartBoundary>
+          <OwlRail />
+        </PartBoundary>
+      )}
     </>
   )
 }
@@ -146,6 +176,25 @@ function CenterSheet(): React.JSX.Element {
   const classic = usePaper((s) => s.layout === 'classic')
   return (
     <div className="flex min-w-0 flex-1 overflow-hidden" style={{ padding: '18px 20px' }}>
+      {/* A view that fails to render shows a message; another view brings it back */}
+      <PartBoundary resetKeys={[view, setSel]}>
+        <CenterView view={view} setSel={setSel} classic={classic} />
+      </PartBoundary>
+    </div>
+  )
+}
+
+function CenterView({
+  view,
+  setSel,
+  classic
+}: {
+  view: PaperView
+  setSel: SettingsSection
+  classic: boolean
+}): React.JSX.Element {
+  return (
+    <>
       {view === 'inbox' &&
         (classic ? (
           <div className="flex min-w-0 flex-1 flex-col gap-2.5">
@@ -175,7 +224,7 @@ function CenterSheet(): React.JSX.Element {
         </Suspense>
       )}
       {view === 'chat' && <OwlView />}
-    </div>
+    </>
   )
 }
 

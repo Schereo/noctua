@@ -164,6 +164,30 @@ test.describe('calendar view', () => {
     await expect.poll(work, { timeout: 20_000 }).not.toContain('E2E changed')
   })
 
+  test('typing a date into a series never blanks the editor', async ({ launchApp }) => {
+    // Chromium's date field reports every keystroke: "2" in the year is year 0002,
+    // and it takes five-digit years. Both crashed the editor ("Invalid time value").
+    const { page } = await launchApp()
+    await goTo(page, 'calendar')
+    await page.keyboard.press('n')
+    await page.getByPlaceholder('Title').fill('E2E series')
+    await page.getByRole('combobox', { name: 'Repeat', exact: true }).selectOption('WEEKLY')
+    await page.getByRole('combobox', { name: 'Repeat ends' }).selectOption('until')
+    const until = page.getByLabel('on a date')
+    await until.click()
+    await page.keyboard.press('Home')
+    await page.keyboard.type('12162')
+    await expect(page.getByPlaceholder('Title')).toHaveValue('E2E series')
+    await page.keyboard.type('0271')
+    await expect(page.getByPlaceholder('Title')).toHaveValue('E2E series')
+    await expect(btn(page, /^save/i)).toBeDisabled()
+    const from = page.getByLabel('From', { exact: true })
+    await from.click()
+    await page.keyboard.type('12162')
+    await expect(page.getByPlaceholder('Title')).toHaveValue('E2E series')
+    await expect(page.getByRole('alert').filter({ hasText: /went wrong/i })).toHaveCount(0)
+  })
+
   test('an event created on the server shows up after sync', async ({ launchApp, caldav }) => {
     const { page } = await launchApp()
     await addStubCalendar(page, caldav)

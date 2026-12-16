@@ -4,7 +4,7 @@ import type { CalendarAttendee } from '@shared/calendar-types'
 import type { BusyIntervalDto, FreeBusyResult } from '@shared/invitation-types'
 import { invoke } from '@renderer/lib/ipc'
 import { useT } from '@renderer/lib/i18n'
-import { addDays, parseDayKey, wallAsUtcMs } from './dates'
+import { addDays, isDayKey, parseDayKey, wallAsUtcMs } from './dates'
 import { normEmail } from './attendees'
 import {
   findCommonFreeSlot,
@@ -123,7 +123,7 @@ export function AvailabilityStrip({
 
   const day = parseDayKey(form.startDate)
   const dayMs = day.getTime()
-  const valid = !Number.isNaN(dayMs)
+  const valid = isDayKey(form.startDate) && !Number.isNaN(dayMs)
   const winStart = valid ? localDayAt(dayMs, STRIP_FROM) : 0
   const winEnd = valid ? localDayAt(dayMs, STRIP_TO) : 0
 

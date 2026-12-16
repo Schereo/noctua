@@ -175,3 +175,32 @@ describe('Formular-Helfer', () => {
     expect(validateForm({ ...form, allDay: true, endDate: '2026-10-04' })).toBe('endBeforeStart')
   })
 })
+
+describe('a date typed into the editor', () => {
+  // Chromium's date field reports every keystroke: "2" in the year gives 0002,
+  // and it takes years of five or six digits. The editor renders the form on
+  // each one, so nothing on the way may throw ("Invalid time value").
+  const weekly = withFreq(
+    formFromSlot(Date.UTC(2026, 11, 16, 9), Date.UTC(2026, 11, 16, 10), false, 1),
+    'WEEKLY'
+  )
+  const typed = ['0002-12-16', '0020-12-16', '0202-12-16', '20271-12-16', '275760-12-16']
+
+  it.each(typed)('start %s: no crash, and only a real day is valid', (date) => {
+    const form = withStart(weekly, date, weekly.startTime)
+    expect(() => fieldsFromForm(form, null)).not.toThrow()
+    expect(validateForm(form)).toBe(date.length === 10 ? null : 'invalidTime')
+  })
+
+  it.each(typed)('series until %s: no crash, refused before the start', (date) => {
+    const form = { ...weekly, rec: { ...weekly.rec, end: { kind: 'until' as const, date } } }
+    expect(() => fieldsFromForm(form, null)).not.toThrow()
+    expect(validateForm(form)).toBe('invalidUntil')
+  })
+
+  it('a half-typed start date leaves the end where it was', () => {
+    const form = withStart(weekly, '20271-12-16', weekly.startTime)
+    expect(form.endDate).toBe(weekly.endDate)
+    expect(form.endTime).toBe(weekly.endTime)
+  })
+})
