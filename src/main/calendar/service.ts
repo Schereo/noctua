@@ -42,6 +42,7 @@ import {
   planUpdate,
   planCreate,
   queueForDelete,
+  renewQueuedRequests,
   withDefaultOrganizer,
   withDefaultOrganizerPatch,
   type SchedulingOptions
@@ -538,6 +539,14 @@ export function deleteEventInTx(
     enqueueDelete(db, obj, cal)
   } else {
     if (account && recurrenceId !== null && scope !== 'all') {
+      renewQueuedRequests(
+        db,
+        account,
+        obj.uid,
+        result.ics,
+        { range: scope, recurrenceId },
+        ctx?.now
+      )
       queueForDelete(
         db,
         account,

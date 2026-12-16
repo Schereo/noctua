@@ -508,6 +508,93 @@ export function planUpdate(
   return plan
 }
 
+/** A RECURRENCE-ID as stored or passed around (date or UTC date-time) in ms; NaN if unreadable. */
+function ridTime(rid: string): number {
+  return Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(rid) ? `${rid}T00:00:00Z` : rid)
+}
+
+/**
+ * Meetings were deleted from a series (one, or this and all following). Mail that
+ * is still waiting must not bring them back, whether or not guests are told of the
+ * deletion: every waiting invitation and update is rebuilt from the series as it is
+ * now. An update about one of the deleted meetings is dropped: the cancellation
+ * tells those guests, or, when they are not to be told, nothing does.
+ */
+export function renewQueuedRequests(
+  db: Database.Database,
+  account: CalAccountRow,
+  uid: string,
+  newIcs: string,
+  deleted: { range: 'this' | 'following'; recurrenceId: string },
+  now = Date.now()
+): void {
+  const rows = db
+    .prepare(
+      `SELECT id, first_invite, message, base_ics, scope_rid, needs_answer, from_address
+       FROM cal_itip_queue WHERE account_id = ? AND uid = ? AND kind = 'request' ORDER BY id`
+    )
+    .all(account.id, uid) as {
+    id: number
+    first_invite: number
+    message: string | null
+    base_ics: string | null
+    scope_rid: string | null
+    needs_answer: number
+    from_address: string
+  }[]
+  if (!rows.length) return
+  const cut = ridTime(deleted.recurrenceId)
+  const isDeleted = (rid: string): boolean =>
+    rid === deleted.recurrenceId ||
+    (Number.isFinite(cut) &&
+      (deleted.range === 'following' ? ridTime(rid) >= cut : ridTime(rid) === cut))
+  const l = lang()
+  const root = parseCalendar(newIcs)
+  const whole = eventForMail(root, l)
+  for (const row of rows) {
+    if (row.scope_rid !== null && isDeleted(row.scope_rid)) {
+      db.prepare('DELETE FROM cal_itip_queue WHERE id = ?').run(row.id)
+      continue
+    }
+    if (!whole) continue
+    const person = organizerPerson(db, account, row.from_address)
+    let mail: QueuedMessage['mail']
+    if (row.first_invite === 1 || row.base_ics === null) {
+      mail = {
+        kind: 'invite',
+        event: whole.event,
+        organizer: person,
+        guests: whole.guests,
+        notes: whole.notes,
+        message: row.message
+      }
+    } else {
+      const shown = eventForMail(root, l, row.scope_rid) || whole
+      const known = eventForMail(row.base_ics, l, row.scope_rid)
+      mail = {
+        kind: 'update',
+        event: shown.event,
+        organizer: person,
+        guests: shown.guests,
+        notes: shown.notes,
+        message: row.message,
+        changes: known ? mailChanges(known, shown) : {},
+        needsAnswer: row.needs_answer === 1
+      }
+    }
+    const rendered = renderInviteMail(mail, l)
+    db.prepare(
+      'UPDATE cal_itip_queue SET ics = ?, subject = ?, body = ?, html = ? WHERE id = ?'
+    ).run(
+      buildRequestIcs(root, now, row.message),
+      rendered.subject,
+      rendered.text,
+      rendered.html,
+      row.id
+    )
+  }
+}
+
 /** Delete: CANCEL to all guests (whole resource or single occurrence / this and following). */
 export function queueForDelete(
   db: Database.Database,
@@ -518,9 +605,10 @@ export function queueForDelete(
   opts: SchedulingOptions = {},
   now = Date.now()
 ): void {
-  // Who never got the invitation needs no cancellation of the whole event,
-  // and an invitation to a deleted event must not go out at all.
-  const waiting = scope.range === 'all' ? waitingInvitees(db, account.id, uid) : new Map()
+  // Who never got the invitation needs no cancellation: an invitation to a deleted
+  // event must not go out at all, and one to a series goes out without the deleted
+  // meetings (renewQueuedRequests).
+  const waiting = waitingInvitees(db, account.id, uid)
   if (scope.range === 'all') dropQueuedRequests(db, account.id, uid)
   if (opts.notifyAttendees === false || serverSchedules(account)) return
   const root = parseCalendar(oldIcs)
@@ -542,13 +630,7 @@ export function queueForDelete(
       event.fields.startUtc !== null && event.fields.endUtc !== null
         ? event.fields.endUtc - event.fields.startUtc
         : null
-    const start = occurrence?.recurrenceId
-      ? Date.parse(
-          /^\d{4}-\d{2}-\d{2}$/.test(occurrence.recurrenceId)
-            ? `${occurrence.recurrenceId}T00:00:00Z`
-            : occurrence.recurrenceId
-        )
-      : NaN
+    const start = occurrence?.recurrenceId ? ridTime(occurrence.recurrenceId) : NaN
     if (Number.isFinite(start))
       mailEvent = {
         ...event.event,
