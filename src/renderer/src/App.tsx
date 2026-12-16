@@ -12,6 +12,8 @@ import {
   type SettingsSection
 } from '@renderer/stores/paper'
 import { PartBoundary } from '@renderer/components/ErrorBoundary'
+import { ReportProblemHost } from '@renderer/components/ReportProblemDialog'
+import { useReportProblem } from '@renderer/stores/report-problem'
 import { reportStartupInboxUsable } from '@renderer/lib/startup-signal'
 import { initDraftAutosave } from '@renderer/features/paper/draft-autosave'
 import { onboardingBootDecision } from '@renderer/features/paper/onboarding-steps'
@@ -357,6 +359,7 @@ function App(): React.JSX.Element {
       else if (action === 'chat') paper.setView('chat')
       else if (action === 'settings') paper.setView('settings')
       else if (action === 'checkUpdates') checkForUpdatesFromMenu()
+      else if (action === 'reportProblem') useReportProblem.getState().setOpen(true)
       else if (action === 'shortcuts') paper.setHelpOpen(!paper.helpOpen)
       else if (action === 'search') {
         // ⌘F: search lives in the Owl view — focus the field right away
@@ -420,6 +423,7 @@ function App(): React.JSX.Element {
       <HelpOverlay />
       <ToastHost />
       <AddAccountDialog />
+      <ReportProblemHost />
     </div>
   )
 }

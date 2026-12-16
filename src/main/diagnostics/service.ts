@@ -16,6 +16,7 @@ import { budgets } from './budgets'
 import { collectDatasetStats } from './dataset'
 import { runBenchmark, type BenchmarkResult } from './benchmark'
 import { createZip, type ZipEntry } from './zip'
+import { errorLog } from './error-log'
 
 // Diagnostics service: ties together measurement (metrics + SQL profiler), time series,
 // mailbox statistics and benchmark. Data stays on the device: in memory
@@ -94,6 +95,9 @@ Enthalten / contents
 - renderer.json     Oberfläche (renderer-monotonic-ms): IPC-Antwortzeiten,
                     Renderer-Startphasen, Ordnerwechsel-/Thread-Öffnen-Latenzen bis Paint,
                     Zähler, begrenzte Einzelsamples, lange Tasks (Ruckler)
+- errors.json       Lokales Fehlerprotokoll: Abstürze und unerwartete Fehler
+                    (Fehlertyp, bereinigte Meldung, Code-Stellen, Anzahl, Zeit).
+                    Adressen, Pfade, Hostnamen und zitierter Text sind entfernt.
 - sessions/         gleiche Messwerte aus früheren App-Sitzungen
 
 Messgrenzen / measurement boundaries
@@ -278,7 +282,8 @@ export class DiagnosticsService {
       { name: 'metrics.json', data: json(metrics.snapshot()) },
       { name: 'samples.json', data: json(this.sampler?.list() ?? []) },
       { name: 'budgets.json', data: json(budgets.report()) },
-      { name: 'dataset.json', data: json(collectDatasetStats(this.deps.db, this.deps.dbPath)) }
+      { name: 'dataset.json', data: json(collectDatasetStats(this.deps.db, this.deps.dbPath)) },
+      { name: 'errors.json', data: json(errorLog.list()) }
     ]
     if (this.lastBenchmark) entries.push({ name: 'benchmark.json', data: json(this.lastBenchmark) })
     const rendererData = renderer ?? this.lastRendererSnapshot
@@ -321,6 +326,7 @@ export class DiagnosticsService {
     this.lastBenchmark = null
     this.lastRendererSnapshot = null
     budgets.clear()
+    errorLog.clear()
     if (this.deps) rmSync(this.deps.dir, { recursive: true, force: true })
   }
 }

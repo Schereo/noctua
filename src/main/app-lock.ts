@@ -116,6 +116,8 @@ export function shouldLockAfter(idleMs: number, minutes: number): boolean {
 /** IPC the lock screen may use while locked; everything else is refused. */
 export function allowedWhileLocked(channel: string, input: unknown): boolean {
   if (channel === 'appLock:status' || channel === 'appLock:unlock') return true
+  // The lock screen can crash too; reporting only writes to the local log
+  if (channel === 'errors:report') return true
   // Language and theme of the lock screen itself
   if (channel === 'settings:get') {
     const key = (input as { key?: unknown } | null)?.key

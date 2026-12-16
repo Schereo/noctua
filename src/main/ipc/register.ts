@@ -8,6 +8,8 @@ import {
 } from '@shared/ipc-contract'
 import { isTrustedIpcSender, sanitizeIpcError, type TrustedAppPages } from '../security'
 import { metrics } from '../diagnostics/metrics'
+import { errorLog } from '../diagnostics/error-log'
+import { UserError } from '@shared/errors'
 import { appLock, allowedWhileLocked } from '../app-lock'
 import { uiLanguage } from '../ui-language'
 
@@ -63,6 +65,10 @@ export function registerIpcHandlers(
       } catch (error) {
         console.error(`[ipc] ${channel} (${phase}) fehlgeschlagen:`, error)
         metrics.count(`ipc.errors.${channel}`)
+        // A UserError is an expected outcome the user already sees ("event not
+        // found", "wrong password"); everything else is a bug worth keeping.
+        if (!(error instanceof UserError))
+          errorLog.recordError('ipc', `${channel} (${phase})`, error)
         throw sanitizeIpcError(error, phase, uiLanguage())
       }
     })

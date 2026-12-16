@@ -18,9 +18,12 @@ import { listAccounts as listCalendarAccounts } from '../../calendar/service'
 import { getDb, getSetting, setSetting } from '../../db'
 import { metrics } from '../../diagnostics/metrics'
 import { diagnostics } from '../../diagnostics/service'
+import { errorLog } from '../../diagnostics/error-log'
+import { errorReportEnv } from '../../diagnostics/app-info'
+import { reportOpenUrl } from '@shared/error-log'
 import { refreshAppMenu } from '../../menu'
 import { buildNetworkConnections } from '../../network-connections'
-import { getOrgConfig, productName, resolveUpdateFeed } from '../../org-config'
+import { getOrgConfig, problemReportTarget, productName, resolveUpdateFeed } from '../../org-config'
 import { encryptionRequired, keyserverHost, managedSettingKeys } from '../../org-policy'
 import { configuredKeyLookup } from '../../pgp/lookup'
 import { isLocalOnly, setLocalOnly } from '../../privacy'
@@ -119,6 +122,24 @@ export const systemHandlers: SystemHandlers = {
   'diagnostics:budgetSample': (sample) => {
     diagnostics.recordBudgetSample(sample)
     return { ok: true as const }
+  },
+
+  'errors:report': ({ kind, name, message, stack, componentStack }) => {
+    errorLog.record({ source: 'renderer', where: kind, name, message, stack, componentStack })
+    return { ok: true as const }
+  },
+  'errors:list': () => ({
+    entries: errorLog.list(),
+    env: errorReportEnv(),
+    target: problemReportTarget()
+  }),
+  'errors:clear': () => {
+    errorLog.clear()
+    return { ok: true as const }
+  },
+  'errors:openReport': ({ title, body }) => {
+    const url = reportOpenUrl(problemReportTarget(), title, body)
+    return { opened: url ? openExternalSafe(url) : false }
   },
 
   'privacy:getLocalOnly': () => ({ localOnly: isLocalOnly() }),

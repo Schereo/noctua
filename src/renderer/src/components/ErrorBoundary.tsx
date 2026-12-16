@@ -1,5 +1,6 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { Component, useState, type ErrorInfo, type ReactNode } from 'react'
 import { reportRendererError } from '@renderer/lib/error-report'
+import { ReportProblemDialog } from './ReportProblemDialog'
 import { useT } from '@renderer/lib/i18n'
 
 // Error boundaries: when a part of the window throws while rendering, React
@@ -70,6 +71,7 @@ export function ErrorPanel({
   whole?: boolean
 }): React.JSX.Element {
   const t = useT()
+  const [reporting, setReporting] = useState(false)
   return (
     <div role="alert" className="error-panel">
       <div className="mlabel" style={{ color: 'var(--ac)' }}>
@@ -84,7 +86,16 @@ export function ErrorPanel({
         <button type="button" className="btn-ghost" onClick={() => window.location.reload()}>
           {t('errPanelReload')}
         </button>
+        <button
+          type="button"
+          className="btn-bare"
+          style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--muted)' }}
+          onClick={() => setReporting(true)}
+        >
+          {t('reportTitle')}
+        </button>
       </div>
+      {reporting && <ReportProblemDialog onClose={() => setReporting(false)} />}
     </div>
   )
 }

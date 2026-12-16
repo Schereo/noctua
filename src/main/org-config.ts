@@ -4,6 +4,7 @@ import {
   type OrgConfig,
   type UpdatesConfig
 } from '@shared/org-config'
+import type { ReportTarget } from '@shared/error-log'
 
 // Org configuration at runtime: the configuration validated at build time and
 // embedded in the bundle (`__NOCTUA_ORG_CONFIG__`, see electron.vite.config.ts)
@@ -85,4 +86,16 @@ export function helpLinks(config: OrgConfig | null = getOrgConfig()): {
     support: config?.links?.support ?? null,
     homepageIsUpstream: !homepage
   }
+}
+
+/**
+ * Where "Report a problem" sends people: upstream builds to the GitHub issue
+ * form; an organization's build only to its own support link (or nowhere),
+ * never to upstream.
+ */
+export function problemReportTarget(config: OrgConfig | null = getOrgConfig()): ReportTarget {
+  if (!config)
+    return { kind: 'github', url: `https://github.com/${UPSTREAM_UPDATE_REPO}/issues/new` }
+  const support = config.links?.support
+  return support ? { kind: 'support', url: support } : { kind: 'none' }
 }
