@@ -4,7 +4,14 @@ import type { InvitationView, RsvpPartstat } from '@shared/invitation-types'
 import { invoke } from '@renderer/lib/ipc'
 import { useT } from '@renderer/lib/i18n'
 import { toast } from '@renderer/stores/toast'
-import { localWall, parseTimeInput, systemTz, wallToUtc } from '@renderer/features/calendar/dates'
+import {
+  isCompleteDay,
+  localWall,
+  parseTimeInput,
+  systemTz,
+  wallToUtc
+} from '@renderer/features/calendar/dates'
+import { DateField } from '@renderer/features/calendar/TimeFields'
 import { DayStrip } from './DayStrip'
 
 /**
@@ -55,7 +62,7 @@ export function ProposeForm({
   const range = useMemo(() => {
     const f = parseTimeInput(from)
     const e = parseTimeInput(to)
-    if (!f || !e || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null
+    if (!f || !e || !isCompleteDay(day)) return null
     const tz = systemTz()
     const startUtc = wallToUtc(`${day}T${f}:00`, tz)
     let endUtc = wallToUtc(`${day}T${e}:00`, tz)
@@ -117,12 +124,12 @@ export function ProposeForm({
         <label className="inv-sr" htmlFor={ids.day}>
           {t('icRowWhen')}
         </label>
-        <input
+        <DateField
           id={ids.day}
-          type="date"
           className="paper-input"
+          label={t('icRowWhen')}
           value={day}
-          onChange={(e) => setDay(e.target.value)}
+          onChange={setDay}
         />
         <label className="inv-sr" htmlFor={ids.from}>
           {t('cvFromTime')}

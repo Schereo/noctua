@@ -28,6 +28,11 @@ export function isDayKey(key: string): boolean {
   return d <= daysInMonth(y, mo)
 }
 
+/** A day a person means when typing a date: a real day, year 1000 or later. */
+export function isCompleteDay(key: string): boolean {
+  return isDayKey(key) && key >= '1000'
+}
+
 function isLeap(y: number): boolean {
   return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0
 }
