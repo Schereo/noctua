@@ -47,13 +47,16 @@ const modelInfoSchema = z.object({
   audioIn: z.boolean().default(false)
 })
 
+/** Why a task doesn't run: the owl is switched off, Local only, no key, no provider, no model. */
+export const blockReasonSchema = z.enum(['off', 'local-only', 'no-key', 'no-profile', 'no-model'])
+
 const taskAssignmentSchema = z.object({
   /** Profile ID or 'apple' (on-device, triage only) */
   profileId: z.string().max(40),
   /** chosen model; empty = default (OpenRouter only) */
   model: z.string().max(200),
   /** Why the task isn't running right now — null if it is running */
-  blocked: z.enum(['local-only', 'no-key', 'no-profile', 'no-model']).nullable()
+  blocked: blockReasonSchema.nullable()
 })
 
 export const aiInvokeContract = {
@@ -239,7 +242,7 @@ export const aiInvokeContract = {
     input: z.void(),
     output: z.object({
       hasApiKey: z.boolean(),
-      draftBlock: z.enum(['local-only', 'no-key', 'no-profile', 'no-model']).nullable(),
+      draftBlock: blockReasonSchema.nullable(),
       openrouterKey: z.boolean(),
       triageModel: z.string(),
       draftModel: z.string()
@@ -302,7 +305,7 @@ export const aiInvokeContract = {
     // (whatever provider it uses) or no sent mails to learn from
     output: z.object({
       ok: z.boolean(),
-      reason: z.enum(['local-only', 'no-key', 'no-profile', 'no-model', 'no-sent']).nullable()
+      reason: z.union([blockReasonSchema, z.literal('no-sent')]).nullable()
     })
   }
 } as const

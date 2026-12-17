@@ -58,6 +58,8 @@ const PERF_SETTINGS = [
   'mail.showFolders',
   'ai.triageProvider',
   'privacy.localOnly',
+  'ai.enabled',
+  'followup.enabled',
   'tasks.autoCreate',
   'security.autoJunk',
   'ui.colorTheme',

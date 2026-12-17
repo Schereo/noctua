@@ -227,13 +227,35 @@ function modelKey(task: AiTask): string {
  * to stt. resolveTask() doesn't return such pseudo profiles — the callers
  * handle them themselves beforehand.
  */
-export function getTaskProfileId(task: AiTask, db: Database.Database = getDb()): string {
+export function assignedTaskProfileId(task: AiTask, db: Database.Database = getDb()): string {
   // Decisions are optional: not set = empty ID (no default profile)
   if (task === 'decision') return getSetting(profileKey(task), db)?.trim() ?? ''
   if (task === 'triage' && getSetting('ai.triageProvider', db) === 'apple') return 'apple'
   const id = getSetting(profileKey(task), db)?.trim() || OPENROUTER_PROFILE_ID
   // stt: Apple speech recognition as pseudo profile (ai.sttProfile = 'apple')
   return task === 'stt' && id === 'apple' ? 'apple' : id
+}
+
+/**
+ * The owl's on/off switch (ai.enabled, default on). Off stops sorting, drafts
+ * and decisions; dictation is the user's own voice and keeps working.
+ */
+export function owlEnabled(db: Database.Database = getDb()): boolean {
+  return getSetting('ai.enabled', db) !== '0'
+}
+
+function owlTask(task: AiTask): boolean {
+  return task !== 'stt'
+}
+
+/**
+ * Profile ID a task runs on right now: its assignment, or '' (no provider)
+ * while the owl is switched off. The assignment itself stays for when it is
+ * switched on again.
+ */
+export function getTaskProfileId(task: AiTask, db: Database.Database = getDb()): string {
+  if (owlTask(task) && !owlEnabled(db)) return ''
+  return assignedTaskProfileId(task, db)
 }
 
 /** Model of the task: explicitly set, otherwise a default only for the OpenRouter profile. */
@@ -284,7 +306,7 @@ export function setTaskAssignment(task: AiTask, profileId: string, model: string
   }
 }
 
-export type BlockReason = 'local-only' | 'no-key' | 'no-profile' | 'no-model'
+export type BlockReason = 'off' | 'local-only' | 'no-key' | 'no-profile' | 'no-model'
 
 function buildClient(profile: AiProfile, apiKey: string | null): LlmClient {
   return profile.apiStyle === 'responses'
@@ -348,6 +370,7 @@ export function getClient(profile: AiProfile): LlmClient {
 
 /** Why a task can't run right now — null if it runs. */
 export function taskBlockReason(task: AiTask): BlockReason | null {
+  if (owlTask(task) && !owlEnabled()) return 'off'
   const profile = getProfile(getTaskProfileId(task))
   if (!profile) return 'no-profile'
   if (isLocalOnly() && !profile.isLocal) return 'local-only'
@@ -398,6 +421,11 @@ export function resolveDecision(): ResolvedDecision | null {
 export function blockMessage(task: AiTask, reason: BlockReason): { de: string; en: string } {
   const label = TASK_LABEL[task]
   switch (reason) {
+    case 'off':
+      return {
+        de: 'Die Eule ist ausgeschaltet (⌘, Einstellungen → Eule)',
+        en: 'The owl is switched off (⌘, Settings → Owl)'
+      }
     case 'local-only':
       return {
         de: `„Nur lokal“ ist aktiv – „${label.de}“ nutzt einen externen Anbieter (⌘, Einstellungen → KI)`,

@@ -4,6 +4,7 @@ import { getSecret, hasSecret } from '@main/auth/secrets'
 import { getSetting, setSetting } from '@main/db'
 import { setLocalOnly } from '@main/privacy'
 import {
+  assignedTaskProfileId,
   budgetBlocks,
   clearProfileKey,
   createProfile,
@@ -230,6 +231,24 @@ describe('resolveTask', () => {
     expect(resolveTask('stt')).toBeNull() // no client — transcribe.ts handles 'apple' itself
     setTaskAssignment('stt', 'openrouter', '')
     expect(getTaskProfileId('stt')).toBe('openrouter')
+  })
+
+  it('owl switched off: sorting, drafts and decisions stop, dictation and the assignment stay', () => {
+    setProfileKey('openrouter', 'k')
+    setTaskAssignment('triage', 'apple', '')
+    setSetting('ai.enabled', '0')
+    expect(getTaskProfileId('triage')).toBe('')
+    expect(getTaskProfileId('draft')).toBe('')
+    expect(taskBlockReason('triage')).toBe('off')
+    expect(taskBlockReason('decision')).toBe('off')
+    expect(resolveTask('draft')).toBeNull()
+    expect(() => requireTask('draft')).toThrow(/ausgeschaltet/)
+    expect(resolveTask('stt')!.profile.id).toBe('openrouter')
+    expect(assignedTaskProfileId('triage')).toBe('apple')
+
+    setSetting('ai.enabled', '1')
+    expect(getTaskProfileId('triage')).toBe('apple')
+    expect(resolveTask('draft')!.profile.id).toBe('openrouter')
   })
 
   it('lehnt Zuordnung auf unbekanntes Profil ab', () => {

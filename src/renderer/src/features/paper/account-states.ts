@@ -72,7 +72,7 @@ export function syncErrorLine(detail: string | null, since: string | null): stri
 }
 
 /** Why relearning the voice produced nothing (ai:refreshStyle reason). */
-export type RelearnFailure = 'local-only' | 'no-key' | 'no-profile' | 'no-model' | 'no-sent'
+export type RelearnFailure = 'off' | 'local-only' | 'no-key' | 'no-profile' | 'no-model' | 'no-sent'
 
 /**
  * Inline reason under a failed RETRAIN. Main reports the reason for the
@@ -81,6 +81,8 @@ export type RelearnFailure = 'local-only' | 'no-key' | 'no-profile' | 'no-model'
  */
 export function relearnFailureKey(reason: RelearnFailure | null): StringKey {
   switch (reason) {
+    case 'off':
+      return 'voiceBlockedOff'
     case 'no-key':
       return 'voiceBlockedNoKey'
     case 'local-only':

@@ -53,6 +53,11 @@ interface CandidateRow {
   body_state: string
 }
 
+/** Follow-up reminders (followup.enabled, default on). */
+function followupsEnabled(): boolean {
+  return getSetting('followup.enabled') !== '0'
+}
+
 function waitDays(): number {
   return Number(getSetting('followup.waitDays') ?? '3')
 }
@@ -108,7 +113,8 @@ export class FollowupRadar {
     try {
       const changedIgnored = this.dismissForwardsWithoutRequest()
       const changedResolve = this.resolveAnswered()
-      const changedNew = await this.discoverCandidates()
+      // Follow-up reminders off: answered mails still resolve, no new ones are found
+      const changedNew = followupsEnabled() ? await this.discoverCandidates() : false
       if (changedIgnored || changedResolve || changedNew) this.push('followups:changed', {})
     } catch (error) {
       console.warn('[followups]', error)

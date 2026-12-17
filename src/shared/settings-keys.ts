@@ -83,7 +83,13 @@ const WRITABLE_EXACT = new Set([
   // Personal meeting rooms as JSON [{name,url}], at most 10
   'meetings.rooms',
   // Automatic update checks (and background download); '0' = off, manual checks stay
-  'updates.autoCheck'
+  'updates.autoCheck',
+  // Settings show expert rows (servers, models, diagnostics); '1' = on, default off
+  'ui.expertSettings',
+  // The owl's on/off switch: '0' stops sorting, drafts and decisions (dictation stays)
+  'ai.enabled',
+  // Follow-up reminders for sent mail without an answer; '0' = off
+  'followup.enabled'
 ])
 
 const WRITABLE_PATTERNS = [
@@ -120,6 +126,9 @@ const ALLOWED_VALUES: Record<string, string[]> = {
   'pgp.postQuantum': BOOL,
   'smime.sign': BOOL,
   'updates.autoCheck': BOOL,
+  'ui.expertSettings': BOOL,
+  'ai.enabled': BOOL,
+  'followup.enabled': BOOL,
   'ai.zdrOnly': BOOL,
   'ai.triageProvider': ['apple', 'openrouter'],
   'ai.draftUseCalendar': BOOL,

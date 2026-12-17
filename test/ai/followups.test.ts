@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { FollowupRadar } from '@main/ai/followups'
 import { upsertEnvelope } from '@main/mail/ingest'
+import { setSetting } from '@main/db'
 import { closeTestDb, createTestDb, makeEnvelope, seedAccount, seedFolder } from '../helpers/db'
 
 describe('FollowupRadar – Weiterleitungen', () => {
@@ -76,5 +77,19 @@ describe('FollowupRadar – Weiterleitungen', () => {
     expect(
       db.prepare('SELECT state, expects_reply FROM followups WHERE message_id = ?').get(messageId)
     ).toEqual({ state: 'dismissed', expects_reply: 0 })
+  })
+
+  it('finds no new follow-ups while follow-up reminders are off', async () => {
+    const messageId = seedForward(
+      'Kannst du das bitte prüfen?\n\nAnfang der weitergeleiteten Nachricht:\nVon: Helpdesk'
+    )
+    db.prepare('DELETE FROM followups WHERE message_id = ?').run(messageId)
+    setSetting('followup.enabled', '0')
+    const radar = new FollowupRadar()
+    radar.init(db, () => {})
+
+    await radar.scan()
+
+    expect(db.prepare('SELECT count(*) n FROM followups').get()).toEqual({ n: 0 })
   })
 })

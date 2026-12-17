@@ -181,6 +181,10 @@ export const SETTINGS_STRINGS = {
     en: 'no sent replies to learn from yet',
     de: 'noch keine gesendeten Antworten zum Lernen'
   },
+  voiceBlockedOff: {
+    en: 'The owl is switched off. Turn it on under Settings › Owl to learn your style.',
+    de: 'Die Eule ist ausgeschaltet. Schalte sie unter Einstellungen › Eule ein, um deinen Stil zu lernen.'
+  },
   voiceBlockedNoKey: {
     en: 'writing runs on OpenRouter and no key is stored — add one, or pick another provider for Writing in Settings → AI',
     de: 'Das Schreiben läuft über OpenRouter und es ist kein Schlüssel hinterlegt – hinterlege einen oder wähle unter Einstellungen → KI einen anderen Anbieter fürs Schreiben'
