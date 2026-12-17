@@ -69,7 +69,7 @@ for (const [w, h] of SIZES) {
         await page.keyboard.press('Escape')
         await expectNoHorizontalOverflow(page, 'calendar')
         await goTo(page, 'tasks')
-        await expectReachable(page, btn(page, /^space — done/i), 'task Done')
+        await expectReachable(page, btn(page, /^done/i), 'task Done')
         await expectNoHorizontalOverflow(page, 'tasks')
       })
 

@@ -109,3 +109,36 @@ export function messageTime(lang: Lang, ts: number | null, now: Date = new Date(
   const date = d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
   return `${date} ${at} ${time}`
 }
+
+export interface DueLabel {
+  text: string
+  /** past: overdue · soon: today or tomorrow · later */
+  when: 'past' | 'soon' | 'later'
+}
+
+/**
+ * Due date in words: "Today", "Tomorrow", "Wed", "16 Dec" (with the year when
+ * it differs). Text that is not an ISO date is shown as it is.
+ */
+export function dueLabel(lang: Lang, due: string, now: Date = new Date()): DueLabel {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(due)
+  if (!m) return { text: due, when: 'later' }
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const days = Math.round((d.getTime() - today.getTime()) / 86_400_000)
+  const de = lang === 'de'
+  const locale = de ? 'de-DE' : 'en-GB'
+  if (days === 0) return { text: de ? 'Heute' : 'Today', when: 'soon' }
+  if (days === 1) return { text: de ? 'Morgen' : 'Tomorrow', when: 'soon' }
+  if (days === -1) return { text: de ? 'Gestern' : 'Yesterday', when: 'past' }
+  const when = days < 0 ? 'past' : 'later'
+  if (days > 1 && days < 7)
+    return { text: d.toLocaleDateString(locale, { weekday: 'short' }), when }
+  const sameYear = d.getFullYear() === now.getFullYear()
+  const text = d.toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' })
+  })
+  return { text, when }
+}

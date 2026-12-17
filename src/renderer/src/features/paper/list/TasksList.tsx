@@ -12,6 +12,7 @@ import {
 } from '@renderer/features/paper/task-navigation'
 import { Empty, Header } from './ListChrome'
 import { nextSelectionIndex, usePaperMove, useScrollToSelected } from './list-helpers'
+import { DueDate } from '@renderer/components/DueDate'
 
 function TaskStatusFilter({
   openCount,
@@ -241,22 +242,7 @@ export function TasksList(): React.JSX.Element {
                   {task.title}
                 </span>
                 <TaskSyncGlyph state={task.syncState} />
-                {task.dueDate && (
-                  <span
-                    className="mchip flex-none"
-                    style={
-                      done
-                        ? { color: 'var(--faint)', border: '1px solid var(--hairline-light)' }
-                        : {
-                            color: 'var(--paper)',
-                            background: 'var(--ac)',
-                            border: '1px solid var(--ac)'
-                          }
-                    }
-                  >
-                    {task.dueDate.toUpperCase()}
-                  </span>
-                )}
+                {task.dueDate && <DueDate due={task.dueDate} done={done} />}
               </div>
               {task.sourceSubject && (
                 <div

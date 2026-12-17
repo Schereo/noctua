@@ -20,12 +20,13 @@
   box-sizing: border-box;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-card);
-  background: var(--raised);
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 6%),
-    0 4px 12px rgb(0 0 0 / 5%);
+  /* No box: the draft sits on the page like the messages below it. A
+     hairline under the actions ends it; focus shows as an accent line. */
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   transition: border-color 160ms ease;
 }
 
@@ -35,7 +36,7 @@
 }
 
 .mail-composer__frame:focus-within {
-  border-color: var(--accent);
+  border-bottom-color: var(--accent);
 }
 
 .mail-composer__editor-shell {
@@ -59,7 +60,7 @@
   width: 100%;
   min-height: 100%;
   flex: 1;
-  padding: 12px 16px 16px;
+  padding: 12px 0 16px;
   outline: none;
   background: transparent;
   color: var(--text);
@@ -266,8 +267,7 @@
   margin: 0;
   padding: 6px 12px;
   border: 0;
-  border-top: 1px solid var(--border);
-  background: var(--pane);
+  background: transparent;
   font: 400 var(--fs-sm)/1.45 var(--font-ui);
 }
 
@@ -407,8 +407,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 10px 12px;
-  border-top: 1px solid var(--border);
+  padding: 10px 0 12px;
+  border-top: 0;
   background: transparent;
 }
 
@@ -782,7 +782,7 @@
    looks like part of the email. */
 .owl-bar-wrap {
   flex-shrink: 0;
-  margin: 10px 12px 0;
+  margin: 10px 0 0;
 }
 
 .owl-bar {

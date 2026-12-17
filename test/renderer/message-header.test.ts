@@ -49,3 +49,16 @@ describe('message header helpers', () => {
     ).toBe('a@x.example, B, C +2')
   })
 })
+
+describe('dueLabel', () => {
+  it('says today, tomorrow, the weekday, then the date, and marks past dates', async () => {
+    const { dueLabel } = await import('@renderer/lib/i18n')
+    expect(dueLabel('en', '2026-12-17', now)).toEqual({ text: 'Today', when: 'soon' })
+    expect(dueLabel('de', '2026-12-18', now)).toEqual({ text: 'Morgen', when: 'soon' })
+    expect(dueLabel('en', '2026-12-16', now)).toEqual({ text: 'Yesterday', when: 'past' })
+    expect(dueLabel('en', '2026-12-20', now)).toEqual({ text: 'Sun', when: 'later' })
+    expect(dueLabel('en', '2026-12-01', now)).toEqual({ text: '1 Dec', when: 'past' })
+    expect(dueLabel('en', '2027-01-30', now).text).toBe('30 Jan 2027')
+    expect(dueLabel('en', 'Friday', now)).toEqual({ text: 'Friday', when: 'later' })
+  })
+})

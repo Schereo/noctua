@@ -6,7 +6,7 @@ import { useAccounts } from '@renderer/queries/accounts'
 import { usePaper, type Mbox, type RowAction } from '@renderer/stores/paper'
 import { useComposer } from '@renderer/stores/composer'
 import { echoConfirmedBy, useSendState } from '@renderer/stores/send'
-import { useI18n, useT, rowTime } from '@renderer/lib/i18n'
+import { dueLabel, useI18n, useT, rowTime } from '@renderer/lib/i18n'
 import { folderTargetKey, foregroundPerf } from '@renderer/lib/foreground-perf'
 import { probeRender } from '@renderer/lib/render-probe'
 import { reportStartupInboxUsable } from '@renderer/lib/startup-signal'
@@ -120,7 +120,7 @@ const MailRow = memo(function MailRow({
             {chipTask && (
               <span className="mail-chip">
                 {t('chipTask')}
-                {row.suggestedTask?.due ? ` · ${row.suggestedTask.due}` : ''}
+                {row.suggestedTask?.due ? ` · ${dueLabel(lang, row.suggestedTask.due).text}` : ''}
               </span>
             )}
             {chipDraft && <span className="mail-chip mail-chip--draft">{t('chipDraftReady')}</span>}
