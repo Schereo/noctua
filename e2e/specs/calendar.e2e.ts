@@ -166,7 +166,8 @@ test.describe('calendar view', () => {
 
   test('typing a date into a series never blanks the editor', async ({ launchApp }) => {
     // Chromium's date field reports every keystroke: "2" in the year is year 0002,
-    // and it takes five-digit years. Both crashed the editor ("Invalid time value").
+    // and it takes five-digit years. Both once crashed the editor ("Invalid time
+    // value"); the field now keeps such values as a draft and hands over full days only.
     const { page } = await launchApp()
     await goTo(page, 'calendar')
     await page.keyboard.press('n')
@@ -176,13 +177,18 @@ test.describe('calendar view', () => {
     const until = page.getByLabel('on a date')
     await until.click()
     await page.keyboard.press('Home')
-    await page.keyboard.type('12162')
+    await page.keyboard.type('12222')
     await expect(page.getByPlaceholder('Title')).toHaveValue('E2E series')
-    await page.keyboard.type('0271')
-    await expect(page.getByPlaceholder('Title')).toHaveValue('E2E series')
-    await expect(btn(page, /^save/i)).toBeDisabled()
+    await page.keyboard.type('030')
+    await expect(until).toHaveValue('2030-12-22')
+    await expect(btn(page, /^save/i)).toBeEnabled()
+    // A fifth year digit stays a draft: the series keeps its end
+    await page.keyboard.type('1')
+    await expect(btn(page, /^save/i)).toBeEnabled()
     const from = page.getByLabel('From', { exact: true })
     await from.click()
+    await expect(until).toHaveValue('2030-12-22')
+    await page.keyboard.press('Home')
     await page.keyboard.type('12162')
     await expect(page.getByPlaceholder('Title')).toHaveValue('E2E series')
     await expect(page.getByRole('alert').filter({ hasText: /went wrong/i })).toHaveCount(0)

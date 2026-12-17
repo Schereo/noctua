@@ -51,6 +51,7 @@ and versioning follows [SemVer](https://semver.org/).
 
 ### Fixed
 
+- **Date fields only take whole dates.** While you type a year, the field keeps what you typed as a draft (year 0002, 0020, a fifth digit) and the event, series end or proposal only changes once it is a real date. Leaving the field with an unfinished date puts the last full date back.
 - **Typing a date no longer blanks the window.** Typing the year of a series end date (or a start date) by hand went through values like year 0002 or 20271, which crashed the event editor and left an empty window. Such half-typed dates are now simply invalid until they are a real day.
 - **A broken part of the window no longer takes the whole app down.** If a view, a side pane or the event editor fails to show, Noctua shows a short message in its place with "Try again" and "Reload window"; the rest of the app keeps working.
 - **Updates reach your other own addresses.** When you invite another address of your own (for example a second account), changes such as a new note now count it as a guest in the editor: Noctua asks whether to send the update instead of quietly saving only.

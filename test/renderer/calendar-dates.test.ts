@@ -4,6 +4,7 @@ import {
   addMonths,
   dayKey,
   diffDays,
+  isCompleteDay,
   isDayKey,
   isoWeek,
   monthGrid,
@@ -153,5 +154,15 @@ describe('isDayKey and years before 1000', () => {
     const ms = wallToUtc('0202-12-16T23:59:59', 'Europe/Berlin')
     expect(Number.isFinite(ms)).toBe(true)
     expect(utcToWall(ms, 'UTC').slice(0, 4)).toBe('0202')
+  })
+})
+
+describe('isCompleteDay (what a date field hands over)', () => {
+  it('only a real day with a year from 1000 on', () => {
+    expect(isCompleteDay('2026-12-22')).toBe(true)
+    expect(isCompleteDay('0002-12-22')).toBe(false)
+    expect(isCompleteDay('0202-12-22')).toBe(false)
+    expect(isCompleteDay('20261-12-22')).toBe(false)
+    expect(isCompleteDay('2026-02-30')).toBe(false)
   })
 })

@@ -604,6 +604,17 @@ describe('guests whose first invitation is still waiting', () => {
     expect(sent[0].mail.ics).toContain('Planung (lang)')
   })
 
+  it('a waiting invitation leaves out a deleted meeting, and its guests get no cancellation', () => {
+    const { objectId } = createEvent(input({ rrule: 'FREQ=WEEKLY;COUNT=4' }))
+    clearOps()
+    deleteEvent(objectId, 'this', '2099-03-30T07:00:00Z')
+    clearOps()
+    flushItipQueue(db, calAccount)
+    expect(sent.map((s) => s.mail.method)).toEqual(['REQUEST'])
+    expect(sent[0].mail.ics).toMatch(/EXDATE[^\r\n]*20990330T090000/)
+    expect(sent[0].mail.subject).toBe('Einladung: Planung')
+  })
+
   it('deleting the event before the invitation went out sends nothing', () => {
     const { objectId } = createEvent(input())
     clearOps()
@@ -693,6 +704,53 @@ describe('an update that is still waiting when the event is edited again', () =>
     expect(sent[0].mail.text).toContain('Raum 3')
     expect(sent[0].mail.text).toContain('Vorher: Büro')
     expect(sent[0].mail.text).not.toContain('Raum 2')
+  })
+
+  it('leaves out a meeting deleted without notifying', () => {
+    const { objectId: id } = createEvent(input({ rrule: 'FREQ=WEEKLY;COUNT=4' }))
+    clearOps()
+    flushItipQueue(db, calAccount)
+    sent.length = 0
+    updateEvent(id, 'all', null, { location: 'Raum 2' }, db, undefined, { notifyAttendees: true })
+    deleteEvent(id, 'this', '2099-03-30T07:00:00Z', db, undefined, { notifyAttendees: false })
+    clearOps()
+    flushItipQueue(db, calAccount)
+    expect(sent.map((s) => s.mail.method)).toEqual(['REQUEST'])
+    const mail = sent[0].mail
+    expect(ev(mail.ics).getFirstPropertyValue('location')).toBe('Raum 2')
+    expect(mail.ics).toMatch(/EXDATE[^\r\n]*20990330T090000/)
+    expect(mail.text).toContain('Vorher: Büro')
+    expect(validateItip(mail.ics, { method: 'REQUEST', from: 'me@mail.example.com' })).toEqual([])
+  })
+
+  it('drops an update about a meeting that is deleted without notifying', () => {
+    const { objectId: id } = createEvent(input({ rrule: 'FREQ=WEEKLY;COUNT=4' }))
+    clearOps()
+    flushItipQueue(db, calAccount)
+    sent.length = 0
+    updateEvent(id, 'this', '2099-03-30T07:00:00Z', { location: 'Raum 2' }, db, undefined, {
+      notifyAttendees: true
+    })
+    deleteEvent(id, 'this', '2099-03-30T07:00:00Z', db, undefined, { notifyAttendees: false })
+    clearOps()
+    expect(flushItipQueue(db, calAccount)).toBe(0)
+  })
+
+  it('leaves out meetings deleted from this one on, and keeps the later edit', () => {
+    const { objectId: id } = createEvent(input({ rrule: 'FREQ=WEEKLY;COUNT=4' }))
+    clearOps()
+    flushItipQueue(db, calAccount)
+    sent.length = 0
+    updateEvent(id, 'all', null, { location: 'Raum 2' }, db, undefined, { notifyAttendees: true })
+    deleteEvent(id, 'following', '2099-04-06T07:00:00Z', db, undefined, {
+      notifyAttendees: false
+    })
+    clearOps()
+    flushItipQueue(db, calAccount)
+    expect(sent.map((s) => s.mail.method)).toEqual(['REQUEST'])
+    const rrule = String(ev(sent[0].mail.ics).getFirstPropertyValue('rrule'))
+    expect(rrule).not.toContain('COUNT=4')
+    expect(ev(sent[0].mail.ics).getFirstPropertyValue('location')).toBe('Raum 2')
   })
 
   it('a quiet edit with nothing waiting still sends nothing', () => {
