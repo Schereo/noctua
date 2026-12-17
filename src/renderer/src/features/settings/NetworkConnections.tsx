@@ -44,13 +44,8 @@ export function NetworkConnections(): React.JSX.Element {
   const data = query.data
 
   return (
-    <section className="tint-card" style={{ padding: '14px 16px', minWidth: 0, marginTop: 14 }}>
-      <div className="flex items-center gap-2">
-        <span style={{ width: 6, height: 6, background: 'var(--ac)', flex: 'none' }} />
-        <span className="mlabel" style={{ color: 'var(--ink)' }}>
-          11 · {t('techNetTitle')}
-        </span>
-        <span style={{ flex: 1, borderTop: '1px solid var(--hairline)' }} />
+    <section className="sblock" aria-label={t('techNetTitle')}>
+      <div className="flex items-center justify-end gap-2">
         {data && (
           <span className="mlabel" style={{ color: data.localOnly ? 'var(--ac)' : 'var(--muted)' }}>
             {data.localOnly ? t('techNetLocalOnlyOn') : t('techNetLocalOnlyOff')}

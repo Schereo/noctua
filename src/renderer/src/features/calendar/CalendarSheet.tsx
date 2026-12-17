@@ -79,8 +79,7 @@ function startNewEvent(
 
 function NoAccount(): React.JSX.Element {
   const t = useT()
-  const setView = usePaper((s) => s.setView)
-  const setSetSel = usePaper((s) => s.setSetSel)
+  const openSettings = usePaper((s) => s.openSettings)
   return (
     <div className="sheet-card flex min-w-0 flex-1 flex-col items-center justify-center">
       <div style={{ marginBottom: 10 }}>
@@ -98,14 +97,7 @@ function NoAccount(): React.JSX.Element {
       <div className="mmeta" style={{ color: 'var(--faint)', margin: '8px 0 14px' }}>
         {t('cvNoAccountSub')}
       </div>
-      <button
-        type="button"
-        className="ink-btn"
-        onClick={() => {
-          setSetSel('calendars')
-          setView('settings')
-        }}
-      >
+      <button type="button" className="ink-btn" onClick={() => openSettings('calendar')}>
         {t('cvOpenSettings')}
       </button>
     </div>

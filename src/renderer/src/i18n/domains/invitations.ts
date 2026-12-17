@@ -190,10 +190,6 @@ export const INVITATION_STRINGS = {
 
   // ── Settings › Calendars & contacts › Invitations ──
   ivSetHead: { en: 'Invitations', de: 'Einladungen' },
-  ivSetSub: {
-    en: 'Who sends them, what guests hear about changes, and video calls.',
-    de: 'Wer sie verschickt, was Gäste von Änderungen erfahren, und Videoanrufe.'
-  },
   ivSetSender: { en: 'Who sends invitations', de: 'Wer Einladungen verschickt' },
   ivSetSenderServer: { en: 'Your calendar server', de: 'Dein Kalenderserver' },
   ivSetSenderServerSub: {

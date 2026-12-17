@@ -166,9 +166,7 @@ export function OwlView(): React.JSX.Element {
 
   /** Deep link of the sleeping owl: Settings → Intelligence. */
   const openIntelSettings = (): void => {
-    const st = usePaper.getState()
-    st.setView('settings')
-    st.setSetSel('intel')
+    usePaper.getState().openSettings('owl')
   }
 
   /** Ask a question — without a key it must neither throw nor silently fizzle. */

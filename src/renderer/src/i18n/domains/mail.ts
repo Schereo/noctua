@@ -184,8 +184,8 @@ export const MAIL_STRINGS = {
   triagePriority: { en: 'Priority {n} of 5', de: 'Priorität {n} von 5' },
   triageNeedsReply: { en: 'Needs a reply', de: 'Antwort nötig' },
   prioNote: {
-    en: 'priority 4+ raises a desktop notification · 5 rings — set in Settings → AI',
-    de: 'Ab Priorität 4 gibt es eine Desktop-Benachrichtigung, bei 5 zusätzlich einen Signalton – einstellbar unter Einstellungen → KI'
+    en: 'priority 4+ raises a desktop notification · 5 rings — set in Settings → Owl',
+    de: 'Ab Priorität 4 gibt es eine Desktop-Benachrichtigung, bei 5 zusätzlich einen Signalton – einstellbar unter Einstellungen → Eule'
   },
   needsYou: { en: 'Needs you', de: 'Braucht dich' },
   needsYouAll: { en: 'All', de: 'Alle' },
@@ -440,19 +440,8 @@ export const MAIL_STRINGS = {
     en: 'Your own folders appear after the next sync.',
     de: 'Eigene Ordner erscheinen nach dem nächsten Abgleich.'
   },
-  setAppearance: { en: 'Appearance', de: 'Darstellung' },
-  setAppearanceSub: {
-    en: 'theme, light or dark, text size',
-    de: 'Farbschema, hell oder dunkel, Textgröße'
-  },
   appearanceHead: { en: 'Appearance', de: 'Darstellung' },
-  mailboxHead: { en: 'Folders', de: 'Ordner' },
   showFoldersLabel: { en: 'Show folders', de: 'Ordner anzeigen' },
-  showFoldersHint: {
-    en: "Browse each account's folders next to the unified inbox. Your own folders sync in the background once this is on.",
-    de: 'Die Ordner jedes Kontos neben dem gemeinsamen Posteingang durchsuchen. Eigene Ordner werden dann im Hintergrund abgeglichen.'
-  },
-  junkAlways: { en: 'Always', de: 'Immer' },
   junkAlwaysNote: {
     en: 'Junk and spam folders never appear in the unified inbox, “needs you” or search — open them only on purpose.',
     de: 'Spam-Ordner erscheinen nie im gemeinsamen Posteingang, bei „Braucht dich“ oder in der Suche – nur, wenn du sie gezielt öffnest.'
@@ -476,11 +465,6 @@ export const MAIL_STRINGS = {
   textSizeHint: {
     en: '⌘+ and ⌘− change it from anywhere, ⌘0 resets.',
     de: '⌘+ und ⌘− ändern sie überall, ⌘0 setzt sie zurück.'
-  },
-  panesHead: { en: 'Panes', de: 'Spalten' },
-  panesHint: {
-    en: 'Drag a pane’s edge to resize it; the small tab on the edge collapses it. Narrow windows collapse panes automatically so the email keeps its room.',
-    de: 'Spaltenrand ziehen ändert die Breite, die kleine Lasche am Rand klappt ein. In schmalen Fenstern klappen Spalten automatisch ein, damit die E-Mail Platz behält.'
   },
   panesReset: { en: 'Reset widths', de: 'Breiten zurücksetzen' },
   barAria: { en: 'Email actions', de: 'E-Mail-Aktionen' },
@@ -533,59 +517,6 @@ export const MAIL_STRINGS = {
   toastEventAddFailed: {
     en: 'Event could not be added',
     de: 'Der Termin konnte nicht hinzugefügt werden'
-  },
-  draftCalendarHead: { en: 'Availability in drafts', de: 'Verfügbarkeit in Entwürfen' },
-  draftCalendarSub: {
-    en: 'Reply drafts can propose free slots',
-    de: 'Antwortentwürfe können freie Zeiten vorschlagen'
-  },
-  draftCalendarToggle: {
-    en: 'Use my calendar for meeting requests',
-    de: 'Meinen Kalender bei Terminanfragen nutzen'
-  },
-  draftCalendarNoteOn: {
-    en: 'Only free time slots (no titles, places or attendees) go into the prompt — and to the AI provider you chose.',
-    de: 'Nur freie Zeitfenster (keine Titel, Orte oder Teilnehmende) gehen in den Prompt – und damit an den gewählten KI-Anbieter.'
-  },
-  draftCalendarNoteOff: {
-    en: 'Drafts never see your calendar.',
-    de: 'Entwürfe sehen deinen Kalender nie.'
-  },
-  draftCalendarNoAccount: {
-    en: 'Takes effect once a calendar account is connected.',
-    de: 'Wirkt, sobald ein Kalender verbunden ist.'
-  },
-  localThinkingHead: { en: 'Thinking models', de: 'Denkende Modelle' },
-  localThinkingSub: {
-    en: 'Local models may reason while writing',
-    de: 'Lokale Modelle dürfen beim Schreiben nachdenken'
-  },
-  localThinkingToggle: {
-    en: 'Let local models think while drafting replies',
-    de: 'Lokale Modelle beim Entwerfen nachdenken lassen'
-  },
-  localThinkingNoteOn: {
-    en: 'Measured on a 9B model: a better reply, but 50–90 s per draft instead of 0.3 s. The composer shows "thinking…" while the model works. If an answer still comes back empty, Noctua repeats the request without thinking.',
-    de: 'Gemessen an einem 9B-Modell: bessere Antwort, aber 50–90 s pro Entwurf statt 0,3 s. Der Editor zeigt so lange „denkt nach …“. Kommt trotzdem nichts zurück, wiederholt Noctua die Anfrage ohne Nachdenken.'
-  },
-  localThinkingNoteOff: {
-    en: 'Drafts are written immediately. Thinking stays off for local models; it does not affect cloud providers.',
-    de: 'Entwürfe entstehen sofort. Für lokale Modelle bleibt das Nachdenken aus; für Cloud-Anbieter ändert sich nichts.'
-  },
-
-  tasksAutoHead: { en: 'Tasks from email', de: 'Aufgaben aus E-Mails' },
-  tasksAutoSub: {
-    en: 'The owl spots to-dos while reading',
-    de: 'Die Eule erkennt To-dos beim Lesen'
-  },
-  tasksAutoToggle: { en: 'Create tasks automatically', de: 'Aufgaben automatisch anlegen' },
-  tasksAutoNoteOn: {
-    en: 'Found tasks go straight to your list.',
-    de: 'Gefundene Aufgaben landen direkt in deiner Liste.'
-  },
-  tasksAutoNoteOff: {
-    en: 'Suggestion in the email only — accept with T.',
-    de: 'Nur als Vorschlag in der E-Mail – übernehmen mit T.'
   },
 
   // Mail basics (audit A1–A5): forward, attachments, delete, read state, flag

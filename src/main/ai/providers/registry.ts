@@ -428,8 +428,8 @@ export function blockMessage(task: AiTask, reason: BlockReason): { de: string; e
       }
     case 'local-only':
       return {
-        de: `„Nur lokal“ ist aktiv – „${label.de}“ nutzt einen externen Anbieter (⌘, Einstellungen → KI)`,
-        en: `Local only is on, and “${label.en}” uses an external provider (⌘, Settings → AI)`
+        de: `„Nur lokal“ ist aktiv – „${label.de}“ nutzt einen externen Anbieter (⌘, Einstellungen → Eule)`,
+        en: `Local only is on, and “${label.en}” uses an external provider (⌘, Settings → Owl)`
       }
     case 'no-key':
       return {
@@ -438,13 +438,13 @@ export function blockMessage(task: AiTask, reason: BlockReason): { de: string; e
       }
     case 'no-model':
       return {
-        de: `Für „${label.de}“ ist kein Modell gewählt (⌘, Einstellungen → KI)`,
-        en: `No model is chosen for “${label.en}” (⌘, Settings → AI)`
+        de: `Für „${label.de}“ ist kein Modell gewählt (⌘, Einstellungen → Eule)`,
+        en: `No model is chosen for “${label.en}” (⌘, Settings → Owl)`
       }
     case 'no-profile':
       return {
-        de: `Für „${label.de}“ ist kein gültiger Anbieter gewählt (⌘, Einstellungen → KI)`,
-        en: `No valid provider is chosen for “${label.en}” (⌘, Settings → AI)`
+        de: `Für „${label.de}“ ist kein gültiger Anbieter gewählt (⌘, Einstellungen → Eule)`,
+        en: `No valid provider is chosen for “${label.en}” (⌘, Settings → Owl)`
       }
   }
 }

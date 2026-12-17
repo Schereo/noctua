@@ -1,3 +1,4 @@
+import { useReportProblem } from '@renderer/stores/report-problem'
 import { usePaper } from '@renderer/stores/paper'
 import { useComposer } from '@renderer/stores/composer'
 import { useUiStore } from '@renderer/stores/ui'
@@ -146,6 +147,13 @@ export function installPaperKeymap(accountIds: () => readonly number[]): () => v
         dispatch('compose', 'escape')
         return
       }
+      // Settings: Esc (outside a field and any dialog) goes back to the mail
+      if (paper.view === 'settings') {
+        if (!typing && !ui.addAccountOpen && !useReportProblem.getState().open) {
+          paper.setView('inbox')
+        }
+        return
+      }
       // Waiting view: Esc aborts a running nudge dictation or rephrasing
       if (paper.view === 'waiting') {
         dispatch('waiting', 'escape')
@@ -205,6 +213,8 @@ export function installPaperKeymap(accountIds: () => readonly number[]): () => v
       return
     }
     if (k === 'j' || k === 'k' || k === 'ArrowDown' || k === 'ArrowUp') {
+      // Settings is one scrolling page: the arrows scroll it, j/k switch pages
+      if (view === 'settings' && k.startsWith('Arrow')) return
       e.preventDefault()
       const dir = k === 'j' || k === 'ArrowDown' ? 1 : -1
       window.dispatchEvent(new CustomEvent('paper:move', { detail: dir }))

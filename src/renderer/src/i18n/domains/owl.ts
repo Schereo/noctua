@@ -38,16 +38,16 @@ export const OWL_STRINGS = {
     de: 'Antwort mit Quellen aus den treffern unten'
   },
   owlAskDisabled: {
-    en: 'the owl sleeps — add a key in Settings → AI',
-    de: 'Die Eule schläft – hinterlege einen Schlüssel unter Einstellungen → KI'
+    en: 'the owl sleeps — add a key in Settings → Owl',
+    de: 'Die Eule schläft – hinterlege einen Schlüssel unter Einstellungen → Eule'
   },
   owlAskLocalOnly: {
-    en: 'the owl sleeps — Local only is on, pick a local writing model in Settings → AI',
-    de: 'Die Eule schläft – „Nur lokal“ ist aktiv, wähle ein lokales Schreibmodell unter Einstellungen → KI'
+    en: 'the owl sleeps — Local only is on, pick a local writing model in Settings → Owl',
+    de: 'Die Eule schläft – „Nur lokal“ ist aktiv, wähle ein lokales Schreibmodell unter Einstellungen → Eule'
   },
   owlAskNoModel: {
-    en: 'the owl sleeps — pick a writing model in Settings → AI',
-    de: 'Die Eule schläft – wähle ein Schreibmodell unter Einstellungen → KI'
+    en: 'the owl sleeps — pick a writing model in Settings → Owl',
+    de: 'Die Eule schläft – wähle ein Schreibmodell unter Einstellungen → Eule'
   },
   owlHitsLabel: { en: 'Email · Best matches', de: 'E-Mails · Beste Treffer' },
   owlHitsNote: {
@@ -194,17 +194,13 @@ export const OWL_STRINGS = {
   helpOwlNew: { en: 'ask the owl: new question', de: 'die Eule fragen: neue Frage' },
   helpShowHelp: { en: 'show this help', de: 'diese Hilfe zeigen' },
   helpSingleKeysOff: {
-    en: 'Single-key shortcuts are off — turn them on in Settings › Appearance.',
-    de: 'Einzeltasten-Kürzel sind aus – einschalten unter Einstellungen › Darstellung.'
+    en: 'Single-key shortcuts are off — turn them on in Settings › General.',
+    de: 'Einzeltasten-Kürzel sind aus – einschalten unter Einstellungen › Allgemein.'
   },
   composeRevealCcHint: { en: 'Add CC (⌘⇧C)', de: 'CC hinzufügen (⌘⇧C)' },
   composeRevealBccHint: { en: 'Add BCC (⌘⇧B)', de: 'BCC hinzufügen (⌘⇧B)' },
   keyboardHead: { en: 'Keyboard', de: 'Tastatur' },
   singleKeysLabel: { en: 'Single-key shortcuts', de: 'Einzeltasten-Kürzel' },
-  singleKeysHint: {
-    en: 'r, a, e, j/k and other keys without ⌘ run commands outside text fields. Turn off if you use speech input or press keys by accident; ⌘ shortcuts, Esc and the arrow keys keep working.',
-    de: 'r, a, e, j/k und andere Tasten ohne ⌘ lösen außerhalb von Textfeldern Befehle aus. Schalte sie aus, wenn du Spracheingabe nutzt oder versehentlich Tasten drückst; ⌘-Kürzel, Esc und die Pfeiltasten funktionieren weiter.'
-  },
   helpFilter: { en: 'filter by account · 0 shows all', de: 'nach Konto filtern · 0 zeigt alle' },
   helpViews: {
     en: 'go straight to inbox · waiting · tasks · calendar',

@@ -77,15 +77,6 @@ export function RulesSection(): React.JSX.Element {
 
   return (
     <div>
-      <div className="flex flex-wrap items-baseline gap-2">
-        <span className="mlabel" style={{ color: 'var(--ac)' }}>
-          {t('rulesHead')}
-        </span>
-        <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
-          {t('rulesSub')}
-        </span>
-      </div>
-
       {/* Describe → draft: input + DRAFT key (↵ in the field does the same) */}
       <div className="flex gap-2" style={{ marginTop: 10 }}>
         <input

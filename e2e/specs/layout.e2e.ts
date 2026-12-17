@@ -7,6 +7,7 @@ import {
   goTo,
   openSettings,
   openThread,
+  SETTINGS_PAGE_NAMES,
   type SettingsPage
 } from '../support/ui'
 
@@ -22,17 +23,7 @@ const SIZES = [
   [1440, 900]
 ] as const
 const TEXT_SIZES = ['default', 'larger'] as const
-const SETTINGS: SettingsPage[] = [
-  'accounts',
-  'calendars',
-  'privacy',
-  'encryption',
-  'appearance',
-  'style',
-  'signature',
-  'ai',
-  'tech'
-]
+const SETTINGS: SettingsPage[] = SETTINGS_PAGE_NAMES
 
 for (const [w, h] of SIZES) {
   for (const textSize of TEXT_SIZES) {
@@ -73,8 +64,11 @@ for (const [w, h] of SIZES) {
         await expectNoHorizontalOverflow(page, 'tasks')
       })
 
-      test('every settings page fits', async ({ launchApp }) => {
-        const { page } = await launchApp(opts)
+      test('every settings page fits, expert rows included', async ({ launchApp }) => {
+        const { page } = await launchApp({
+          ...opts,
+          settings: { ...opts.settings, 'ui.expertSettings': '1' }
+        })
         for (const s of SETTINGS) {
           await openSettings(page, s)
           await expectNoHorizontalOverflow(page, `settings ${s}`)

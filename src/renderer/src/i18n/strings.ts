@@ -10,6 +10,7 @@ import { ORGANIZER_TOOL_STRINGS } from './domains/organizer-tools'
 import { OWL_STRINGS } from './domains/owl'
 import { SECURITY_STRINGS } from './domains/security'
 import { SETTINGS_STRINGS } from './domains/settings'
+import { SETTINGS_PAGE_STRINGS } from './domains/settings-pages'
 import { TECH_STRINGS } from './domains/tech'
 
 export type Lang = 'de' | 'en'
@@ -22,6 +23,7 @@ const table = {
   ...OWL_STRINGS,
   ...ONBOARDING_STRINGS,
   ...SETTINGS_STRINGS,
+  ...SETTINGS_PAGE_STRINGS,
   ...TECH_STRINGS,
   ...SECURITY_STRINGS,
   ...FRAME_STRINGS

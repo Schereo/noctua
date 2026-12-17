@@ -6,7 +6,7 @@ const PASSWORD = 'e2e-lock-pass'
 
 async function turnOnLock(page: Page, password = PASSWORD, repeat = password): Promise<void> {
   await openSettings(page, 'privacy')
-  await btn(page, /lock with a password/i).click()
+  await page.getByRole('switch', { name: /lock with (a password|touch id)/i }).click()
   await page.getByPlaceholder('Unlock password').fill(password)
   await page.getByPlaceholder('Repeat password').fill(repeat)
   await btn(page, /^turn on$/i).click()

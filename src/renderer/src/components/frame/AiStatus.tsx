@@ -24,11 +24,7 @@ export function AiStatus(): React.JSX.Element {
         className="ai-status"
         data-tone={view.tone}
         aria-label={t('aiStatusAria', { label, status })}
-        onClick={() => {
-          const paper = usePaper.getState()
-          paper.setSetSel('intel')
-          paper.setView('settings')
-        }}
+        onClick={() => usePaper.getState().openSettings('owl')}
       >
         <span className="ai-status__dot dot" aria-hidden="true" />
         <span className="ai-status__text" aria-hidden="true">

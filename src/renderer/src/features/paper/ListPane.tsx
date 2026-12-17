@@ -6,7 +6,6 @@ import { CalendarSidebar } from '@renderer/features/calendar/CalendarSidebar'
 import { InboxList } from './list/InboxList'
 import { WaitingList } from './list/WaitingList'
 import { TasksList } from './list/TasksList'
-import { SettingsList } from './list/SettingsList'
 
 export function ListPane(): React.JSX.Element {
   const t = useT()
@@ -24,7 +23,6 @@ export function ListPane(): React.JSX.Element {
       {view === 'tasks' && <TasksList />}
       {view === 'calendar' && <CalendarSidebar />}
       {view === 'chat' && <OwlConversationsPane />}
-      {view === 'settings' && <SettingsList />}
       <div
         className="key-hints flex flex-none flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-ink"
         style={{

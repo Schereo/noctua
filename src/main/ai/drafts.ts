@@ -241,7 +241,7 @@ ${BASE_STYLE_RULES}${profileBlock}${contactBlock}${formality}${styleInstructions
   // providers). Thinking does help a small model write a better reply — measured
   // with a 9B model: off = 14 tokens/0.3 s but a vague or invented sentence,
   // on = 3,800-6,500 tokens/50-90 s and a correct one. Opt-in via
-  // `ai.localThinking` (Settings → AI); the budget then grows with it.
+  // `ai.localThinking` (Settings → Owl); the budget then grows with it.
   const writing = writingRequestOptions(aiProfile, 1500)
   const { usage } = await client.stream(
     {

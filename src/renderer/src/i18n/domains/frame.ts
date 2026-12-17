@@ -37,10 +37,6 @@ export const FRAME_STRINGS = {
   searchFooterDictate: { en: 'dictate', de: 'diktieren' },
 
   // ── Appearance ──
-  appearanceIntro: {
-    en: 'One layout, your colors. Every theme meets WCAG AA contrast, in light and in dark.',
-    de: 'Ein Layout, deine Farben. Jedes Farbschema erfüllt den WCAG-AA-Kontrast, hell wie dunkel.'
-  },
   themePickHead: { en: 'Theme', de: 'Farbschema' },
   themeNoctua: { en: 'Noctua', de: 'Noctua' },
   themeNoctuaDesc: { en: 'Clean white, one blue accent', de: 'Klares Weiß, ein blauer Akzent' },

@@ -49,6 +49,7 @@ const modelInfoSchema = z.object({
 
 /** Why a task doesn't run: the owl is switched off, Local only, no key, no provider, no model. */
 export const blockReasonSchema = z.enum(['off', 'local-only', 'no-key', 'no-profile', 'no-model'])
+export type BlockReason = z.infer<typeof blockReasonSchema>
 
 const taskAssignmentSchema = z.object({
   /** Profile ID or 'apple' (on-device, triage only) */

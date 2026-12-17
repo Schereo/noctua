@@ -8,6 +8,7 @@ import { ORGANIZER_TOOL_STRINGS } from '@renderer/i18n/domains/organizer-tools'
 import { OWL_STRINGS } from '@renderer/i18n/domains/owl'
 import { SECURITY_STRINGS } from '@renderer/i18n/domains/security'
 import { SETTINGS_STRINGS } from '@renderer/i18n/domains/settings'
+import { SETTINGS_PAGE_STRINGS } from '@renderer/i18n/domains/settings-pages'
 import { TECH_STRINGS } from '@renderer/i18n/domains/tech'
 import { FRAME_STRINGS } from '@renderer/i18n/domains/frame'
 
@@ -35,6 +36,7 @@ describe('String-Tabelle: Vollständigkeit', () => {
       ['owl', OWL_STRINGS],
       ['onboarding', ONBOARDING_STRINGS],
       ['settings', SETTINGS_STRINGS],
+      ['settings-pages', SETTINGS_PAGE_STRINGS],
       ['tech', TECH_STRINGS],
       ['security', SECURITY_STRINGS],
       ['frame', FRAME_STRINGS]

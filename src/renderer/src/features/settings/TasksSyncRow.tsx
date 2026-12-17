@@ -4,11 +4,11 @@ import { cleanIpcError, invoke } from '@renderer/lib/ipc'
 import { useT } from '@renderer/lib/i18n'
 import { toast } from '@renderer/stores/toast'
 import { useTasksSyncSettings } from '@renderer/queries/tasks'
+import { Row } from './ui/SettingsUi'
 
-// Settings → Accounts: „Aufgaben synchronisieren mit …“ (Phase 3.2). One
-// CalDAV task list (VTODO) overall; off by default.
+// Settings › Calendar: sync tasks with one CalDAV task list (VTODO); off by default.
 
-export function TasksSyncSection(): React.JSX.Element | null {
+export function TasksSyncRow(): React.JSX.Element | null {
   const t = useT()
   const queryClient = useQueryClient()
   const settings = useTasksSyncSettings()
@@ -30,16 +30,9 @@ export function TasksSyncSection(): React.JSX.Element | null {
   }
 
   return (
-    <div style={{ marginTop: 16 }}>
-      <div className="mlabel" style={{ color: 'var(--muted)' }}>
-        {t('taskSyncHead')}
-      </div>
-      <div style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)', marginTop: 4 }}>
-        {t('taskSyncNote')}
-      </div>
+    <Row id="tasksSync" label={t('taskSyncHead')} desc={t('taskSyncNote')}>
       <select
-        className="paper-input"
-        style={{ marginTop: 8 }}
+        className="ssel"
         value={settings.data?.calendarId ?? ''}
         disabled={busy}
         aria-label={t('taskSyncHead')}
@@ -52,6 +45,6 @@ export function TasksSyncSection(): React.JSX.Element | null {
           </option>
         ))}
       </select>
-    </div>
+    </Row>
   )
 }

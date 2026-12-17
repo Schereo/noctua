@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { invoke } from '@renderer/lib/ipc'
-import { useAccounts } from '@renderer/queries/accounts'
+import type { AccountSummary } from '@shared/types'
 import { toast } from '@renderer/stores/toast'
 import { useT } from '@renderer/lib/i18n'
 import type { StringKey } from '@renderer/i18n/strings'
 import { useStyleProfile } from '@renderer/features/paper/useVoiceTag'
-import { accountLabels } from '@renderer/lib/accountLabels'
 import {
   renderSignatureText,
   signatureImageBackground,
@@ -103,16 +102,12 @@ async function fileToSignatureImage(file: File): Promise<{
   }
 }
 
-export function SigSheet(): React.JSX.Element {
+/** The signature builder of one account (Settings › Accounts › Signature). */
+export function SignatureEditor({ account }: { account: AccountSummary }): React.JSX.Element {
   const t = useT()
   const queryClient = useQueryClient()
-  const accounts = useAccounts()
-  const accs = accounts.data ?? []
-  const labels = accountLabels(accs)
-  const [addrId, setAddrId] = useState<number | null>(null)
-  const account = accs.find((a) => a.id === addrId) ?? accs[0]
-  const accountId = account?.id
-  const profile = useStyleProfile(account?.id ?? null)
+  const accountId = account.id
+  const profile = useStyleProfile(account.id)
   const [cfg, setCfg] = useState<SigConfig | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const pendingSaves = useRef(
@@ -132,15 +127,14 @@ export function SigSheet(): React.JSX.Element {
   }, [])
 
   // Discard the old configuration when the address changes (render adjustment)
-  const [cfgAccountId, setCfgAccountId] = useState(account?.id)
-  if (cfgAccountId !== account?.id) {
-    setCfgAccountId(account?.id)
+  const [cfgAccountId, setCfgAccountId] = useState(account.id)
+  if (cfgAccountId !== account.id) {
+    setCfgAccountId(account.id)
     setCfg(null)
   }
 
   // Load the configuration of the selected address
   useEffect(() => {
-    if (!account) return
     let cancelled = false
     void invoke('settings:get', { key: `sig.${account.id}` }).then((r) => {
       if (cancelled) return
@@ -165,11 +159,10 @@ export function SigSheet(): React.JSX.Element {
     // Deliberately bound only to the account ID: a new account object after every
     // refetch must not reload the configuration.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [account?.id])
+  }, [account.id])
 
   // Only used in event handlers — the React Compiler memoizes on its own
   const persist = (next: SigConfig): void => {
-    if (accountId === undefined) return
     setCfg(next)
     const serialized = JSON.stringify(next)
     queryClient.setQueryData(['signature', accountId], { value: serialized })
@@ -193,9 +186,7 @@ export function SigSheet(): React.JSX.Element {
     pendingSaves.current.set(targetAccountId, { timer, flush })
   }
 
-  if (!account || !cfg) {
-    return <div className="sheet-card flex min-w-0 flex-1" style={{ padding: '24px 28px' }} />
-  }
+  if (!cfg) return <div />
 
   const blockLabel = (k: string): string => t(`sigBlock_${k}` as StringKey)
 
@@ -257,26 +248,7 @@ export function SigSheet(): React.JSX.Element {
       : null
 
   return (
-    <div className="sheet-card min-w-0 flex-1 overflow-y-auto" style={{ padding: '24px 28px' }}>
-      <div style={{ font: '500 var(--fs-xl) var(--serif)' }}>{t('sigHead')}</div>
-      <div className="mmeta" style={{ marginTop: 5, letterSpacing: 0 }}>
-        {t('sigSub')}
-      </div>
-
-      <div className="flex flex-wrap gap-1.5" style={{ marginTop: 14 }}>
-        {accs.map((a) => (
-          <button
-            type="button"
-            key={a.id}
-            onClick={() => setAddrId(a.id)}
-            aria-pressed={a.id === account.id}
-            style={chip(a.id === account.id)}
-          >
-            {labels.get(a.id)}
-          </button>
-        ))}
-      </div>
-
+    <div className="sig-editor">
       <div
         className="ink-card"
         style={{ padding: 14, marginTop: 14, maxWidth: 640, boxSizing: 'border-box' }}
@@ -610,7 +582,7 @@ export function SigSheet(): React.JSX.Element {
             {t('sigPreview')}
           </span>
           <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
-            {t('sigPreviewSub', { addr: labels.get(account.id) ?? account.email })}
+            {t('sigPreviewSub', { addr: account.email })}
           </span>
         </div>
         <div className="rail-card" style={{ padding: '16px 18px', marginTop: 10 }}>

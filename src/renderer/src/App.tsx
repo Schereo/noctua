@@ -8,8 +8,7 @@ import {
   railOpen,
   TEXT_SCALE,
   usePaper,
-  type PaperView,
-  type SettingsSection
+  type PaperView
 } from '@renderer/stores/paper'
 import { useAppearance } from '@renderer/theme/useAppearance'
 import { PartBoundary } from '@renderer/components/ErrorBoundary'
@@ -56,38 +55,8 @@ import { ToastHost } from '@renderer/components/paper/Toast'
 import { OwlView } from '@renderer/features/owl/OwlView'
 import { AddAccountDialog } from '@renderer/features/onboarding/AddAccountDialog'
 
-const AccountsSheet = lazy(() =>
-  import('@renderer/features/settings/AccountsSheet').then((m) => ({ default: m.AccountsSheet }))
-)
-const AppearanceSheet = lazy(() =>
-  import('@renderer/features/settings/AppearanceSheet').then((m) => ({
-    default: m.AppearanceSheet
-  }))
-)
-const CalendarsSheet = lazy(() =>
-  import('@renderer/features/settings/CalendarsSheet').then((m) => ({
-    default: m.CalendarsSheet
-  }))
-)
-const EncryptionSheet = lazy(() =>
-  import('@renderer/features/settings/EncryptionSheet').then((m) => ({
-    default: m.EncryptionSheet
-  }))
-)
-const PrivacySheet = lazy(() =>
-  import('@renderer/features/settings/PrivacySheet').then((m) => ({ default: m.PrivacySheet }))
-)
-const StyleSheetView = lazy(() =>
-  import('@renderer/features/settings/StyleSheetView').then((m) => ({ default: m.StyleSheetView }))
-)
-const SigSheet = lazy(() =>
-  import('@renderer/features/paper/SigSheet').then((m) => ({ default: m.SigSheet }))
-)
-const IntelSheet = lazy(() =>
-  import('@renderer/features/settings/IntelSheet').then((m) => ({ default: m.IntelSheet }))
-)
-const TechSheet = lazy(() =>
-  import('@renderer/features/settings/TechSheet').then((m) => ({ default: m.TechSheet }))
+const SettingsView = lazy(() =>
+  import('@renderer/features/settings/SettingsView').then((m) => ({ default: m.SettingsView }))
 )
 
 /** Window width for the automatic column split (pane-layout.ts). */
@@ -159,24 +128,17 @@ function CenterSheet(): React.JSX.Element {
   // Scoped subscriptions: the center sheet re-renders on unrelated store
   // changes otherwise (e.g. every composer keystroke while the list is open).
   const view = usePaper((s) => s.view)
-  const setSel = usePaper((s) => s.setSel)
   return (
     <div className="center-pane" data-view={view}>
       {/* A view that fails to render shows a message; another view brings it back */}
-      <PartBoundary resetKeys={[view, setSel]}>
-        <CenterView view={view} setSel={setSel} />
+      <PartBoundary resetKeys={[view]}>
+        <CenterView view={view} />
       </PartBoundary>
     </div>
   )
 }
 
-function CenterView({
-  view,
-  setSel
-}: {
-  view: PaperView
-  setSel: SettingsSection
-}): React.JSX.Element {
+function CenterView({ view }: { view: PaperView }): React.JSX.Element {
   return (
     <>
       {view === 'inbox' && (
@@ -191,19 +153,6 @@ function CenterView({
       {view === 'waiting' && <WaitingSheet />}
       {view === 'tasks' && <TaskSheet />}
       {view === 'calendar' && <CalendarSheet />}
-      {view === 'settings' && (
-        <Suspense fallback={null}>
-          {setSel === 'accounts' && <AccountsSheet />}
-          {setSel === 'calendars' && <CalendarsSheet />}
-          {setSel === 'privacy' && <PrivacySheet />}
-          {setSel === 'encryption' && <EncryptionSheet />}
-          {setSel === 'appearance' && <AppearanceSheet />}
-          {setSel === 'style' && <StyleSheetView />}
-          {setSel === 'sig' && <SigSheet />}
-          {setSel === 'intel' && <IntelSheet />}
-          {setSel === 'tech' && <TechSheet />}
-        </Suspense>
-      )}
       {view === 'chat' && <OwlView />}
     </>
   )
@@ -213,6 +162,7 @@ function App(): React.JSX.Element {
   const accounts = useAccounts()
   const accountIdsRef = useRef<readonly number[]>([])
   const onboarding = usePaper((s) => s.onboarding)
+  const view = usePaper((s) => s.view)
   const textSize = usePaper((s) => s.textSize)
   const queryClient = useQueryClient()
   useThreadInvalidation()
@@ -367,12 +317,20 @@ function App(): React.JSX.Element {
       ) : (
         <>
           <TopBar />
-          <div className="app-frame__body">
-            <Sidebar />
-            <main className="app-frame__main">
-              <PanelGate />
+          {view === 'settings' ? (
+            <main className="app-frame__body app-frame__main">
+              <Suspense fallback={null}>
+                <SettingsView />
+              </Suspense>
             </main>
-          </div>
+          ) : (
+            <div className="app-frame__body">
+              <Sidebar />
+              <main className="app-frame__main">
+                <PanelGate />
+              </main>
+            </div>
+          )}
         </>
       )}
 

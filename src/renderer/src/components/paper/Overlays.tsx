@@ -188,22 +188,14 @@ function PaperPaletteOpen(): React.JSX.Element {
       id: 'style',
       label: t('cmdYourStyle'),
       note: t('cmdOnePerAddress'),
-      act: () => {
-        const st = usePaper.getState()
-        st.setView('settings')
-        st.setSetSel('style')
-      }
+      act: () => usePaper.getState().openSettings('accounts', 'style')
     })
     list.push({
       id: 'signature',
       label: t('cmdSig'),
       note: t('cmdSigNote'),
       key: '',
-      act: () => {
-        const st = usePaper.getState()
-        st.setView('settings')
-        st.setSetSel('sig')
-      }
+      act: () => usePaper.getState().openSettings('accounts', 'signature')
     })
     const labels = accountLabels(accounts.data ?? [])
     list.push({
@@ -284,22 +276,14 @@ function PaperPaletteOpen(): React.JSX.Element {
       label: t('cmdChooseModels'),
       note: '',
       key: '',
-      act: () => {
-        const st = usePaper.getState()
-        st.setView('settings')
-        st.setSetSel('intel')
-      }
+      act: () => usePaper.getState().openSettings('owl')
     })
     list.push({
       id: 'tech',
       label: t('cmdTech'),
       note: t('cmdTechNote'),
       key: '',
-      act: () => {
-        const st = usePaper.getState()
-        st.setView('settings')
-        st.setSetSel('tech')
-      }
+      act: () => usePaper.getState().openSettings('help')
     })
     list.push({
       id: 'shortcuts',

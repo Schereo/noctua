@@ -39,27 +39,18 @@ export function railOpen(s: {
     ? s.showRail
     : (s.railByView[s.view] ?? RAIL_OPEN_BY_DEFAULT.has(s.view))
 }
+/** The settings pages, one per task a person comes to settings for. */
 export type SettingsSection =
-  | 'accounts'
-  | 'calendars'
-  | 'privacy'
-  | 'encryption'
-  | 'appearance'
-  | 'style'
-  | 'sig'
-  | 'intel'
-  | 'tech'
-/** Order of the settings pages in the list and for j/k. */
+  'general' | 'accounts' | 'owl' | 'mail' | 'calendar' | 'privacy' | 'help'
+/** Order of the settings pages in the page list and for j/k. */
 export const SETTINGS_ORDER: readonly SettingsSection[] = [
+  'general',
   'accounts',
-  'calendars',
+  'owl',
+  'mail',
+  'calendar',
   'privacy',
-  'encryption',
-  'appearance',
-  'style',
-  'sig',
-  'intel',
-  'tech'
+  'help'
 ]
 export type Mbox = 'inbox' | 'sent' | 'spam'
 /** Quick actions on a list row (hover): run on that thread once it is open. */
@@ -98,6 +89,11 @@ interface PaperState {
   setShowOpenTasks: (show: boolean) => void
   setSel: SettingsSection
   setSetSel: (s: SettingsSection) => void
+  /** Setting row to scroll to and highlight once its page is open (search, links). */
+  settingsFocus: string | null
+  /** Opens Settings on a page, optionally at one setting row. */
+  openSettings: (page: SettingsSection, row?: string) => void
+  clearSettingsFocus: () => void
   // Folder (EINGANG/GESENDET/SPAM)
   mbox: Mbox
   setMbox: (m: Mbox) => void
@@ -246,8 +242,14 @@ export const usePaper = create<PaperState>((set, get) => ({
   setShowCompletedTasks: (showCompletedTasks) => set({ showCompletedTasks }),
   showOpenTasks: true,
   setShowOpenTasks: (showOpenTasks) => set({ showOpenTasks }),
-  setSel: 'accounts',
-  setSetSel: (setSel) => set({ setSel }),
+  setSel: 'general',
+  setSetSel: (setSel) => set({ setSel, settingsFocus: null }),
+  settingsFocus: null,
+  openSettings: (page, row) => {
+    get().setView('settings')
+    set({ setSel: page, settingsFocus: row ?? null })
+  },
+  clearSettingsFocus: () => set({ settingsFocus: null }),
   mbox: 'inbox',
   setMbox: (mbox) =>
     set((s) => {

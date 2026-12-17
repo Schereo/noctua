@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { test, expect } from '../support/app'
-import { btn, editor, newEmail, openSettings, openThread } from '../support/ui'
+import { btn, editor, newEmail, openSettings, openThread, showExpertSettings } from '../support/ui'
 import { STUB_TEXT } from '../stubs/llm'
 
 /**
@@ -15,11 +15,17 @@ const askOwl = (page: Page): Locator => page.locator('.owl-bar__ask')
 /** The owl bar's note field: only the owl reads it. */
 const owlNote = (page: Page): Locator => page.getByRole('textbox', { name: /note for the owl/i })
 
+/** Settings › Accounts › Relearn style (an expert row): Relearn now. */
+async function openRelearn(page: Page): Promise<void> {
+  await showExpertSettings(page)
+  await openSettings(page, 'accounts')
+  await btn(page, /^relearn now$/i).click()
+}
+
 test.describe('style relearning', () => {
   test('with Ollama for writing it learns from Ollama', async ({ launchApp, llm }) => {
     const { page } = await launchApp({ ai: 'ollama', llm })
-    await openSettings(page, 'style')
-    await btn(page, /^retrain$/i).click()
+    await openRelearn(page)
     await expect.poll(() => llm.chats().length, { timeout: 20_000 }).toBeGreaterThan(0)
     expect(llm.chats()[0].model).toBe('stub-chat:8b')
     await page.waitForTimeout(1500)
@@ -32,24 +38,21 @@ test.describe('style relearning', () => {
   }) => {
     llm.failWith = 500
     const { page } = await launchApp({ ai: 'ollama', llm })
-    await openSettings(page, 'style')
-    await btn(page, /^retrain$/i).click()
+    await openRelearn(page)
     await page.waitForTimeout(4000)
     await expect(page.locator('main')).not.toContainText(OPENROUTER_KEY_HINT)
   })
 
   test('with OpenRouter and no key it says the key is missing', async ({ launchApp }) => {
     const { page } = await launchApp({ ai: 'openrouter-nokey' })
-    await openSettings(page, 'style')
-    await btn(page, /^retrain$/i).click()
+    await openRelearn(page)
     await expect(page.locator('main')).toContainText(/openrouter.*no key|no key.*openrouter/i)
   })
 
   test('without any AI it explains what to set up', async ({ launchApp }) => {
     const { page } = await launchApp({ ai: 'none' })
-    await openSettings(page, 'style')
-    await btn(page, /^retrain$/i).click()
-    await expect(page.locator('main')).toContainText(/settings → ai|pick|choose|set up/i)
+    await openRelearn(page)
+    await expect(page.locator('main')).toContainText(/settings → owl|pick|choose|set up/i)
   })
 })
 
@@ -223,7 +226,8 @@ test.describe('AI status in the top bar', () => {
 test.describe('AI settings', () => {
   test('adding an OpenAI-compatible provider lists its models', async ({ launchApp, llm }) => {
     const { page } = await launchApp({ ai: 'none' })
-    await openSettings(page, 'ai')
+    await showExpertSettings(page)
+    await openSettings(page, 'owl')
     await btn(page, /add provider/i).click()
     await page.getByPlaceholder('Ollama').fill('Stub server')
     await page.getByPlaceholder('http://localhost:11434/v1').fill(llm.baseUrl)
@@ -235,9 +239,27 @@ test.describe('AI settings', () => {
     ).toBeAttached()
   })
 
-  test('the AI page summary names the configured models', async ({ launchApp, llm }) => {
+  test('the owl page says where it thinks and with which model', async ({ launchApp, llm }) => {
     const { page } = await launchApp({ ai: 'ollama', llm })
-    await openSettings(page, 'ai')
-    await expect(page.locator('.list-row').filter({ hasText: /^AI/ })).toContainText('stub-chat:8b')
+    await openSettings(page, 'owl')
+    await expect(page.locator('.sstatus')).toContainText('stub-chat:8b')
+    await expect(page.getByRole('radio', { name: /^on this mac$/i })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    )
+  })
+
+  test('switching the owl off hides what it does and pauses drafting', async ({
+    launchApp,
+    llm
+  }) => {
+    const { page } = await launchApp({ ai: 'ollama', llm })
+    await openSettings(page, 'owl')
+    await expect(page.getByRole('switch', { name: /^follow-up reminders$/i })).toBeVisible()
+    await page.getByRole('radio', { name: /^off$/i }).click()
+    await expect(page.locator('.sstatus')).toContainText(/the owl is off/i)
+    await expect(page.getByRole('switch', { name: /^follow-up reminders$/i })).toHaveCount(0)
+    await page.getByRole('radio', { name: /^on this mac$/i }).click()
+    await expect(page.getByRole('switch', { name: /^follow-up reminders$/i })).toBeVisible()
   })
 })

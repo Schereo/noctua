@@ -218,8 +218,7 @@ function EditorForm({
     !!detail && canOrganize && guests.length > 0 && changes.detailFields.includes(field)
 
   const openInviteSettings = (): void => {
-    usePaper.getState().setSetSel('calendars')
-    usePaper.getState().setView('settings')
+    usePaper.getState().openSettings('calendar', 'invitations')
   }
 
   const fail = (err: unknown): void => {

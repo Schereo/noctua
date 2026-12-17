@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import * as openpgp from 'openpgp'
 import type { ElectronApplication } from '@playwright/test'
 import { test, expect } from '../support/app'
-import { btn, editor, newEmail, openSettings, openThread } from '../support/ui'
+import { btn, editor, newEmail, openSettings, openThread, showExpertSettings } from '../support/ui'
 
 /**
  * OpenPGP and S/MIME. The contact's key pair is made here with openpgp.js,
@@ -28,7 +28,7 @@ async function importContactKey(
   page: import('@playwright/test').Page,
   armored: string
 ): Promise<void> {
-  await openSettings(page, 'encryption')
+  await openSettings(page, 'privacy')
   await btn(page, /import a contact.s key/i).click()
   await page.getByRole('textbox', { name: 'Key' }).fill(armored)
   await btn(page, /^import$/i).click()
@@ -48,7 +48,7 @@ async function stubSaveDialog(app: ElectronApplication, path: string): Promise<v
 test.describe('OpenPGP', () => {
   test('create my key, then export the public part', async ({ launchApp }) => {
     const { app, page } = await launchApp()
-    await openSettings(page, 'encryption')
+    await openSettings(page, 'privacy')
     await btn(page, /^create key$/i).click()
     await expect(page.getByText(/your key/i).first()).toBeVisible()
     await expect(page.locator('main')).toContainText(/[0-9A-F]{4} [0-9A-F]{4} [0-9A-F]{4}/)
@@ -65,7 +65,7 @@ test.describe('OpenPGP', () => {
 
   test('a backup is the private key', async ({ launchApp }) => {
     const { app, page } = await launchApp()
-    await openSettings(page, 'encryption')
+    await openSettings(page, 'privacy')
     await btn(page, /^create key$/i).click()
     const out = join(mkdtempSync(join(tmpdir(), 'noctua-e2e-key-')), 'backup.asc')
     await stubSaveDialog(app, out)
@@ -136,7 +136,7 @@ test.describe('OpenPGP', () => {
   test('Autocrypt: my public key travels with outgoing mail', async ({ launchApp }) => {
     const { page, world } = await launchApp()
     const mail = world.mail
-    await openSettings(page, 'encryption')
+    await openSettings(page, 'privacy')
     await btn(page, /^create key$/i).click()
     await newEmail(page, {
       to: ['jonas.weber@acme-corp.example'],
@@ -152,9 +152,13 @@ test.describe('OpenPGP', () => {
   test('Autocrypt off: no key header', async ({ launchApp }) => {
     const { page, world } = await launchApp()
     const mail = world.mail
-    await openSettings(page, 'encryption')
+    await showExpertSettings(page)
+    await openSettings(page, 'privacy')
     await btn(page, /^create key$/i).click()
-    await page.getByRole('radio', { name: 'off' }).first().click()
+    await page
+      .getByRole('radiogroup', { name: /autocrypt/i })
+      .getByRole('radio', { name: /^off$/i })
+      .click()
     await newEmail(page, {
       to: ['jonas.weber@acme-corp.example'],
       subject: 'E2E no autocrypt',
@@ -182,7 +186,7 @@ test.describe('OpenPGP', () => {
 
   test('a broken key paste is refused with a reason', async ({ launchApp }) => {
     const { page } = await launchApp()
-    await openSettings(page, 'encryption')
+    await openSettings(page, 'privacy')
     await btn(page, /import a contact.s key/i).click()
     await page
       .getByRole('textbox', { name: 'Key' })
@@ -243,7 +247,8 @@ test.describe('S/MIME', () => {
       return
     }
     const { page } = await launchApp()
-    await openSettings(page, 'encryption')
+    await showExpertSettings(page)
+    await openSettings(page, 'privacy')
     await btn(page, /^import \.p12$/i).click()
     await page.locator('main input[type=file]').last().setInputFiles({
       name: 'nora.p12',

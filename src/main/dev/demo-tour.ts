@@ -400,7 +400,7 @@ export function runDemoTour(win: () => BrowserWindow | null, push: PushFn): void
   }
 
   /**
-   * Decision models: Settings → AI (card "Entscheidungen" + test), rule with
+   * Decision models: Settings → Owl (card "Entscheidungen" + test), rule with
    * AI condition and the phishing warning in the mail view.
    */
   const decision = async (): Promise<void> => {
