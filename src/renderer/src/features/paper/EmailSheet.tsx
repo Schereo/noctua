@@ -14,6 +14,7 @@ import { Icon } from '@renderer/components/frame/Icon'
 import { ReplyComposerCard } from './email/ReplyComposerCard'
 import { useReplyComposer } from './email/useReplyComposer'
 import { useThreadActions } from './email/useThreadActions'
+import { DueDate } from '@renderer/components/DueDate'
 
 export function EmailSheet(): React.JSX.Element {
   // Perf measurement only: counts this sheet render for the synthetic foreground
@@ -130,9 +131,7 @@ export function EmailSheet(): React.JSX.Element {
           <Icon name="tasks" size={16} />
           <span className="thread-note__label">{t('owlFoundTask')}</span>
           <span className="thread-note__text">{listItem.suggestedTask.label}</span>
-          {listItem.suggestedTask.due && (
-            <span className="thread-note__due">{listItem.suggestedTask.due}</span>
-          )}
+          {listItem.suggestedTask.due && <DueDate due={listItem.suggestedTask.due} />}
           <button type="button" className="btn-primary" onClick={() => actions.decideTask(true)}>
             {t('tAdd')}
           </button>
@@ -152,9 +151,7 @@ export function EmailSheet(): React.JSX.Element {
           <Icon name="check" size={16} className="thread-note__ok" />
           <span className="thread-note__label">{t('inYourTasks')}</span>
           <span className="thread-note__text">{listItem.suggestedTask.label}</span>
-          {listItem.suggestedTask.due && (
-            <span className="thread-note__due">{listItem.suggestedTask.due}</span>
-          )}
+          {listItem.suggestedTask.due && <DueDate due={listItem.suggestedTask.due} />}
         </div>
       )}
 

@@ -342,3 +342,12 @@
 .composer-link-field input:focus {
   border-color: var(--ac);
 }
+
+/* Key hints on filled buttons */
+.btn-primary kbd,
+.ink-btn kbd {
+  margin-left: 6px;
+  border-color: color-mix(in srgb, var(--on-accent) 45%, transparent);
+  background: transparent;
+  color: var(--on-accent);
+}

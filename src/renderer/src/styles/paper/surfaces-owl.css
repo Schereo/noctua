@@ -705,8 +705,6 @@
   border-top: 1px solid var(--border);
 }
 .double-rule::after {
-  content: '';
-  display: block;
-  margin-top: 2px;
-  border-top: 1px solid var(--border);
+  /* One hairline is enough; the second line was Letterpress ornament */
+  content: none;
 }
