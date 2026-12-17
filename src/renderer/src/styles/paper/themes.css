@@ -109,3 +109,8 @@
   background: #ffffff;
   color-scheme: light;
 }
+
+/* Sender avatars: muted on Letterpress paper */
+[data-color-theme='paper'] {
+  --avatar-sat: 26%;
+}

@@ -69,7 +69,6 @@ export const FRAME_STRINGS = {
     en: 'Comfortable shows the owl’s one-line summary under each email.',
     de: 'Komfortabel zeigt unter jeder E-Mail die Zusammenfassung der Eule in einer Zeile.'
   },
-  appearanceMore: { en: 'More in Settings', de: 'Mehr in den Einstellungen' },
 
   // Owl bar in every composer: only the owl reads it, nothing in it is sent
   owlBarLabel: { en: 'Only the owl reads this', de: 'Nur die Eule liest das' },

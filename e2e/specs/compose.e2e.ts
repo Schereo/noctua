@@ -208,7 +208,8 @@ test.describe('reply and forward', () => {
     const mail = world.mail
     await openThread(page, 'Nora Brandt')
     const others = await page.evaluate(() => {
-      const text = document.querySelector('.sheet-card')?.textContent ?? ''
+      const card = document.querySelector<HTMLElement>('.sheet-card')
+      const text = card?.innerText ?? ''
       return [...new Set(text.match(/[\w.+-]+@[\w.-]+\.\w+/g) ?? [])]
     })
     await page.keyboard.press('a')

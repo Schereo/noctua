@@ -279,8 +279,10 @@ export const MAIL_STRINGS = {
   // ── Reading sheet / task strip ──
   owlFoundTask: { en: 'The owl found a task', de: 'Die Eule fand eine Aufgabe' },
   tAdd: { en: 'T Add', de: 'T Übernehmen' },
-  inYourTasks: { en: '✓ In your tasks', de: '✓ In deinen Aufgaben' },
+  inYourTasks: { en: 'In your tasks', de: 'In deinen Aufgaben' },
   mailDetailsShow: { en: 'Details', de: 'Details' },
+  mailHeadTo: { en: 'To', de: 'An' },
+  mailHeadCc: { en: 'Cc', de: 'Cc' },
   mailDetailsHide: { en: 'Close', de: 'Schließen' },
   mailDetailsFrom: { en: 'From', de: 'Von' },
   mailDetailsSender: { en: 'Sender', de: 'Sender-Header' },

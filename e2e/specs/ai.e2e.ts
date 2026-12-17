@@ -190,6 +190,36 @@ test.describe('asking the owl', () => {
   })
 })
 
+test.describe('AI status in the top bar', () => {
+  const status = (page: Page): Locator => page.locator('.ai-status')
+
+  test('a local model that answers is a green dot that opens on hover', async ({
+    launchApp,
+    llm
+  }) => {
+    const { page } = await launchApp({ ai: 'ollama', llm })
+    await expect(status(page)).toHaveAttribute('data-tone', 'local')
+    await expect(status(page)).toHaveAccessibleName(/local AI, ready/i)
+    await expect(page.locator('.ai-status__text')).not.toBeVisible()
+    await status(page).hover()
+    await expect(page.locator('.ai-status__text')).toBeVisible()
+    await expect(page.locator('.ai-status__text')).toContainText('Local AI')
+  })
+
+  test('a cloud model is purple and named', async ({ launchApp, llm }) => {
+    const { page } = await launchApp({ ai: 'custom', llm })
+    await expect(status(page)).toHaveAttribute('data-tone', 'cloud')
+    await expect(status(page)).toHaveAccessibleName(/cloud AI: Custom cloud, ready/i)
+  })
+
+  test('a model that does not answer is red', async ({ launchApp, llm }) => {
+    llm.modelsDown = true
+    const { page } = await launchApp({ ai: 'ollama', llm })
+    await expect(status(page)).toHaveAttribute('data-tone', 'down', { timeout: 20_000 })
+    await expect(status(page)).toHaveAccessibleName(/Ollama \(local\) not reachable/i)
+  })
+})
+
 test.describe('AI settings', () => {
   test('adding an OpenAI-compatible provider lists its models', async ({ launchApp, llm }) => {
     const { page } = await launchApp({ ai: 'none' })

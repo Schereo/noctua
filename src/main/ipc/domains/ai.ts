@@ -5,6 +5,7 @@ import { appleFmStatus } from '../../ai/apple-fm'
 import { startChat } from '../../ai/chat'
 import { listProfileModels, runDecisionTest } from '../../ai/decision-service'
 import { detectLocalServers } from '../../ai/detect-local'
+import { aiHealth } from '../../ai/health'
 import { startDraftNew, startDraftReply, stylePreview } from '../../ai/drafts'
 import { embeddingIndexer, isEmbeddingModelCached } from '../../ai/embeddings'
 import { runModelTest, testProfileConnection } from '../../ai/model-test'
@@ -72,6 +73,8 @@ export function createAiHandlers(getPush: () => PushFn): AiHandlers {
       return { ok: true }
     },
     'ai:profiles:test': ({ id }) => testProfileConnection(id),
+
+    'ai:health': (input) => aiHealth(input?.force ?? false),
 
     'ai:tasks:get': () => {
       const assignment = (task: AiTask): InvokeOutput<'ai:tasks:get'>['triage'] => {

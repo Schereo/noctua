@@ -69,6 +69,8 @@ export class LlmStub {
   reply: Reply = defaultReply
   /** HTTP status for chat requests; set to e.g. 500 to test error handling. */
   failWith: number | null = null
+  /** The model list fails (503): the app's health check counts the server as not reachable */
+  modelsDown = false
 
   get baseUrl(): string {
     return `http://127.0.0.1:${this.port}/v1`
@@ -104,6 +106,7 @@ export class LlmStub {
       res.end(JSON.stringify(body))
     }
     if (req.method === 'GET' && path === '/v1/models') {
+      if (this.modelsDown) return json(503, { error: { message: 'stub down' } })
       return json(200, { object: 'list', data: STUB_MODELS.map((id) => ({ id, object: 'model' })) })
     }
     if (req.method === 'GET' && path === '/api/tags') {

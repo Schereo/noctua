@@ -35,13 +35,13 @@ test.describe('appearance', () => {
     await expect(again.page.locator('html')).toHaveAttribute('data-mode', 'dark')
   })
 
-  test('the Appearance button in the top bar switches to dark', async ({ launchApp }) => {
+  test('the theme is picked in Settings, not in the top bar', async ({ launchApp }) => {
     const { page } = await launchApp()
-    await btn(page, /^appearance$/i).click()
-    await page
-      .getByRole('dialog', { name: /appearance/i })
-      .getByRole('radio', { name: /^dark$/i })
-      .click()
+    await expect(page.getByRole('banner').getByRole('button', { name: /appearance/i })).toHaveCount(
+      0
+    )
+    await openSettings(page, 'appearance')
+    await page.getByRole('radio', { name: /^dark$/i }).click()
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
   })
 

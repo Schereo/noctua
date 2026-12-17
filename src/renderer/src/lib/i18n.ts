@@ -88,16 +88,24 @@ export function rowTime(lang: Lang, ts: number | null): string {
   return d.toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short' })
 }
 
-/** Compact time difference for the thread arrows: "4 T. 5 Std." / "4 d 5 h". */
-export function formatGap(lang: Lang, ms: number): string {
-  const mins = Math.max(1, Math.round(ms / 60_000))
-  const days = Math.floor(mins / 1440)
-  const hours = Math.floor((mins % 1440) / 60)
-  const rest = mins % 60
-  const u = lang === 'de' ? { d: 'T.', h: 'Std.', m: 'Min.' } : { d: 'd', h: 'h', m: 'min' }
-  const parts: string[] = []
-  if (days > 0) parts.push(`${days} ${u.d}`)
-  if (hours > 0) parts.push(`${hours} ${u.h}`)
-  if (days === 0 && (hours === 0 || rest > 0)) parts.push(`${rest} ${u.m}`)
-  return parts.slice(0, 2).join(' ')
+/**
+ * When a message arrived, for its header: "Today at 14:05", "Yesterday at
+ * 03:57", "Tuesday at 09:12", then the date ("12 Dec 2026 at 09:12").
+ */
+export function messageTime(lang: Lang, ts: number | null, now: Date = new Date()): string {
+  if (!ts) return ''
+  const locale = lang === 'de' ? 'de-DE' : 'en-GB'
+  const d = new Date(ts)
+  const time = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+  const at = lang === 'de' ? 'um' : 'at'
+  const startOfDay = (x: Date): number =>
+    new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+  const daysAgo = Math.round((startOfDay(now) - startOfDay(d)) / 86_400_000)
+  if (daysAgo === 0) return `${lang === 'de' ? 'Heute' : 'Today'} ${at} ${time}`
+  if (daysAgo === 1) return `${lang === 'de' ? 'Gestern' : 'Yesterday'} ${at} ${time}`
+  if (daysAgo > 1 && daysAgo < 7) {
+    return `${d.toLocaleDateString(locale, { weekday: 'long' })} ${at} ${time}`
+  }
+  const date = d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+  return `${date} ${at} ${time}`
 }

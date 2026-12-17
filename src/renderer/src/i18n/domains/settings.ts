@@ -370,9 +370,16 @@ export const SETTINGS_STRINGS = {
     de: 'Die KI nutzt nur Anbieter, die als lokal markiert sind. Aus dem Internet wird nichts automatisch geladen: keine Update-Prüfung, kein Modellkatalog, kein Download des Suchmodells, keine externen Bilder. Deine Mailserver und die Anmeldung sind davon nicht betroffen.'
   },
   localOnlyBadge: { en: 'Local only', de: 'Nur lokal' },
-  localOnlyBadgeTip: {
-    en: 'Local only is on — click for settings',
-    de: '„Nur lokal“ ist aktiv – ein Klick öffnet die Einstellungen'
+  aiStatusLocal: { en: 'Local AI', de: 'Lokale KI' },
+  aiStatusCloud: { en: 'Cloud AI: {names}', de: 'Cloud-KI: {names}' },
+  aiStatusOff: { en: 'AI off', de: 'KI aus' },
+  aiStatusReady: { en: 'ready', de: 'bereit' },
+  aiStatusChecking: { en: 'checking…', de: 'prüfe …' },
+  aiStatusOffHint: { en: 'set up in Settings', de: 'in den Einstellungen einrichten' },
+  aiStatusUnreachable: { en: '{names} not reachable', de: '{names} nicht erreichbar' },
+  aiStatusAria: {
+    en: 'AI status: {label}, {status}. Opens the AI settings.',
+    de: 'KI-Status: {label}, {status}. Öffnet die KI-Einstellungen.'
   },
   toastLocalOnlyOn: {
     en: 'Local only is on — AI and lookups stay on this device',

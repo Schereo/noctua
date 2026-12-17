@@ -29,6 +29,16 @@ const profileFieldsSchema = z.object({
 
 export const aiTaskSchema = z.enum(['triage', 'draft', 'stt', 'decision'])
 
+/** Whether the owl's models answer (top bar status dot). */
+export const aiHealthSchema = z.object({
+  /** off: no model set up · ok: every model in use answers · unreachable: at least one doesn't */
+  state: z.enum(['off', 'ok', 'unreachable']),
+  /** At least one model in use is a cloud service */
+  remote: z.boolean(),
+  providers: z.array(z.object({ name: z.string(), local: z.boolean(), ok: z.boolean() }))
+})
+export type AiHealth = z.infer<typeof aiHealthSchema>
+
 const modelInfoSchema = z.object({
   id: z.string(),
   promptPerM: z.number(),
@@ -159,6 +169,10 @@ export const aiInvokeContract = {
       modelCount: z.number(),
       detail: z.string().nullable()
     })
+  },
+  'ai:health': {
+    input: z.object({ force: z.boolean().default(false) }).optional(),
+    output: aiHealthSchema
   },
   'ai:tasks:get': {
     input: z.void(),

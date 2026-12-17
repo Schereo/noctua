@@ -144,6 +144,7 @@ export const INVOKE_CHANNEL_NAMES = [
   'embeddings:status',
   'embeddings:downloadModel',
   'ai:appleFm',
+  'ai:health',
   'ai:stylePreview',
   'ai:transcribe',
   'ai:usage',

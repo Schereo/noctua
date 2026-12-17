@@ -142,28 +142,112 @@
   gap: 8px;
 }
 
-.topbar__appearance {
+/* AI status: a dot that opens into a pill on hover or focus. The pill grows
+   to the left over the bar, so nothing else moves. */
+.ai-status-slot {
   position: relative;
+  width: 28px;
+  height: 28px;
+  flex: none;
 }
 
-.localonly-badge {
+.ai-status {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: 0;
   display: inline-flex;
+  min-width: 28px;
   min-height: 28px;
   align-items: center;
-  gap: 6px;
-  padding: 0 10px;
-  border: 1px solid var(--warning);
+  justify-content: center;
+  padding: 0 9px;
+  border: 1px solid transparent;
   border-radius: 14px;
-  background: var(--warning-subtle);
-  color: var(--warning);
+  background: transparent;
+  color: var(--text);
   cursor: pointer;
-  font: 600 var(--fs-sm) var(--font-ui);
+  font: 400 var(--fs-sm) / 1 var(--font-ui);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
 }
 
-.localonly-badge__dot {
-  width: 8px;
-  height: 8px;
-  background: var(--warning);
+.ai-status__dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ai-tone);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ai-tone) 18%, transparent);
+}
+
+.ai-status[data-tone='local'] {
+  --ai-tone: var(--success);
+}
+
+.ai-status[data-tone='cloud'] {
+  --ai-tone: var(--owl);
+}
+
+.ai-status[data-tone='down'] {
+  --ai-tone: var(--danger);
+}
+
+.ai-status[data-tone='off'] {
+  --ai-tone: var(--text-3);
+}
+
+.ai-status__text {
+  display: inline-flex;
+  max-width: 0;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  opacity: 0;
+  white-space: nowrap;
+  transition:
+    max-width 240ms ease,
+    opacity 180ms ease,
+    margin 240ms ease;
+}
+
+.ai-status__text svg {
+  flex: none;
+  color: var(--ai-tone);
+}
+
+.ai-status__label {
+  font-weight: 600;
+}
+
+.ai-status__state {
+  color: var(--text-2);
+}
+
+.ai-status:hover,
+.ai-status:focus-visible {
+  border-color: color-mix(in srgb, var(--ai-tone) 55%, var(--border));
+  background: var(--raised);
+}
+
+.ai-status:hover .ai-status__text,
+.ai-status:focus-visible .ai-status__text {
+  max-width: 560px;
+  margin-left: 8px;
+  opacity: 1;
+}
+
+.ai-status:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-status,
+  .ai-status__text {
+    transition: none;
+  }
 }
 
 /* ── Sidebar ── */
@@ -851,70 +935,197 @@
   box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
 }
 
-.appearance-popover {
-  position: absolute;
-  z-index: 50;
-  top: 44px;
-  right: 0;
-  display: flex;
-  width: 380px;
-  flex-direction: column;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-card);
-  background: var(--raised);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+/* ── Messages in the open thread: no boxes, a clear header per message ── */
+
+.message {
+  padding: 20px 0 8px;
+  container-name: message;
+  container-type: inline-size;
 }
 
-.appearance-popover .segmented {
-  display: flex;
-  margin-top: 0;
+.message + .message,
+.thread-note + .message {
+  border-top: 1px solid var(--border);
 }
 
-.appearance-popover .segmented button {
+.msg-head {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 12px;
+}
+
+.msg-head__avatar {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 50%;
+  /* White on these tones is at least 4.5:1 for every hue */
+  background: hsl(var(--avatar-hue, 220) var(--avatar-sat, 52%) 30%);
+  color: #fff;
+  font: 600 var(--fs-lg) / 1 var(--font-ui);
+  user-select: none;
+}
+
+.msg-head__who {
   min-width: 0;
-  flex: 1;
+  padding-top: 1px;
 }
 
-.appearance-popover__label {
-  margin: 12px 0 6px;
+.msg-head__from {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+
+.msg-head__name {
+  color: var(--text);
+  font: 600 var(--fs-md) / 1.4 var(--font-ui);
+}
+
+.msg-head__addr {
+  min-width: 0;
+  overflow: hidden;
   color: var(--text-2);
-  font: 600 var(--fs-xs) var(--font-ui);
+  font: 400 var(--fs-sm) / 1.4 var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.appearance-popover__label:first-child {
-  margin-top: 0;
+.msg-head__to {
+  overflow: hidden;
+  color: var(--text-2);
+  font: 400 var(--fs-sm) / 1.5 var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.appearance-popover__more {
-  appearance: none;
-  align-self: flex-start;
-  margin-top: 12px;
-  padding: 2px 0;
+.msg-head__label {
+  margin-right: 2px;
+  color: var(--text-3);
+}
+
+.msg-head__end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.msg-head__time {
+  color: var(--text-2);
+  font: 400 var(--fs-sm) / 1.6 var(--font-ui);
+  white-space: nowrap;
+}
+
+.msg-head__details {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  font: 500 var(--fs-xs) var(--font-ui);
+}
+
+.msg-head__details:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.msg-head__details:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.msg-head__details svg {
+  transition: transform 160ms ease;
+}
+
+.msg-head__details[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.message__body {
+  padding: 14px 0 4px;
+}
+
+/* Blocked images: one quiet line, not a box */
+.remote-images {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  color: var(--text-2);
+  font: 400 var(--fs-sm) / 1.5 var(--font-ui);
+}
+
+.remote-images__btn {
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--accent);
   cursor: pointer;
-  font: 500 var(--fs-sm) var(--font-ui);
+  font: 500 var(--fs-sm) / 1.5 var(--font-ui);
+}
+
+.remote-images__btn:hover {
   text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
-/* ── Messages in the open thread ── */
-
-.message-box {
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--r-card);
+/* Notes between messages: owl task, sent and spam hints */
+.thread-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 8px 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--r-control);
   background: var(--pane);
+  color: var(--text-2);
+  font: 400 var(--fs-sm) / 1.45 var(--font-ui);
 }
 
-.message-box[data-latest='true'] {
-  background: var(--content);
+.thread-note--owl {
+  background: var(--owl-bg);
 }
 
-.message-header-toggle {
-  font-family: var(--font-ui);
+.thread-note--owl > svg {
+  color: var(--owl);
+}
+
+.thread-note__label {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.thread-note__text {
+  min-width: 0;
+  flex: 1 1 200px;
+  color: var(--text);
+}
+
+.thread-note__due {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.thread-note__ok {
+  color: var(--success);
+}
+
+.thread-note .btn-primary {
+  min-height: 28px;
+  padding: 2px 12px;
 }
 
 /* ── Search overlay (/ and ⌘K): mail, ask the owl, commands ── */

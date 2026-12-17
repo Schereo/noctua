@@ -126,3 +126,22 @@ export function useOrgInfo(): UseQueryResult<InvokeOutput<'org:info'>> {
     staleTime: Infinity
   })
 }
+
+/**
+ * Whether the owl's models answer (top bar status dot). Asks again when the
+ * window gets focus, when Local only changes and when Settings opens or
+ * closes; every minute while all is well, every 10 s while it is off or down
+ * (probes are cached in main, so that costs no extra network requests).
+ */
+export function useAiHealth(
+  localOnly: boolean,
+  inSettings: boolean
+): UseQueryResult<InvokeOutput<'ai:health'>> {
+  return useQuery({
+    queryKey: ['ai', 'health', localOnly, inSettings],
+    queryFn: () => invoke('ai:health', undefined),
+    refetchInterval: (query) => (query.state.data?.state === 'ok' ? 60_000 : 10_000),
+    refetchOnWindowFocus: true,
+    staleTime: 5_000
+  })
+}

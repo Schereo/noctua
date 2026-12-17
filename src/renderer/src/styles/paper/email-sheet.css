@@ -41,79 +41,13 @@
   user-select: none;
 }
 
-/* ── Collapsible mail header ───────────────────────────────────────── */
-
-.message-box {
-  container-name: message-box;
-  container-type: inline-size;
-}
-
-.message-header-toggle {
-  appearance: none;
-  display: grid;
-  width: 100%;
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 8px 12px 8px 14px;
-  border: 0;
-  border-bottom: 1px solid var(--hairline-light);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  font: 400 var(--fs-xs)/1.35 var(--mono);
-  letter-spacing: 0;
-  text-align: left;
-  transition:
-    background-color 150ms ease,
-    color 150ms ease;
-}
-
-.message-header-toggle[data-latest='true'] {
-  border-bottom-color: var(--hairline);
-}
-
-.message-header-toggle:hover,
-.message-header-toggle[aria-expanded='true'] {
-  background: var(--highlight);
-  color: var(--ink);
-}
-
-.message-header-toggle:focus-visible {
-  position: relative;
-  z-index: 1;
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
-.message-header-toggle__summary {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.message-header-toggle__action {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font: 500 var(--fs-xs)/1 var(--mono);
-  letter-spacing: 0;
-}
-
-.message-header-toggle__action svg {
-  transition: transform 160ms ease;
-}
-
-.message-header-toggle[aria-expanded='true'] .message-header-toggle__action svg {
-  transform: rotate(180deg);
-}
+/* ── Technical details under a message header ── */
 
 .message-details {
-  background: var(--card-tint);
-  border-bottom: 1px solid var(--hairline);
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--pane);
   color: var(--body-text);
   animation: message-details-in 160ms ease-out;
 }
@@ -372,7 +306,7 @@
   }
 }
 
-@container message-box (max-width: 680px) {
+@container message (max-width: 680px) {
   .message-details__identity,
   .message-details__facts,
   .message-details__technical-grid,
@@ -406,7 +340,7 @@
 @media (prefers-reduced-motion: reduce) {
   .message-details,
   .message-details__skeleton span,
-  .message-header-toggle__action svg {
+  .msg-head__details svg {
     animation: none;
     transition: none;
   }
