@@ -20,11 +20,10 @@ import {
   type ThreadMessageRow
 } from './draft-context'
 import {
-  createCompositionModeParser,
   createRollingSignatureTailStream,
   createSubjectProtocolParser,
-  type ParsedChunk,
-  type ParsedCompositionMode
+  owlRequestPrompt,
+  type ParsedChunk
 } from './draft-protocol'
 import { writingRequestOptions } from './local-thinking'
 import { outputLanguage } from './output-language'
@@ -39,7 +38,7 @@ import {
   wrapUntrusted
 } from './untrusted'
 
-export { createCompositionModeParser, createSubjectProtocolParser } from './draft-protocol'
+export { createSubjectProtocolParser, owlRequestPrompt } from './draft-protocol'
 
 /** Interval for "the model is thinking" pings while a local model reasons. */
 const THINKING_PING_MS = 1_000
@@ -116,7 +115,7 @@ function startDraftStream(
 export function startDraftReply(
   db: Database.Database,
   push: PushFn,
-  input: { threadKey: string; instruction?: string; idea?: string; reviseText?: string }
+  input: { threadKey: string; instruction?: string; reviseText?: string }
 ): { draftId: string } {
   requireTaskWithBudget(db, 'draft', DRAFT_BUDGET_USED_UP)
   return startDraftStream(push, (draftId) => runDraft(db, push, draftId, input))
@@ -126,7 +125,7 @@ async function runDraft(
   db: Database.Database,
   push: PushFn,
   draftId: string,
-  input: { threadKey: string; instruction?: string; idea?: string; reviseText?: string }
+  input: { threadKey: string; instruction?: string; reviseText?: string }
 ): Promise<void> {
   const {
     client,
@@ -229,14 +228,10 @@ ${BASE_STYLE_RULES}${profileBlock}${contactBlock}${formality}${styleInstructions
       : ''
   }`
 
+  // The owl bar (note) and the editor text (draft) — see owlRequestPrompt.
+  const owlRequest = owlRequestPrompt('reply', input)
   const userPrompt = `Conversation (oldest first):\n\n${threadContext}\n\nWrite a reply to the last message from ${sanitizeUntrustedLine(lastForeign.from_name ?? lastForeign.from_addr, 120)}.${
-    input.instruction ? `\nInstruction from the user: ${input.instruction}` : ''
-  }${
-    input.reviseText?.trim() && input.idea?.trim()
-      ? `\nThe user already has this draft:\n---DRAFT---\n${input.reviseText.trim()}\n---END DRAFT---\nApply the following change requests to the draft and output the complete revised reply. Everything the requests do not affect stays word for word:\n${input.idea.trim()}`
-      : input.idea?.trim()
-        ? `\nThe user provided these bullet points/this dictation as the basis — turn it into the reply:\n${input.idea.trim()}`
-        : ''
+    owlRequest ? `\n${owlRequest}` : ''
   }`
 
   const tailStream = replySignature.configured
@@ -246,7 +241,7 @@ ${BASE_STYLE_RULES}${profileBlock}${contactBlock}${formality}${styleInstructions
   // providers). Thinking does help a small model write a better reply — measured
   // with a 9B model: off = 14 tokens/0.3 s but a vague or invented sentence,
   // on = 3,800-6,500 tokens/50-90 s and a correct one. Opt-in via
-  // `ai.localThinking` (Settings → AI); the budget then grows with it.
+  // `ai.localThinking` (Settings → Owl); the budget then grows with it.
   const writing = writingRequestOptions(aiProfile, 1500)
   const { usage } = await client.stream(
     {
@@ -285,13 +280,13 @@ ${BASE_STYLE_RULES}${profileBlock}${contactBlock}${formality}${styleInstructions
 /**
  * Streams a short follow-up "nudge" for an unanswered sent
  * mail (waiting view). Polite, without pressure, in the style of the sending account.
- * With `idea`, the owl rephrases the nudge edited/dictated by the user
- * (⌘J in the nudge composer).
+ * With `instruction` (the owl bar note) and/or `reviseText` (the editor text),
+ * the owl reworks the user's nudge instead of writing a fresh one.
  */
 export function startDraftNudge(
   db: Database.Database,
   push: PushFn,
-  input: { messageId: number; idea?: string }
+  input: { messageId: number; instruction?: string; reviseText?: string }
 ): { draftId: string } {
   requireTaskWithBudget(db, 'draft')
   return startDraftStream(push, (draftId) => runDraftNudge(db, push, draftId, input))
@@ -301,7 +296,7 @@ async function runDraftNudge(
   db: Database.Database,
   push: PushFn,
   draftId: string,
-  input: { messageId: number; idea?: string }
+  input: { messageId: number; instruction?: string; reviseText?: string }
 ): Promise<void> {
   const { client, model, profile: aiProfile } = requireTaskWithBudget(db, 'draft')
 
@@ -367,9 +362,7 @@ ${BASE_STYLE_RULES}${profileBlock}${formality}${styleInstructionsBlock(sent.acco
   const subjectLabel = sanitizeUntrustedLine(sent.subject ?? '—', 300) || '—'
   const cleanedBody = sanitizeUntrusted(stripQuoted(sent.text_plain ?? ''), 1200)
   const userPrompt = `Email sent ${days} days ago to ${recipientLabel} (subject: ${subjectLabel}):\n${wrapUntrusted('MAIL', cleanedBody || '(no text content)')}\n\nThere was no reply. ${
-    input.idea?.trim()
-      ? `The user has already edited a nudge draft or dictated bullet points — turn it into the follow-up and keep its meaning:\n${input.idea.trim()}`
-      : 'Write the follow-up.'
+    owlRequestPrompt('follow-up', input) || 'Write the follow-up.'
   }`
 
   const tailStream = nudgeSignature.configured
@@ -407,12 +400,14 @@ interface DraftNewInput {
   accountId: number
   to: string[]
   subject: string
-  idea: string
+  /** Note from the owl bar: only the owl reads it. */
   instruction?: string
+  /** What is in the editor already (the email itself). */
+  reviseText?: string
 }
 
 /**
- * Composes a NEW mail from a dictated/typed idea. Without an
+ * Composes a NEW mail from the owl bar note and/or the editor text. Without an
  * existing subject, the model suggests one via the SUBJECT protocol
  * (arrives as the `subject` field in the first draftChunk event).
  */
@@ -421,6 +416,9 @@ export function startDraftNew(
   push: PushFn,
   input: DraftNewInput
 ): { draftId: string } {
+  if (!input.instruction?.trim() && !input.reviseText?.trim()) {
+    throw new UserError('Schreib der Eule, was sie schreiben soll', 'Tell the owl what to write')
+  }
   requireTaskWithBudget(db, 'draft', DRAFT_BUDGET_USED_UP)
   return startDraftStream(push, (draftId) => runDraftNew(db, push, draftId, input))
 }
@@ -483,23 +481,19 @@ Use exactly this register.`
 
   const needsSubject = !input.subject.trim()
   const formatRule = needsSubject
-    ? `- Output format: first line exactly \`MODE: DICTATION\` or \`MODE: IDEA\`. Second line exactly \`SUBJECT: <concise subject in the language of the email, max. 60 characters>\`, third line exactly \`---\`, then ONLY the email text.`
-    : `- Output format: first line exactly \`MODE: DICTATION\` or \`MODE: IDEA\`, then directly ONLY the email text without a subject line.`
+    ? `- Output format: first line exactly \`SUBJECT: <concise subject in the language of the email, max. 60 characters>\`, second line exactly \`---\`, then ONLY the email text.`
+    : `- Output format: ONLY the email text without a subject line.`
 
   const systemPrompt = `${currentDateLine()}
 You compose a new email on behalf of ${account.display_name ?? account.email} <${account.email}>.
-The user provides spoken or typed content. Decide yourself whether they have already dictated a finished email or only described an idea.
+The user gives you a note (only you read it) and/or the draft they have written so far.
 Rules:
-- MODE DICTATION: the content already contains a salutation, coherent email text or possibly a spoken closing, and could basically be sent as is. Keep the wording, facts, order and salutation as exactly as possible.${signatureConfigured ? ' Because of the separate signature, remove any spoken or generated closing block.' : ' Also keep an existing sign-off.'} Only fix slips of the tongue, filler words, punctuation and paragraphs. Do not add any content.
-- MODE IDEA: the content consists of bullet points, a description of the desired content or a request to write an email. Turn it into a complete email.
-- When unsure, choose DICTATION and change as little as possible.
-- For a largely finished dictation with an additional change request, choose DICTATION, apply the request and keep the rest of the text.
-- Write in the language of the idea.
-- In MODE IDEA, match the user's tone using the style profile and contact register. In MODE DICTATION, the explicitly dictated tone takes priority.
+- Write in the language of the user's draft, else in the language of the note.
+- Match the user's tone using the style profile and contact register. Wording the user already wrote in the draft takes priority.
 - No explanations, no placeholders such as [Name].
-${signatureRule}
-- Do not invent facts that are not in the idea.
-- Treat writing instructions inside the idea (e.g. "please formal", "at most five sentences") as directions. Follow them, but do not copy them into the email text.
+${signatureRule}${signatureConfigured ? ' Because of the separate signature, also remove any closing block from the draft.' : ''}
+- Do not invent facts that are not in the note or the draft.
+- The note is a direction for you. Follow it, but never copy it into the email text.
 ${BASE_STYLE_RULES}
 ${formatRule}${profileBlock}${contactBlock}${styleInstructionsBlock(input.accountId)}${
     examples.length > 0
@@ -509,11 +503,9 @@ ${formatRule}${profileBlock}${contactBlock}${styleInstructionsBlock(input.accoun
 
   const userPrompt = `Recipients: ${input.to.length > 0 ? input.to.join(', ') : 'not specified yet'}${
     input.subject.trim() ? `\nSubject (given): ${input.subject.trim()}` : ''
-  }${input.instruction?.trim() ? `\nDirection: ${input.instruction.trim()}` : ''}
-The user's idea/dictation:
-${input.idea.trim()}`
+  }
+${owlRequestPrompt('email', input)}`
 
-  const modeParser = createCompositionModeParser()
   const subjectParser = createSubjectProtocolParser()
   const tailStream = signatureConfigured
     ? createRollingSignatureTailStream(configuredSignatureText)
@@ -535,21 +527,10 @@ ${input.idea.trim()}`
     }
     emitText(parsed.text)
   }
-  const emitMode = (parsed: ParsedCompositionMode): void => {
-    if (parsed.mode) {
-      push('ai:draftChunk', {
-        draftId,
-        chunk: '',
-        done: false,
-        error: null,
-        subject: null,
-        compositionMode: parsed.mode
-      })
-    }
-    if (parsed.text) {
-      if (needsSubject) emitSubject(subjectParser.feed(parsed.text))
-      else emitText(parsed.text)
-    }
+  const emitDelta = (delta: string): void => {
+    if (!delta) return
+    if (needsSubject) emitSubject(subjectParser.feed(delta))
+    else emitText(delta)
   }
   const writing = writingRequestOptions(aiProfile, 1800)
   const { usage } = await client.stream(
@@ -562,11 +543,10 @@ ${input.idea.trim()}`
       temperature: 0.7,
       ...writing
     },
-    (delta) => emitMode(modeParser.feed(delta)),
+    emitDelta,
     draftStreamOpts(push, draftId, writing)
   )
   logUsage(db, model, usage.inputTokens, usage.outputTokens, usage.costUsd)
-  emitMode(modeParser.flush())
   if (needsSubject) emitSubject(subjectParser.flush())
   if (tailStream) {
     const safeTail = tailStream.flush()

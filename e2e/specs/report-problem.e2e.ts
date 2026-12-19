@@ -35,7 +35,7 @@ test.describe('report a problem', () => {
     const opened = await captureOpenExternal(app)
     await throwInWindow(page)
 
-    await openSettings(page, 'tech')
+    await openSettings(page, 'help')
     await btn(page, /^report a problem$/i).click()
     const dialog = page.getByRole('dialog', { name: /report a problem/i })
     await expect(dialog).toBeVisible()

@@ -26,11 +26,13 @@ import { useMailComposerSession } from '@renderer/features/composer/useMailCompo
 import { draftActivity } from '@renderer/features/composer/draft-thinking'
 import { useVoiceTag } from '@renderer/features/paper/useVoiceTag'
 import { buildNudgeSend, nudgedToday } from '@renderer/features/paper/nudge-send'
+import type { ComposerOwl } from '@renderer/features/composer/OwlBar'
+import { nudgeNoteSlot, useOwlNote, useSlotNote } from '@renderer/stores/owl-note'
 
 // Waiting sheet: SILENCE callout + the nudge as a real composer. The
 // automatically drafted follow-up streams into the same editor field as a
-// reply — afterwards everything is editable (typing, ⌘D dictation, ⌘J rewrite,
-// formatting); the send path appends the sending account's signature.
+// reply — afterwards everything is editable (typing, ⌘D dictation, the owl
+// bar, formatting); the send path appends the sending account's signature.
 
 /** Debounced draft persistence — thread switch/restart finds the state again. */
 const SAVE_DEBOUNCE_MS = 800
@@ -56,6 +58,8 @@ export function WaitingSheet(): React.JSX.Element {
   // display (and the same send path) as in the reply composer.
   const signature = useAccountSignature(account)
   const composerRef = useRef<MailComposerHandle>(null)
+  const slotNote = useSlotNote(sel ? nudgeNoteSlot(sel.messageId) : null)
+  const setNote = useOwlNote((s) => s.setNote)
 
   // ── Draft persistence (followups:saveNudge, debounced) ──
   const pendingSaveRef = useRef<{ messageId: number; draft: string } | null>(null)
@@ -208,29 +212,38 @@ export function WaitingSheet(): React.JSX.Element {
     }
   )
 
-  // ── Drafting (auto-draft and ⌘J with the editor text as basis) ──
+  // ── Drafting: the auto-draft and the owl bar. The note (only the owl
+  // reads it) is the instruction, the editor text the nudge the owl reworks.
+  // `base` is the text to start from (Try again: the text before the owl wrote).
   const generate = useCallback(
-    (messageId: number, idea?: string): void => {
+    (messageId: number, base?: { text: string; html: string }): void => {
       const st = useNudge.getState()
-      const keepOriginal = idea !== undefined && st.messageId === messageId
+      const slot = nudgeNoteSlot(messageId)
+      const note = useOwlNote.getState().notes[slot]?.trim() ?? ''
+      const start =
+        base ??
+        (st.messageId === messageId ? { text: st.text, html: st.html } : { text: '', html: '' })
       st.setNudge({
         messageId,
         mode: 'drafting',
-        text: '',
-        html: '',
-        originalText: keepOriginal ? st.text : '',
-        originalHtml: keepOriginal ? st.html : '',
+        text: start.text,
+        html: start.html,
+        originalText: start.text,
+        originalHtml: start.html,
         resultKind: null,
         error: null,
         errorKind: null,
         draftId: null,
         generationStarted: false
       })
+      useOwlNote.getState().markAsked(slot, note)
+      const reviseText = start.text.trim()
       startGeneration(messageId, undefined, () =>
-        invoke(
-          'followups:draftNudge',
-          idea?.trim() ? { messageId, idea: idea.trim() } : { messageId }
-        )
+        invoke('followups:draftNudge', {
+          messageId,
+          ...(note ? { instruction: note } : {}),
+          ...(reviseText ? { reviseText: reviseText.slice(0, 10_000) } : {})
+        })
       )
     },
     [startGeneration]
@@ -292,23 +305,30 @@ export function WaitingSheet(): React.JSX.Element {
     finishListening(st.messageId, Math.max(1, st.secs))
   }, [finishListening])
 
-  // ⌘J: the editor text is the basis — the owl rewrites the nudge
-  const elaborate = useCallback((): void => {
-    if (!sel || nudgedToday(sel.nudgedAt)) return
+  // The owl bar: ask with the note and the current text
+  const askOwl = useCallback(
+    (base?: { text: string; html: string }): void => {
+      if (!sel || nudgedToday(sel.nudgedAt)) return
+      const st = useNudge.getState()
+      if (st.messageId !== sel.messageId) return
+      if (
+        st.mode === 'listening' ||
+        st.mode === 'transcribing' ||
+        st.mode === 'drafting' ||
+        st.mode === 'sending'
+      ) {
+        return
+      }
+      generate(sel.messageId, base)
+    },
+    [sel, generate]
+  )
+
+  const tryAgain = useCallback((): void => {
     const st = useNudge.getState()
-    if (st.messageId !== sel.messageId) return
-    if (
-      st.mode === 'listening' ||
-      st.mode === 'transcribing' ||
-      st.mode === 'drafting' ||
-      st.mode === 'sending'
-    ) {
-      return
-    }
-    const idea = st.text.trim()
-    if (!idea) return
-    generate(sel.messageId, idea)
-  }, [sel, generate])
+    if (st.resultKind !== 'generated') return
+    askOwl({ text: st.originalText, html: st.originalHtml })
+  }, [askOwl])
 
   const sendNudge = useCallback((): void => {
     if (!sel || nudgedToday(sel.nudgedAt)) return
@@ -344,6 +364,7 @@ export function WaitingSheet(): React.JSX.Element {
         toastNow(t('toastNudgeSent', { name: sel.toAddrs[0] ?? '?' }))
         const cur = useNudge.getState()
         if (cur.messageId === sel.messageId) cur.setNudge({ mode: 'idle', resultKind: null })
+        useOwlNote.getState().clear(nudgeNoteSlot(sel.messageId))
       })
       .catch((err) => {
         const cur = useNudge.getState()
@@ -428,9 +449,8 @@ export function WaitingSheet(): React.JSX.Element {
     if (st.messageId !== sel.messageId) return
     if (st.errorKind === 'transcription') retryTranscription(sel.messageId)
     else if (st.errorKind === 'generation') {
-      // After a failed auto-draft the editor is empty → draft fresh
-      const idea = st.text.trim()
-      generate(sel.messageId, idea || undefined)
+      // The text is back to what it was; ask again with the same note
+      generate(sel.messageId)
     } else if (st.errorKind === 'send') sendNudge()
   }, [sel, retryTranscription, generate, sendNudge])
 
@@ -440,6 +460,7 @@ export function WaitingSheet(): React.JSX.Element {
       toastNow(t('toastStopWaiting', { name: sel.toAddrs[0] ?? '?' }))
       const st = useNudge.getState()
       if (st.messageId === sel.messageId) st.resetNudge()
+      useOwlNote.getState().clear(nudgeNoteSlot(sel.messageId))
       void queryClient.invalidateQueries({ queryKey: ['followups'] })
     })
   }, [sel, toastNow, t, queryClient])
@@ -457,7 +478,7 @@ export function WaitingSheet(): React.JSX.Element {
       else if (action === 'dictate') {
         if (mode === 'listening') stopDictation()
         else startDictation()
-      } else if (action === 'elaborate') elaborate()
+      } else if (action === 'owlBar') useOwlNote.getState().requestFocus()
       else if (action === 'escape') {
         if (mode === 'listening' || mode === 'transcribing' || mode === 'drafting') {
           cancelTransient()
@@ -466,7 +487,19 @@ export function WaitingSheet(): React.JSX.Element {
     }
     window.addEventListener('paper:waiting', onAction)
     return () => window.removeEventListener('paper:waiting', onAction)
-  }, [sendNudge, drop, startDictation, stopDictation, elaborate, cancelTransient])
+  }, [sendNudge, drop, startDictation, stopDictation, cancelTransient])
+
+  const noteSlot = sel ? nudgeNoteSlot(sel.messageId) : null
+  const owl: ComposerOwl = {
+    note: slotNote.note,
+    unused: slotNote.unused,
+    onNoteChange: (note) => {
+      if (noteSlot) setNote(noteSlot, note)
+    },
+    onAsk: () => askOwl(),
+    onUndo: restoreOriginal,
+    onTryAgain: tryAgain
+  }
 
   if (!sel) return <SheetEmpty line={t('waitingEmpty')} sub={t('waitingEmptySub')} />
 
@@ -553,9 +586,11 @@ export function WaitingSheet(): React.JSX.Element {
               onStartDictation={startDictation}
               onStopDictation={stopDictation}
               onCancelTransient={cancelTransient}
-              onGenerate={elaborate}
+              owl={owl}
               onSend={sendNudge}
-              onRestoreOriginal={nudgeHere && nudge.resultKind ? restoreOriginal : undefined}
+              onRestoreOriginal={
+                nudgeHere && nudge.resultKind === 'transcribed' ? restoreOriginal : undefined
+              }
               onErrorMessage={toastNow}
             />
           </div>

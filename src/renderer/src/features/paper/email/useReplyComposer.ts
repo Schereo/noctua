@@ -12,6 +12,8 @@ import type {
   ComposerDocument,
   ComposerError
 } from '@renderer/features/composer/MailComposerSurface'
+import type { ComposerOwl } from '@renderer/features/composer/OwlBar'
+import { replyNoteSlot, useOwlNote, useSlotNote } from '@renderer/stores/owl-note'
 import { composerHtmlForSend } from '@renderer/features/composer/composer-html'
 import {
   useAccountSignature,
@@ -74,7 +76,10 @@ export interface ReplyComposerController {
   startDictation: () => void
   finishListening: () => void
   cancelTransient: () => void
-  elaborate: () => void
+  /** The owl bar of this reply: note, ask, undo, try again. */
+  owl: ComposerOwl
+  /** ⌘J from outside the composer: open the reply and focus its owl bar. */
+  focusOwlBar: () => void
   redraft: () => void
   manualReply: () => void
   replyAllReply: () => void
@@ -381,43 +386,71 @@ export function useReplyComposer({
     finishListening(c.threadKey, Math.max(1, c.secs))
   }, [finishListening])
 
-  // The content of the shared editor is at once the message, the dictation
-  // target and the starting point for a rewrite by the owl.
-  const elaborate = useCallback((): void => {
-    const c = useComposer.getState().comp
-    if (
-      usePaper.getState().mbox !== 'inbox' ||
-      !c.threadKey ||
-      c.threadKey !== threadKey ||
-      c.mode === 'listening' ||
-      c.mode === 'transcribing' ||
-      c.mode === 'drafting' ||
-      c.mode === 'sending'
-    ) {
-      return
-    }
-    const idea = c.text.trim()
-    if (!idea) return
-    const scope = c.threadKey
-    setComp({
-      mode: 'drafting',
-      originalText: c.text,
-      originalHtml: c.html,
-      resultKind: null,
-      error: null,
-      errorKind: null,
-      draftId: null,
-      generationStarted: false,
-      manual: false,
-      elaborated: true,
-      editing: false
-    })
-    startGeneration(scope, undefined, () => invoke('ai:draftReply', { threadKey: scope, idea }))
-  }, [setComp, startGeneration, threadKey])
+  // Ask the owl: the owl bar note is the instruction (only the owl reads
+  // it), the editor text is the email the owl revises. With no note the owl
+  // polishes the text lightly; with neither it writes a fresh reply.
+  // `base` is the text to start from (Try again: the text before the owl wrote).
+  const askOwl = useCallback(
+    (base?: { text: string; html: string }): void => {
+      if (!threadKey || usePaper.getState().mbox !== 'inbox') return
+      let c = useComposer.getState().comp
+      if (c.threadKey !== threadKey) {
+        resetComp()
+        setComp({ threadKey })
+        c = useComposer.getState().comp
+      }
+      if (
+        c.mode === 'listening' ||
+        c.mode === 'transcribing' ||
+        c.mode === 'drafting' ||
+        c.mode === 'sending'
+      ) {
+        return
+      }
+      const slot = replyNoteSlot(threadKey)
+      const note = useOwlNote.getState().notes[slot]?.trim() ?? ''
+      const start = base ?? { text: c.text, html: c.html }
+      setComp({
+        mode: 'drafting',
+        text: start.text,
+        html: start.html,
+        originalText: start.text,
+        originalHtml: start.html,
+        resultKind: null,
+        error: null,
+        errorKind: null,
+        draftId: null,
+        generationStarted: false,
+        manual: false,
+        elaborated: true,
+        editing: false
+      })
+      useOwlNote.getState().markAsked(slot, note)
+      const reviseText = start.text.trim()
+      startGeneration(threadKey, undefined, () =>
+        invoke('ai:draftReply', {
+          threadKey,
+          ...(note ? { instruction: note } : {}),
+          ...(reviseText ? { reviseText: start.text } : {})
+        })
+      )
+    },
+    [resetComp, setComp, startGeneration, threadKey]
+  )
 
+  // Try again: the same note on the text from before the owl wrote
+  const tryAgain = useCallback((): void => {
+    const c = useComposer.getState().comp
+    if (c.threadKey !== threadKey || c.resultKind !== 'generated') return
+    askOwl({ text: c.originalText, html: c.originalHtml })
+  }, [askOwl, threadKey])
+
+  // ⇧R: another take when the owl just wrote, else ask the owl
   const redraft = useCallback((): void => {
-    elaborate()
-  }, [elaborate])
+    const c = useComposer.getState().comp
+    if (c.threadKey === threadKey && c.resultKind === 'generated') tryAgain()
+    else askOwl()
+  }, [askOwl, threadKey, tryAgain])
 
   const manualReply = useCallback((): void => {
     if (!threadKey || usePaper.getState().mbox !== 'inbox') return
@@ -537,6 +570,7 @@ export function useReplyComposer({
           })
           useComposer.getState().resetComp()
           useComposerAttachments.getState().clear(c.threadKey!)
+          useOwlNote.getState().clear(replyNoteSlot(c.threadKey!))
           resetExtras()
         })
         .catch((err) => {
@@ -655,6 +689,7 @@ export function useReplyComposer({
     if (threadKey) {
       removeDraft(threadKey)
       useComposerAttachments.getState().clear(threadKey)
+      useOwlNote.getState().clear(replyNoteSlot(threadKey))
     }
     resetComp()
     onFocusComposer()
@@ -670,10 +705,30 @@ export function useReplyComposer({
     const c = useComposer.getState().comp
     if (c.threadKey !== threadKey) return
     if (c.errorKind === 'transcription' && threadKey) retryTranscription(threadKey)
-    else if (c.errorKind === 'generation') elaborate()
+    else if (c.errorKind === 'generation') askOwl()
     else if (c.errorKind === 'send') sendDraft()
     else if (c.errorKind === 'attachment') sendDraft(true)
-  }, [elaborate, retryTranscription, sendDraft, threadKey])
+  }, [askOwl, retryTranscription, sendDraft, threadKey])
+
+  const focusOwlBar = useCallback((): void => {
+    if (!threadKey || usePaper.getState().mbox !== 'inbox') return
+    if (useComposer.getState().comp.threadKey !== threadKey) manualReply()
+    useOwlNote.getState().requestFocus()
+  }, [manualReply, threadKey])
+
+  const noteSlot = threadKey ? replyNoteSlot(threadKey) : null
+  const slotNote = useSlotNote(noteSlot)
+  const setNote = useOwlNote((s) => s.setNote)
+  const owl: ComposerOwl = {
+    note: slotNote.note,
+    unused: slotNote.unused,
+    onNoteChange: (note) => {
+      if (noteSlot) setNote(noteSlot, note)
+    },
+    onAsk: () => askOwl(),
+    onUndo: restoreOriginal,
+    onTryAgain: tryAgain
+  }
 
   const compHere = comp.threadKey === threadKey
   const composerDocument: ComposerDocument = compHere
@@ -750,7 +805,8 @@ export function useReplyComposer({
     startDictation,
     finishListening: stopDictation,
     cancelTransient,
-    elaborate,
+    owl,
+    focusOwlBar,
     redraft,
     manualReply,
     replyAllReply,

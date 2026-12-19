@@ -7,7 +7,14 @@ import {
 } from '@renderer/keyboard/shortcuts'
 import { usePaper } from '@renderer/stores/paper'
 import { useOwl } from '@renderer/stores/owl'
-import { useI18n, useT } from '@renderer/lib/i18n'
+import { rowTime, useI18n, useT } from '@renderer/lib/i18n'
+import type { StringKey } from '@renderer/i18n/strings'
+import { Icon } from '@renderer/components/frame/Icon'
+import {
+  useDebouncedValue,
+  useSemanticSearch,
+  type SemanticSearchHit
+} from '@renderer/features/search/useSemanticSearch'
 import { cleanIpcError, invoke } from '@renderer/lib/ipc'
 import { scheduleMeetingFromThread } from '@renderer/features/calendar/invite/schedule-meeting'
 import { useThreads } from '@renderer/queries/threads'
@@ -21,8 +28,14 @@ import { useDictation } from '@renderer/lib/useDictation'
 import { DictationStrip } from '@renderer/components/DictationStrip'
 import {
   reconcilePaletteSelection,
-  routePaletteQuery
+  routePaletteQuery,
+  visibleMailboxForSearchHit
 } from '@renderer/features/search/palette-router'
+
+type Entry =
+  | { kind: 'command'; id: string; command: Cmd }
+  | { kind: 'hit'; id: string; hit: SemanticSearchHit }
+  | { kind: 'ask'; id: string; question: string }
 
 interface Cmd {
   id: string
@@ -175,22 +188,14 @@ function PaperPaletteOpen(): React.JSX.Element {
       id: 'style',
       label: t('cmdYourStyle'),
       note: t('cmdOnePerAddress'),
-      act: () => {
-        const st = usePaper.getState()
-        st.setView('settings')
-        st.setSetSel('style')
-      }
+      act: () => usePaper.getState().openSettings('accounts', 'style')
     })
     list.push({
       id: 'signature',
       label: t('cmdSig'),
       note: t('cmdSigNote'),
       key: '',
-      act: () => {
-        const st = usePaper.getState()
-        st.setView('settings')
-        st.setSetSel('sig')
-      }
+      act: () => usePaper.getState().openSettings('accounts', 'signature')
     })
     const labels = accountLabels(accounts.data ?? [])
     list.push({
@@ -271,33 +276,14 @@ function PaperPaletteOpen(): React.JSX.Element {
       label: t('cmdChooseModels'),
       note: '',
       key: '',
-      act: () => {
-        const st = usePaper.getState()
-        st.setView('settings')
-        st.setSetSel('intel')
-      }
+      act: () => usePaper.getState().openSettings('owl')
     })
     list.push({
       id: 'tech',
       label: t('cmdTech'),
       note: t('cmdTechNote'),
       key: '',
-      act: () => {
-        const st = usePaper.getState()
-        st.setView('settings')
-        st.setSetSel('tech')
-      }
-    })
-    list.push({
-      id: 'owl-search',
-      label: t('cmdOwlSearch'),
-      note: t('cmdOwlSearchNote'),
-      key: '/',
-      act: () => {
-        // Bridge for old muscle memory: mail search now lives with the owl
-        usePaper.getState().setView('chat')
-        useOwl.getState().requestFocus()
-      }
+      act: () => usePaper.getState().openSettings('help')
     })
     list.push({
       id: 'shortcuts',
@@ -336,16 +322,51 @@ function PaperPaletteOpen(): React.JSX.Element {
     setAddAccountOpen
   ])
 
-  // Since mail search lives in the Owl view (/), the palette only filters
-  // commands — no mode routing, no debounce, no skeletons.
+  // One overlay for / and ⌘K (Spotlight-like): mail hits from the local index,
+  // asking the owl, and the commands. A leading ">" shows commands only.
   const route = useMemo(() => routePaletteQuery(q, cmds), [cmds, q])
+  const question = q.trim()
+  const searching = !route.forcedCommands && question.length >= 2
+  const debouncedQ = useDebouncedValue(question, 250)
+  const search = useSemanticSearch(debouncedQ, searching && debouncedQ === question)
+  const hits: SemanticSearchHit[] =
+    searching && debouncedQ === question ? (search.data?.hits ?? []).slice(0, 5) : []
+  const hitsPending = searching && (debouncedQ !== question || search.isFetching)
 
   const commandById = useMemo(() => new Map(cmds.map((command) => [command.id, command])), [cmds])
-  const entries = route.commandIds
+  const commandEntries: Entry[] = route.commandIds
     .map((id) => commandById.get(id))
     .filter((command): command is Cmd => Boolean(command))
-    .slice(0, 10)
-    .map((command) => ({ id: `command:${command.id}`, command }))
+    .slice(0, question ? 6 : 10)
+    .map((command) => ({ kind: 'command', id: `command:${command.id}`, command }))
+  const hitEntries: Entry[] = hits.map((hit) => ({
+    kind: 'hit',
+    id: `hit:${hit.messageId}`,
+    hit
+  }))
+  const askEntry: Entry[] =
+    question && !route.forcedCommands ? [{ kind: 'ask', id: 'ask', question }] : []
+  // A query that names a command ("settings", "dark") runs it first; anything
+  // else looks for mail first.
+  const commandFirst =
+    route.forcedCommands ||
+    !question ||
+    (commandEntries[0]?.kind === 'command' &&
+      commandEntries[0].command.label.toLocaleLowerCase().startsWith(question.toLocaleLowerCase()))
+  const sections: Array<{ id: string; label: StringKey; entries: Entry[] }> = (
+    commandFirst
+      ? [
+          { id: 'commands', label: 'palCommandSection' as const, entries: commandEntries },
+          { id: 'mail', label: 'searchMailSection' as const, entries: hitEntries },
+          { id: 'ask', label: 'searchAskSection' as const, entries: askEntry }
+        ]
+      : [
+          { id: 'mail', label: 'searchMailSection' as const, entries: hitEntries },
+          { id: 'ask', label: 'searchAskSection' as const, entries: askEntry },
+          { id: 'commands', label: 'palCommandSection' as const, entries: commandEntries }
+        ]
+  ).filter((section) => section.entries.length > 0 || (section.id === 'mail' && searching))
+  const entries = sections.flatMap((section) => section.entries)
 
   const visibleSelection = reconcilePaletteSelection(
     selection,
@@ -358,8 +379,26 @@ function PaperPaletteOpen(): React.JSX.Element {
   )
   const activeEntry = entries[activeIndex]
 
-  const run = (entry: { command: Cmd }): void => {
+  const askOwl = (text: string): void => {
     usePaper.getState().setPaletteOpen(false)
+    usePaper.getState().setView('chat')
+    useOwl.getState().askFromSearch(text)
+  }
+
+  const run = (entry: Entry): void => {
+    if (entry.kind === 'ask') {
+      askOwl(entry.question)
+      return
+    }
+    usePaper.getState().setPaletteOpen(false)
+    if (entry.kind === 'hit') {
+      const st = usePaper.getState()
+      st.setView('inbox')
+      // Archive/custom folders have no tab: open the inbox view, then the thread
+      st.setMbox(visibleMailboxForSearchHit(entry.hit.mailbox) ?? 'inbox')
+      st.setSelThreadKey(entry.hit.threadKey)
+      return
+    }
     entry.command.act()
   }
 
@@ -369,41 +408,61 @@ function PaperPaletteOpen(): React.JSX.Element {
     setSelection({ id: entries[nextIndex].id, manual: true })
   }
 
-  const renderCommandSection = (): React.JSX.Element => (
-    <section className="palette-section" aria-labelledby="palette-commands-label">
-      <div id="palette-commands-label" className="palette-section__label">
-        {t('palCommandSection')}
-      </div>
-      {entries.length > 0 ? (
-        entries.map((entry) => {
-          const active = entry.id === activeEntry?.id
-          return (
-            <button
-              type="button"
-              id={`palette-option-${entry.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
-              role="option"
-              aria-selected={active}
-              key={entry.id}
-              className="palette-command-row"
-              data-active={active}
-              onMouseEnter={() => setSelection({ id: entry.id, manual: true })}
-              onClick={() => run(entry)}
-            >
-              <span className="palette-command-row__label">{entry.command.label}</span>
-              {entry.command.note && (
-                <span className="palette-command-row__note">{entry.command.note}</span>
-              )}
-              {entry.command.key && (
-                <span className="palette-command-row__key">{entry.command.key}</span>
-              )}
-            </button>
-          )
-        })
-      ) : (
-        <div className="palette-section__empty">{t('palNoCommands')}</div>
-      )}
-    </section>
-  )
+  const optionId = (id: string): string => `palette-option-${id.replace(/[^a-zA-Z0-9_-]/g, '-')}`
+
+  const renderEntry = (entry: Entry): React.JSX.Element => {
+    const active = entry.id === activeEntry?.id
+    const common = {
+      type: 'button' as const,
+      id: optionId(entry.id),
+      role: 'option',
+      'aria-selected': active,
+      'data-active': active,
+      onMouseEnter: () => setSelection({ id: entry.id, manual: true }),
+      onClick: () => run(entry)
+    }
+    if (entry.kind === 'hit') {
+      const { hit } = entry
+      return (
+        <button key={entry.id} {...common} className="palette-command-row palette-hit">
+          <Icon name="inbox" size={16} />
+          <span className="palette-hit__text">
+            <span className="palette-command-row__label">{hit.subject || '—'}</span>
+            <span className="palette-command-row__note">
+              {[
+                hit.fromName ?? hit.fromAddr,
+                hit.date ? rowTime(lang, hit.date) : null,
+                hit.accountName
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          </span>
+        </button>
+      )
+    }
+    if (entry.kind === 'ask') {
+      return (
+        <button key={entry.id} {...common} className="palette-command-row palette-ask">
+          <Icon name="owl" size={16} />
+          <span className="palette-command-row__label">
+            {t('searchAskRow', { q: entry.question })}
+          </span>
+          <span className="palette-command-row__key">⌘↵</span>
+        </button>
+      )
+    }
+    return (
+      <button key={entry.id} {...common} className="palette-command-row">
+        <Icon name="command" size={16} />
+        <span className="palette-command-row__label">{entry.command.label}</span>
+        {entry.command.note && (
+          <span className="palette-command-row__note">{entry.command.note}</span>
+        )}
+        {entry.command.key && <span className="palette-command-row__key">{entry.command.key}</span>}
+      </button>
+    )
+  }
 
   return (
     <div className="scrim" onClick={() => usePaper.getState().setPaletteOpen(false)}>
@@ -416,7 +475,7 @@ function PaperPaletteOpen(): React.JSX.Element {
       >
         <div className="palette-input-row">
           <span className="palette-input-row__prompt" aria-hidden="true">
-            ›
+            <Icon name="search" size={18} />
           </span>
           <input
             ref={inputRef}
@@ -450,6 +509,10 @@ function PaperPaletteOpen(): React.JSX.Element {
               } else if (e.key === 'ArrowUp') {
                 e.preventDefault()
                 moveSelection(-1)
+              } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                // ⌘↵ always asks the owl
+                e.preventDefault()
+                if (question) askOwl(question)
               } else if (e.key === 'Enter') {
                 e.preventDefault()
                 if (activeEntry) run(activeEntry)
@@ -462,12 +525,8 @@ function PaperPaletteOpen(): React.JSX.Element {
             aria-autocomplete="list"
             aria-controls="palette-results"
             aria-expanded="true"
-            aria-activedescendant={
-              activeEntry
-                ? `palette-option-${activeEntry.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`
-                : undefined
-            }
-            placeholder={t('palPlaceholder')}
+            aria-activedescendant={activeEntry ? optionId(activeEntry.id) : undefined}
+            placeholder={t('frameSearch')}
             className="palette-input-row__input"
           />
           {route.forcedCommands && (
@@ -478,18 +537,15 @@ function PaperPaletteOpen(): React.JSX.Element {
             onClick={() =>
               dictation.state === 'listening' ? dictation.finish() : dictation.start()
             }
-            className="btn-bare hit-target"
-            title={t('voiceQueryStart')}
+            className="icon-btn"
+            title={t('frameKeyHint', { label: t('voiceQueryStart'), key: '⌘D' })}
             aria-label={t('voiceQueryStart')}
             aria-pressed={dictation.state === 'listening'}
-            style={{
-              font: '500 var(--fs-xs) var(--mono)',
-              color: dictation.state === 'listening' ? 'var(--ac)' : 'var(--muted)'
-            }}
+            style={{ color: dictation.state === 'listening' ? 'var(--accent)' : undefined }}
           >
-            ◉ ⌘D
+            <Icon name="mic" size={18} />
           </button>
-          <span className="palette-input-row__esc">ESC</span>
+          <kbd>Esc</kbd>
         </div>
         <DictationStrip
           state={dictation.state}
@@ -497,13 +553,47 @@ function PaperPaletteOpen(): React.JSX.Element {
           bars={dictation.bars}
           onFinish={dictation.finish}
         />
-        <div id="palette-results" role="listbox" className="palette-results">
-          {renderCommandSection()}
+        <div
+          id="palette-results"
+          role="listbox"
+          className="palette-results"
+          aria-label={t('palAria')}
+        >
+          {sections.map((section) => (
+            <section
+              key={section.id}
+              className="palette-section"
+              aria-labelledby={`palette-${section.id}-label`}
+            >
+              <div id={`palette-${section.id}-label`} className="palette-section__label">
+                {t(section.label)}
+              </div>
+              {section.entries.length > 0 ? (
+                section.entries.map(renderEntry)
+              ) : (
+                <div className="palette-section__empty">
+                  {t(hitsPending ? 'searchSearching' : 'searchNoMail')}
+                </div>
+              )}
+            </section>
+          ))}
+          {entries.length === 0 && !searching && (
+            <div className="palette-section__empty">{t('palNoCommands')}</div>
+          )}
         </div>
         <div className="palette-footer">
-          <span>{t('palChoose')}</span>
-          <span>{t('palRun')}</span>
-          <span className="palette-footer__index">{t('palFooterOwl')}</span>
+          <span>
+            <kbd>↑↓</kbd> {t('searchFooterMove')}
+          </span>
+          <span>
+            <kbd>↵</kbd> {t('searchFooterOpen')}
+          </span>
+          <span>
+            <kbd>⌘↵</kbd> {t('searchFooterAsk')}
+          </span>
+          <span>
+            <kbd>⌘D</kbd> {t('searchFooterDictate')}
+          </span>
         </div>
       </div>
     </div>

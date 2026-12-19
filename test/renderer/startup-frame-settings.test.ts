@@ -15,7 +15,9 @@ import {
  * Startup slice regressions:
  * - the frame preferences are read in ONE `settings:getMany` (no per-key storm),
  * - they are applied in one store update and missing values keep the defaults
- *   (layout, panes, theme, language, onboarding untouched),
+ *   (panes, theme, language, onboarding untouched),
+ * - users from before themes keep their look: Letterpress → the Letterpress
+ *   theme, Classic → Noctua, stored once,
  * - the "inbox usable" signal is functional and strictly one-shot.
  */
 
@@ -29,12 +31,13 @@ beforeEach(() => {
 })
 
 const DEFAULT_STATE = (): Record<string, unknown> => ({
-  layout: usePaper.getState().layout,
-  theme: usePaper.getState().theme,
+  colorTheme: usePaper.getState().colorTheme,
+  colorMode: usePaper.getState().colorMode,
+  density: usePaper.getState().density,
+  sidebarOpen: usePaper.getState().sidebarOpen,
   showList: usePaper.getState().showList,
   showRail: usePaper.getState().showRail,
   showFolders: usePaper.getState().showFolders,
-  showFolderPane: usePaper.getState().showFolderPane,
   paneWidths: usePaper.getState().paneWidths
 })
 
@@ -43,12 +46,13 @@ describe('Startup-Frame-Einstellungen', () => {
     invokeMock.mockClear()
     invokeMock.mockResolvedValue({ ok: true })
     usePaper.setState({
-      layout: 'letterpress',
-      theme: 'light',
+      colorTheme: 'noctua',
+      colorMode: 'light',
+      density: 'comfortable',
+      sidebarOpen: true,
       showList: true,
       showRail: true,
-      showFolders: false,
-      showFolderPane: true
+      showFolders: false
     })
     useI18n.setState({ lang: 'de' })
     resetStartupInboxUsableForTests()
@@ -56,18 +60,49 @@ describe('Startup-Frame-Einstellungen', () => {
 
   it('liest Sprache und Frame-Einstellungen mit genau einem settings:getMany', async () => {
     invokeMock.mockResolvedValue({
-      values: { 'ui.layout': 'classic', 'ui.theme': 'dark', 'ui.language': 'en' }
+      values: { 'ui.colorTheme': 'nord', 'ui.colorMode': 'dark', 'ui.language': 'en' }
     })
 
-    const values = await loadStartupFrameSettings(['noctua.onboarded'])
+    const values = await loadStartupFrameSettings(['noctua.onboardingStarted'])
 
     expect(invokeMock).toHaveBeenCalledTimes(1)
     const [channel, input] = invokeMock.mock.calls[0]
     expect(channel).toBe('settings:getMany')
-    expect(input.keys).toEqual([...STARTUP_FRAME_SETTING_KEYS, 'noctua.onboarded'])
-    expect(values['ui.layout']).toBe('classic')
-    expect(usePaper.getState().layout).toBe('classic')
-    expect(usePaper.getState().theme).toBe('dark')
+    expect(input.keys).toEqual([...STARTUP_FRAME_SETTING_KEYS, 'noctua.onboardingStarted'])
+    expect(values['ui.colorTheme']).toBe('nord')
+    expect(usePaper.getState().colorTheme).toBe('nord')
+    expect(usePaper.getState().colorMode).toBe('dark')
+  })
+
+  it('übernimmt den Look von vor den Themes einmalig: Letterpress bleibt Letterpress', () => {
+    applyStartupFrameSettings({
+      'noctua.onboarded': '1',
+      'ui.layout': 'letterpress',
+      'ui.theme': 'dark'
+    })
+    expect(usePaper.getState().colorTheme).toBe('paper')
+    expect(usePaper.getState().colorMode).toBe('dark')
+    expect(invokeMock).toHaveBeenCalledWith('settings:set', {
+      key: 'ui.colorTheme',
+      value: 'paper'
+    })
+    expect(invokeMock).toHaveBeenCalledWith('settings:set', { key: 'ui.colorMode', value: 'dark' })
+  })
+
+  it('Classic wird zu Noctua, neue Nutzer starten mit Noctua hell', () => {
+    applyStartupFrameSettings({ 'noctua.onboarded': '1', 'ui.layout': 'classic' })
+    expect(usePaper.getState().colorTheme).toBe('noctua')
+    expect(usePaper.getState().colorMode).toBe('light')
+
+    usePaper.setState({ colorTheme: 'nord' })
+    invokeMock.mockClear()
+    applyStartupFrameSettings({ 'noctua.onboarded': null })
+    expect(usePaper.getState().colorTheme).toBe('noctua')
+    // Stored right away, so after onboarding the app does not read it as an old setup
+    expect(invokeMock).toHaveBeenCalledWith('settings:set', {
+      key: 'ui.colorTheme',
+      value: 'noctua'
+    })
   })
 
   it('wendet alle gespeicherten Werte in einem einzigen Update an', () => {
@@ -80,10 +115,11 @@ describe('Startup-Frame-Einstellungen', () => {
     applyStartupFrameSettings({
       'ui.showList': '0',
       'ui.showRail': '0',
-      'ui.layout': 'classic',
+      'ui.colorTheme': 'catppuccin',
+      'ui.colorMode': 'system',
+      'ui.density': 'compact',
+      'ui.sidebarOpen': '0',
       'mail.showFolders': '1',
-      'ui.theme': 'dark',
-      'ui.showFolderPane': '0',
       'ui.paneWidths': JSON.stringify({ list: 460 })
     })
     unsubscribe()
@@ -92,12 +128,13 @@ describe('Startup-Frame-Einstellungen', () => {
     expect(updates).toBe(1)
     expect(after.showList).toBe(false)
     expect(after.showRail).toBe(false)
-    expect(after.layout).toBe('classic')
+    expect(after.colorTheme).toBe('catppuccin')
+    expect(after.colorMode).toBe('system')
+    expect(after.density).toBe('compact')
+    expect(after.sidebarOpen).toBe(false)
     expect(after.showFolders).toBe(true)
-    expect(after.theme).toBe('dark')
-    expect(after.showFolderPane).toBe(false)
     expect(after.paneWidths.list).toBe(460)
-    expect(before.layout).toBe('letterpress')
+    expect(before.colorTheme).toBe('noctua')
   })
 
   it('lässt Defaults unverändert, wenn nichts gespeichert ist (neue/aktualisierte DB)', () => {
@@ -105,10 +142,11 @@ describe('Startup-Frame-Einstellungen', () => {
     applyStartupFrameSettings({
       'ui.showList': null,
       'ui.showRail': null,
-      'ui.layout': null,
+      'ui.colorTheme': null,
+      'ui.colorMode': null,
+      'ui.density': null,
+      'ui.sidebarOpen': null,
       'mail.showFolders': null,
-      'ui.theme': null,
-      'ui.showFolderPane': null,
       'ui.paneWidths': null
     })
     expect(DEFAULT_STATE()).toEqual(before)
@@ -124,7 +162,7 @@ describe('Startup-Frame-Einstellungen', () => {
     invokeMock.mockRejectedValueOnce(new Error('IPC weg'))
     const values = await loadStartupFrameSettings()
     expect(values).toEqual({})
-    expect(usePaper.getState().layout).toBe('letterpress')
+    expect(usePaper.getState().colorTheme).toBe('noctua')
   })
 
   it('übernimmt nur bekannte Sprachwerte und behält sonst den Default', () => {

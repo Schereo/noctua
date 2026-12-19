@@ -77,7 +77,7 @@ export function SignatureContent({
             boxSizing: 'border-box',
             border: config.imgData
               ? imageBorder
-                ? '1px solid var(--ink)'
+                ? '1px solid var(--border)'
                 : 'none'
               : '1px dashed var(--hairline)',
             overflow: 'hidden',
@@ -109,7 +109,7 @@ export function SignatureContent({
               style={{
                 width: 220,
                 maxWidth: '100%',
-                borderTop: '1px solid var(--ink)',
+                borderTop: '1px solid var(--border)',
                 margin: '7px 0'
               }}
             />

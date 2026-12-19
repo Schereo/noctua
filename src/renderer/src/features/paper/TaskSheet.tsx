@@ -8,6 +8,7 @@ import { useThread } from '@renderer/queries/threads'
 import { OriginalMailBody } from '@renderer/components/OriginalMailBody'
 import { TaskSyncGlyph } from './TaskSyncGlyph'
 import { taskIdAfterCompletion, visibleTaskRows } from './task-navigation'
+import { DueDate } from '@renderer/components/DueDate'
 
 export function TaskSheet(): React.JSX.Element {
   const t = useT()
@@ -108,14 +109,7 @@ export function TaskSheet(): React.JSX.Element {
         {sel.title}
       </div>
       <div className="flex items-center gap-2.5" style={{ marginTop: 10 }}>
-        {sel.dueDate && (
-          <span
-            className="mchip"
-            style={{ color: 'var(--paper)', background: 'var(--ac)', padding: '1px 6px' }}
-          >
-            {sel.dueDate.toUpperCase()}
-          </span>
-        )}
+        {sel.dueDate && <DueDate due={sel.dueDate} />}
         <span className="mmeta">{t('extractedAuto')}</span>
         <TaskSyncGlyph state={sel.syncState} />
       </div>
@@ -125,7 +119,7 @@ export function TaskSheet(): React.JSX.Element {
           <div className="mmeta" style={{ marginTop: 14, letterSpacing: 0 }}>
             {t('source')}
           </div>
-          <div className="tint-card" style={{ padding: '12px 14px', marginTop: 8 }}>
+          <div className="tint-card" style={{ padding: '4px 0', marginTop: 8 }}>
             <div className="flex items-baseline gap-2">
               <span style={{ font: '600 var(--fs-md) var(--serif)' }}>
                 {srcFrom || sel.sourceSubject}
@@ -159,8 +153,13 @@ export function TaskSheet(): React.JSX.Element {
         className="flex items-center gap-3.5"
         style={{ marginTop: 16, font: '400 var(--fs-xs) var(--mono)', color: 'var(--muted)' }}
       >
-        <button type="button" onClick={() => toggle()} className="ink-btn">
-          {t('spaceKey')} — {sel.status === 'done' ? t('spaceReopen') : t('spaceDone')}
+        <button
+          type="button"
+          onClick={() => toggle()}
+          className="btn-primary"
+          aria-keyshortcuts="Space"
+        >
+          {sel.status === 'done' ? t('spaceReopen') : t('spaceDone')} <kbd>{t('spaceKey')}</kbd>
         </button>
         {sel.threadKey && (
           <button type="button" onClick={openSource} className="text-btn">

@@ -104,7 +104,6 @@
 
 .ot-chip-proposes {
   background: var(--highlight);
-  color: var(--ac);
 }
 
 /* ── Send as information ────────────────────────────────────────────────── */
@@ -143,21 +142,21 @@
 
 /* ── Classic ────────────────────────────────────────────────────────────── */
 
-[data-layout='classic'] .ot-tally-bar > span {
+.ot-tally-bar > span {
   border-radius: 3px;
 }
 
-[data-layout='classic'] .ot-chip-proposes,
-[data-layout='classic'] .ot-addr-chip {
+.ot-chip-proposes,
+.ot-addr-chip {
   border-radius: 4px;
 }
 
-[data-layout='classic'] .ot-chip-proposes {
-  color: var(--classic-accent);
+.ot-chip-proposes {
+  color: var(--accent);
 }
 
-[data-layout='classic'] .ot-actions .iv-link {
-  color: var(--classic-accent);
+.ot-actions .iv-link {
+  color: var(--accent);
   text-decoration: none;
 }
 
@@ -197,10 +196,10 @@
 }
 
 .inv-key-this {
-  border: 2px solid var(--ink);
+  border: 2px solid var(--border);
 }
 
-[data-layout='classic'] .inv-key-this {
+.inv-key-this {
   border-color: var(--ac);
   background: var(--highlight);
 }
@@ -209,7 +208,6 @@
 
 .ot-kicker {
   margin-bottom: 2px;
-  color: var(--ac);
   font: 500 var(--fs-xs) var(--serif);
 }
 
@@ -232,22 +230,19 @@
   overflow-wrap: anywhere;
 }
 
-.inv-btn-pri,
-[data-layout='classic'] .inv-btn-pri {
+.inv-btn-pri {
   border-color: var(--inv-pri);
   background: var(--inv-pri);
   color: var(--inv-on-pri);
 }
 
-.inv-btn-pri:hover:not(:disabled),
-[data-layout='classic'] .inv-btn-pri:hover:not(:disabled) {
+.inv-btn-pri:hover:not(:disabled) {
   background: var(--inv-pri);
   opacity: 0.9;
 }
 
 /* "Time kept" card: the answer that stands */
-.inv-answer[aria-pressed='true'],
-[data-layout='classic'] .inv-answer[aria-pressed='true'] {
+.inv-answer[aria-pressed='true'] {
   border-color: var(--inv-pri);
   background: var(--inv-pri);
   color: var(--inv-on-pri);
@@ -285,8 +280,8 @@
   margin: 0 16px 10px;
 }
 
-[data-layout='classic'] .ot-kicker {
-  color: var(--classic-accent);
+.ot-kicker {
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -310,6 +305,6 @@
   color: var(--muted);
 }
 
-[data-layout='classic'] .ot-filled {
+.ot-filled {
   border-radius: 4px;
 }

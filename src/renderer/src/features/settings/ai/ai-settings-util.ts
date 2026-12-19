@@ -2,18 +2,19 @@ import type React from 'react'
 import { cleanIpcError } from '@renderer/lib/ipc'
 import type { InvokeOutput } from '@shared/ipc-contract'
 
+// Settings have no boxed buttons: the main action is filled, the rest are accent text
 export const BTN_PRIMARY: React.CSSProperties = {
-  font: '500 var(--fs-xs) var(--mono)',
-  color: 'var(--paper)',
-  background: 'var(--ink)',
+  font: '500 var(--fs-md) var(--font-ui)',
+  color: 'var(--on-accent)',
+  background: 'var(--accent)',
+  borderRadius: 'var(--r-control)',
   padding: '6px 14px'
 }
 
 export const BTN_GHOST: React.CSSProperties = {
-  font: '500 var(--fs-xs) var(--mono)',
-  color: 'var(--ink)',
-  border: '1px solid var(--hairline)',
-  padding: '6px 14px'
+  font: '500 var(--fs-md) var(--font-ui)',
+  color: 'var(--accent)',
+  padding: '6px 0'
 }
 
 export function errText(err: unknown): string {

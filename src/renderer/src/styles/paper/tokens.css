@@ -1,34 +1,38 @@
 /* ============================================================================
- * Noctua "Letterpress" — design handoff design_handoff_noctua_mail (M19).
- * Paper, ink, mono meta, radius 0, offset shadows. Replaces theme.css.
+ * Noctua tokens. The colour roles (--app, --pane, --content, --text, --accent …),
+ * fonts (--font-ui, --font-reading, --font-kbd) and radii (--r-control,
+ * --r-card) come from the active theme: theme/themes.ts puts them on <html>.
+ * The older names below stay as aliases, so every part of the app follows the
+ * theme without knowing which one is active.
  * ========================================================================== */
 
 :root {
-  --paper: #f4f1ea;
-  --sheet: #fdfcf8;
-  --card-tint: #f9f7f1;
-  --rail: #efebe2;
-  --ink: #17150f;
-  --body-text: #26221a;
-  --secondary: #57503f;
-  --muted: #655e50;
-  --faint: #6b6457;
-  --hairline: #dad4c6;
-  --hairline-light: #eae5d9;
-  --highlight: #f0e7d8;
-  --ac: #b03a23;
-  --on-ink-muted: #b5afa3;
-  /* Text on ink surfaces (toasts, banners) and muted list meta line */
-  --on-ink: #f4f1ea;
-  --meta: #6b6457;
-  /* Destructive actions and failures; clashes and "free" on invitations */
-  --danger: var(--ac);
-  --clash: #9a3412;
-  --clash-bg: #fbe9e2;
-  --ok: #2f6b3a;
+  --paper: var(--app);
+  --sheet: var(--content);
+  --card-tint: var(--pane);
+  --rail: var(--pane);
+  --ink: var(--text);
+  --body-text: var(--text);
+  --secondary: var(--text-2);
+  --muted: var(--text-2);
+  --faint: var(--text-3);
+  --meta: var(--text-3);
+  --hairline: var(--border);
+  --hairline-light: var(--border);
+  --highlight: var(--selected);
+  --ac: var(--accent);
+  /* Text on ink surfaces (toasts, banners) */
+  --on-ink: var(--content);
+  --on-ink-muted: color-mix(in srgb, var(--content) 72%, var(--text));
+  /* Clashes and "free" on invitations */
+  --clash: var(--danger);
+  --clash-bg: var(--danger-subtle);
+  --ok: var(--success);
 
-  --serif: 'Newsreader', Georgia, serif;
-  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* All UI text is the system face; reading text (subject, mail, composer)
+     uses --font-reading, which is a serif only in the Letterpress theme. */
+  --serif: var(--font-ui);
+  --mono: var(--font-ui);
 
   /* Type scale. 12 px is the floor for any text; --fs-scale is the user's text size setting. */
   --fs-scale: 1;
@@ -72,35 +76,37 @@ body,
 #root {
   height: 100%;
   margin: 0;
-  background: var(--paper);
+  background: var(--app);
 }
 
 body {
-  font-family: var(--serif);
-  color: var(--ink);
+  font-family: var(--font-ui);
+  color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: var(--highlight);
+  background: var(--accent-subtle);
 }
 
 textarea::placeholder,
 input::placeholder {
-  color: var(--faint);
+  color: var(--text-3);
 }
 
-* {
+/* Letterpress keeps its square corners: one rule instead of a radius per
+   component. Dots, avatars and the signature shapes stay round. */
+[data-square='true'] *:not(.dot, .round, .signature-image[data-shape]) {
   border-radius: 0 !important;
 }
 
-/* The only allowed circles: rec dot, toggle dots, owl eyes. */
 .dot,
-.dot::before {
-  border-radius: 50% !important;
+.dot::before,
+.round {
+  border-radius: 50%;
 }
 
-/* The signature preview may deliberately override the global square Letterpress rule. */
+/* The signature preview may choose its own shape. */
 .signature-image {
   transition: border-radius 160ms ease;
 }
@@ -121,68 +127,9 @@ input::placeholder {
   -webkit-app-region: no-drag;
 }
 
-.masthead-nav-item,
-.masthead-panel-toggle {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  font: inherit;
-}
-
-.masthead-nav-item {
-  display: inline-flex;
-  min-height: 28px;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 0;
-  border-bottom: 2px solid transparent;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-
-.masthead-nav-item[data-active='true'] {
-  border-bottom-color: var(--ac);
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.masthead-nav-item kbd {
-  border-color: var(--hairline);
-  padding: 0 3px;
-  color: var(--faint);
-  font-size: var(--fs-xs);
-}
-
-.masthead-panel-toggle {
-  display: inline-flex;
-  min-width: 28px;
-  min-height: 28px;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  opacity: 0.4;
-}
-
-.masthead-panel-toggle[data-active='true'] {
-  opacity: 1;
-}
-
-.masthead-nav-item:hover,
-.masthead-panel-toggle:hover {
-  color: var(--ink);
-}
-
-.masthead-nav-item:focus-visible,
-.masthead-panel-toggle:focus-visible {
-  outline: 2px solid var(--ac);
-  outline-offset: 2px;
-}
-
-.masthead-nav-item:active,
-.masthead-panel-toggle:active {
-  transform: translateY(1px);
+/* Reading text: the subject, the mail and what you write */
+.reading {
+  font-family: var(--font-reading);
 }
 
 /* ── Focus ───────────────────────────────────────────────────────────── */
@@ -201,11 +148,11 @@ input::placeholder {
   [role='switch'],
   [tabindex]:not([tabindex='-1']):not([contenteditable])
 ):focus-visible {
-  outline: 2px solid var(--ac) !important;
+  outline: 2px solid var(--focus) !important;
   outline-offset: 2px;
 }
 :where(.input, .paper-input, .composer-link-field input):focus {
-  border-color: var(--ac);
+  border-color: var(--focus);
 }
 
 /* Footer key hints wrap between hints, never inside one */
@@ -237,10 +184,12 @@ input::placeholder {
 
 kbd,
 .kbd {
-  font: 500 var(--fs-xs) var(--mono);
-  border: 1px solid var(--hairline);
-  padding: 1px 6px;
-  color: var(--ink);
+  font: 500 var(--fs-xs) var(--font-kbd);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  padding: 0 5px;
+  line-height: 18px;
+  color: var(--text-2);
   background: transparent;
+  white-space: nowrap;
 }
-

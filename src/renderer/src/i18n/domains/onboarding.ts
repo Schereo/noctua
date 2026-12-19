@@ -72,8 +72,8 @@ export const ONBOARDING_STRINGS = {
   obDone: { en: 'Done', de: 'Fertig' },
   obEnterCta: { en: 'Go to your inbox — ↵', de: 'Zum Posteingang – ↵' },
   obRetrainNote: {
-    en: 'you can retrain any time under STYLE',
-    de: 'du kannst den Stil jederzeit unter STIL neu lernen lassen'
+    en: 'you can retrain any time under Style',
+    de: 'du kannst den Stil jederzeit unter Stil neu lernen lassen'
   },
 
   // ── Onboarding — key step + paused training (Design 1b) ──
@@ -87,8 +87,8 @@ export const ONBOARDING_STRINGS = {
     de: 'Ki-profile deiner Organisation'
   },
   obOrgNoProfiles: {
-    en: 'No AI profiles provided — the owl stays paused. You can add one in Settings → AI.',
-    de: 'Keine KI-Profile bereitgestellt – die Eule bleibt pausiert. Du kannst unter Einstellungen → KI eines anlegen.'
+    en: 'No AI profiles provided — the owl stays paused. You can add one in Settings → Owl.',
+    de: 'Keine KI-Profile bereitgestellt – die Eule bleibt pausiert. Du kannst unter Einstellungen → Eule eines anlegen.'
   },
   obOrgKeySaved: { en: '✓ key saved', de: '✓ Schlüssel gespeichert' },
   obOrgNoKeyNeeded: { en: 'local — no key needed', de: 'lokal – kein Schlüssel nötig' },
@@ -100,8 +100,8 @@ export const ONBOARDING_STRINGS = {
     de: ' – ein paar Cent reichen für eine ganze Woche'
   },
   obKeyModelsNote: {
-    en: 'Models come with sensible defaults — change them anytime in settings → AI',
-    de: 'Modelle haben sinnvolle vorgaben – jederzeit änderbar unter Einstellungen → KI'
+    en: 'Models come with sensible defaults — change them anytime in settings → Owl',
+    de: 'Modelle haben sinnvolle vorgaben – jederzeit änderbar unter Einstellungen → Eule'
   },
   obTrainCta: { en: 'Train my voice — ↵', de: 'Stil lernen – ↵' },
   obKeySkip: {
@@ -124,8 +124,8 @@ export const ONBOARDING_STRINGS = {
   // ── Onboarding — AI step "Where should the AI run?" (local first) ──
   obAiHead: { en: 'Where should the AI run?', de: 'Wo soll die KI laufen?' },
   obAiSub: {
-    en: 'The owl reads your email to sort it and write drafts. Choose where that happens — you can change it anytime in Settings → AI.',
-    de: 'Die Eule liest deine E-Mails, um sie zu sortieren und Entwürfe zu schreiben. Wähle, wo das passiert – du kannst es jederzeit unter Einstellungen → KI ändern.'
+    en: 'The owl reads your email to sort it and write drafts. Choose where that happens — you can change it anytime in Settings → Owl.',
+    de: 'Die Eule liest deine E-Mails, um sie zu sortieren und Entwürfe zu schreiben. Wähle, wo das passiert – du kannst es jederzeit unter Einstellungen → Eule ändern.'
   },
   obAiLocalTitle: { en: 'Local server', de: 'Lokaler Server' },
   obAiRecommended: { en: 'Recommended', de: 'Empfohlen' },
@@ -142,8 +142,8 @@ export const ONBOARDING_STRINGS = {
     de: 'Sortiert deinen Posteingang mit Apple Intelligence, komplett auf diesem Mac.'
   },
   obAiAppleNote: {
-    en: 'Drafting needs a local server or a cloud provider — add one later in Settings → AI.',
-    de: 'Für Entwürfe brauchst du einen lokalen Server oder einen Cloud-Anbieter – den kannst du später unter Einstellungen → KI hinzufügen.'
+    en: 'Drafting needs a local server or a cloud provider — add one later in Settings → Owl.',
+    de: 'Für Entwürfe brauchst du einen lokalen Server oder einen Cloud-Anbieter – den kannst du später unter Einstellungen → Eule hinzufügen.'
   },
   obAiCloudTitle: { en: 'Cloud provider', de: 'Cloud-Anbieter' },
   obAiCloudSub: {
@@ -160,8 +160,8 @@ export const ONBOARDING_STRINGS = {
     de: 'Überspringen – Noctua als reinen E-Mail-Client nutzen'
   },
   obAiSkipSub: {
-    en: 'No AI for now. You can set it up later in Settings → AI.',
-    de: 'Vorerst ohne KI. Du kannst sie später unter Einstellungen → KI einrichten.'
+    en: 'No AI for now. You can set it up later in Settings → Owl.',
+    de: 'Vorerst ohne KI. Du kannst sie später unter Einstellungen → Eule einrichten.'
   },
   obAiDetecting: { en: 'looking for local servers…', de: 'suche nach lokalen Servern…' },
   obAiFoundLabel: { en: 'Found on this machine', de: 'Auf diesem Rechner gefunden' },

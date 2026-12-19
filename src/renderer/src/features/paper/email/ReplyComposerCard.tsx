@@ -272,13 +272,15 @@ export const ReplyComposerCard = forwardRef<MailComposerHandle, ReplyComposerCar
           onStartDictation={reply.startDictation}
           onStopDictation={reply.finishListening}
           onCancelTransient={reply.cancelTransient}
-          onGenerate={reply.elaborate}
+          owl={reply.owl}
           onSend={() => reply.sendDraft()}
           attachments={reply.replyAttachments}
           onAddFiles={reply.addReplyFiles}
           onRemoveAttachment={reply.removeReplyAttachment}
           onRestoreOriginal={
-            reply.compHere && reply.comp.resultKind ? reply.restoreOriginal : undefined
+            reply.compHere && reply.comp.resultKind === 'transcribed'
+              ? reply.restoreOriginal
+              : undefined
           }
           onDiscard={reply.discardDraft}
           onClose={reply.discardDraft}

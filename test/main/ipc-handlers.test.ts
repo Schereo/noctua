@@ -54,17 +54,17 @@ describe('main IPC handlers composition', () => {
     await handlers['tasks:update']({ id: taskId, status: 'done' })
     expect(pushA).toHaveBeenCalledWith('tasks:changed', {})
 
-    await handlers['followups:draftNudge']({ messageId: 12, idea: 'Kurz nachfragen' })
+    await handlers['followups:draftNudge']({ messageId: 12, instruction: 'Kurz nachfragen' })
     expect(vi.mocked(startDraftNudge)).toHaveBeenCalledWith(expect.anything(), pushA, {
       messageId: 12,
-      idea: 'Kurz nachfragen'
+      instruction: 'Kurz nachfragen',
+      reviseText: undefined
     })
 
-    await handlers['ai:draftReply']({ threadKey: 't1', idea: 'Ja' })
+    await handlers['ai:draftReply']({ threadKey: 't1', instruction: 'Ja' })
     expect(vi.mocked(startDraftReply)).toHaveBeenCalledWith(expect.anything(), pushA, {
       threadKey: 't1',
-      instruction: undefined,
-      idea: 'Ja',
+      instruction: 'Ja',
       reviseText: undefined
     })
 
@@ -72,14 +72,14 @@ describe('main IPC handlers composition', () => {
       accountId,
       to: ['bob@test.de'],
       subject: 'Hi',
-      idea: 'Termin'
+      reviseText: 'Termin'
     })
     expect(vi.mocked(startDraftNew)).toHaveBeenCalledWith(expect.anything(), pushA, {
       accountId,
       to: ['bob@test.de'],
       subject: 'Hi',
-      idea: 'Termin',
-      instruction: undefined
+      instruction: undefined,
+      reviseText: 'Termin'
     })
 
     await handlers['ai:chat']({ question: 'Was steht an?', history: [] })

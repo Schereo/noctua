@@ -5,6 +5,7 @@ import { invoke } from '@renderer/lib/ipc'
 import { useT } from '@renderer/lib/i18n'
 import { useEscapeClose } from '@renderer/lib/useEscapeClose'
 import { useReportProblem } from '@renderer/stores/report-problem'
+import { Icon } from './frame/Icon'
 
 // "Report a problem": shows the local error log as the report text the person
 // would share, lets them add what they were doing, and only then copies it or
@@ -79,8 +80,17 @@ export function ReportProblemDialog({ onClose }: { onClose: () => void }): React
         aria-labelledby="report-problem-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <div id="report-problem-title" className="mlabel" style={{ color: 'var(--ac)' }}>
-          {t('reportTitle')}
+        <div className="report-card__head">
+          <h2 id="report-problem-title">{t('reportTitle')}</h2>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onClose}
+            aria-label={t('reportClose')}
+            title={t('reportClose')}
+          >
+            <Icon name="x" size={18} strokeWidth={1.9} />
+          </button>
         </div>
         <p className="report-card__text">{t('reportIntro')}</p>
 
@@ -123,8 +133,7 @@ export function ReportProblemDialog({ onClose }: { onClose: () => void }): React
           </button>
           <button
             type="button"
-            className="btn-bare"
-            style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--muted)' }}
+            className="btn-bare error-panel__quiet"
             disabled={!log || log.entries.length === 0}
             onClick={() => void clear()}
           >

@@ -5,6 +5,7 @@ import { appleFmStatus } from '../../ai/apple-fm'
 import { startChat } from '../../ai/chat'
 import { listProfileModels, runDecisionTest } from '../../ai/decision-service'
 import { detectLocalServers } from '../../ai/detect-local'
+import { aiHealth } from '../../ai/health'
 import { startDraftNew, startDraftReply, stylePreview } from '../../ai/drafts'
 import { embeddingIndexer, isEmbeddingModelCached } from '../../ai/embeddings'
 import { runModelTest, testProfileConnection } from '../../ai/model-test'
@@ -15,12 +16,15 @@ import {
   deleteProfile,
   getProfile,
   getTaskModel,
+  assignedTaskProfileId,
   getTaskProfileId,
   listProfiles,
+  owlEnabled,
   setProfileKey,
   setTaskAssignment,
   taskBlockReason,
-  updateProfile
+  updateProfile,
+  type BlockReason
 } from '../../ai/providers/registry'
 import type { AiTask } from '../../ai/providers/types'
 import { aiQueue } from '../../ai/queue'
@@ -37,6 +41,11 @@ import { overrideThreadCategory } from '../../db/repos/threads'
 import { isLocalOnly } from '../../privacy'
 
 export type AiHandlers = Pick<IpcHandlers, keyof typeof aiInvokeContract>
+
+/** Apple on-device (pseudo profile) is local and always there: only the owl switch stops it. */
+function appleBlock(task: AiTask): BlockReason | null {
+  return task !== 'stt' && !owlEnabled() ? 'off' : null
+}
 
 export function createAiHandlers(getPush: () => PushFn): AiHandlers {
   return {
@@ -73,15 +82,18 @@ export function createAiHandlers(getPush: () => PushFn): AiHandlers {
     },
     'ai:profiles:test': ({ id }) => testProfileConnection(id),
 
+    'ai:health': (input) => aiHealth(input?.force ?? false),
+
     'ai:tasks:get': () => {
       const assignment = (task: AiTask): InvokeOutput<'ai:tasks:get'>['triage'] => {
-        const profileId = getTaskProfileId(task)
+        // The assignment, also while the owl is off: Settings shows what comes back on
+        const profileId = assignedTaskProfileId(task)
         const profile = getProfile(profileId)
         return {
           profileId,
           model: profile ? (getTaskModel(task, profile) ?? '') : '',
           // Apple on-device (pseudo profile) counts as local and is never blocked
-          blocked: profileId === 'apple' ? null : taskBlockReason(task)
+          blocked: profileId === 'apple' ? appleBlock(task) : taskBlockReason(task)
         }
       }
       return {
@@ -141,11 +153,11 @@ export function createAiHandlers(getPush: () => PushFn): AiHandlers {
       }
     },
 
-    'ai:draftReply': ({ threadKey, instruction, idea, reviseText }) =>
-      startDraftReply(getDb(), getPush(), { threadKey, instruction, idea, reviseText }),
+    'ai:draftReply': ({ threadKey, instruction, reviseText }) =>
+      startDraftReply(getDb(), getPush(), { threadKey, instruction, reviseText }),
 
-    'ai:draftNew': ({ accountId, to, subject, idea, instruction }) =>
-      startDraftNew(getDb(), getPush(), { accountId, to, subject, idea, instruction }),
+    'ai:draftNew': ({ accountId, to, subject, instruction, reviseText }) =>
+      startDraftNew(getDb(), getPush(), { accountId, to, subject, instruction, reviseText }),
 
     'ai:chat': ({ question, history }) => startChat(getDb(), getPush(), { question, history }),
 

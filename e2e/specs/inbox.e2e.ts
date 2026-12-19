@@ -100,7 +100,8 @@ test.describe('organising', () => {
   test('Delete button works as well as the key', async ({ launchApp }) => {
     const { page } = await launchApp()
     await openThread(page, 'CodeForge')
-    await btn(page, /^delete/i).click()
+    const bar = page.getByRole('toolbar', { name: /email actions|actions/i }).first()
+    await btn(bar, /^delete/i).click()
     await expect(listRow(page, 'CodeForge')).toHaveCount(0)
   })
 

@@ -23,17 +23,20 @@ const WRITABLE_EXACT = new Set([
   'ui.language',
   // Single-key shortcuts (r, a, e, j/k …); '0' = off, only ⌘ shortcuts stay (WCAG 2.1.4)
   'keyboard.singleKeys',
-  // Appearance: 'letterpress' (default) | 'classic' (Outlook-like)
-  'ui.layout',
-  // 'light' | 'dark'
-  'ui.theme',
+  // Colour theme: 'noctua' (default) | 'paper' (shown as Letterpress) | 'nord' | 'catppuccin' | 'contrast'
+  'ui.colorTheme',
+  // 'light' | 'dark' | 'system'
+  'ui.colorMode',
+  // Mail list rows: 'comfortable' (default, with owl summary) | 'compact'
+  'ui.density',
+  // Sidebar with views and folders; '0' = collapsed to icons
+  'ui.sidebarOpen',
   // Text size: 'default' | 'large' | 'larger' (scales the type tokens, not the layout)
   'ui.textSize',
-  // Column widths as JSON {folders,list,rail}; folder pane on/off
+  // Column widths as JSON {list,rail}
   'ui.paneWidths',
   // Owl rail per view outside the inbox, JSON {view: boolean}
   'ui.railByView',
-  'ui.showFolderPane',
   // Folder view + sync of custom folders; '1' = on
   'mail.showFolders',
   'noctua.onboarded',
@@ -80,7 +83,13 @@ const WRITABLE_EXACT = new Set([
   // Personal meeting rooms as JSON [{name,url}], at most 10
   'meetings.rooms',
   // Automatic update checks (and background download); '0' = off, manual checks stay
-  'updates.autoCheck'
+  'updates.autoCheck',
+  // Settings show expert rows (servers, models, diagnostics); '1' = on, default off
+  'ui.expertSettings',
+  // The owl's on/off switch: '0' stops sorting, drafts and decisions (dictation stays)
+  'ai.enabled',
+  // Follow-up reminders for sent mail without an answer; '0' = off
+  'followup.enabled'
 ])
 
 const WRITABLE_PATTERNS = [
@@ -97,10 +106,11 @@ const BOOL = ['0', '1']
 const ALLOWED_VALUES: Record<string, string[]> = {
   'ui.showList': BOOL,
   'ui.showRail': BOOL,
-  'ui.showFolderPane': BOOL,
+  'ui.sidebarOpen': BOOL,
   'ui.language': ['de', 'en'],
-  'ui.theme': ['light', 'dark'],
-  'ui.layout': ['letterpress', 'classic'],
+  'ui.colorTheme': ['noctua', 'paper', 'nord', 'catppuccin', 'contrast'],
+  'ui.colorMode': ['light', 'dark', 'system'],
+  'ui.density': ['comfortable', 'compact'],
   'ui.textSize': ['default', 'large', 'larger'],
   'noctua.onboarded': BOOL,
   'noctua.onboardingStarted': BOOL,
@@ -116,6 +126,9 @@ const ALLOWED_VALUES: Record<string, string[]> = {
   'pgp.postQuantum': BOOL,
   'smime.sign': BOOL,
   'updates.autoCheck': BOOL,
+  'ui.expertSettings': BOOL,
+  'ai.enabled': BOOL,
+  'followup.enabled': BOOL,
   'ai.zdrOnly': BOOL,
   'ai.triageProvider': ['apple', 'openrouter'],
   'ai.draftUseCalendar': BOOL,
@@ -160,7 +173,11 @@ const READONLY_EXACT = new Set([
   'privacy.localOnly',
   // App lock: written only via appLock:configure (needs Touch ID to switch on)
   'security.appLock',
-  'security.appLockMinutes'
+  'security.appLockMinutes',
+  // Before themes (2026-12): the old layout and light/dark switch, read once to
+  // carry a user's look over to ui.colorTheme / ui.colorMode
+  'ui.layout',
+  'ui.theme'
 ])
 const READONLY_PATTERNS = [
   new RegExp(`^ai\\.styleProfile\\.${ID}$`),

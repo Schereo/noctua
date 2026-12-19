@@ -1,8 +1,8 @@
 /* ── Folder view (mail.showFolders) ──────────────────────────────────── */
 
 .mailbox-refresh[data-active='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--hover);
+  color: var(--text);
 }
 
 .folder-panel-head {
@@ -10,7 +10,7 @@
   align-items: center;
   min-height: 31px;
   padding: 0 10px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border);
   background: var(--sheet);
   overflow: hidden;
   white-space: nowrap;
@@ -23,7 +23,7 @@
   margin-top: 7px;
   max-height: 42vh;
   overflow-y: auto;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border);
   background: var(--sheet);
 }
 
@@ -53,8 +53,8 @@
 }
 
 .folder-tree__item[data-active='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--selected);
+  color: var(--text);
 }
 
 .folder-tree__item[data-junk='true']:not([data-active='true']) {
@@ -64,7 +64,7 @@
 .folder-tree__item:focus-visible {
   position: relative;
   z-index: 1;
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -137,13 +137,8 @@
   text-align: left;
 }
 
-.layout-option[aria-checked='true'] {
-  border: 1px solid var(--ink);
-  box-shadow: 4px 4px 0 var(--ink);
-}
-
 .layout-option:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -162,70 +157,6 @@
   font: 400 var(--fs-sm)/1.45 var(--serif);
   font-style: italic;
   color: var(--secondary);
-}
-
-.layout-preview {
-  display: flex;
-  flex-direction: column;
-  height: 120px;
-  background: #f4f1ea;
-  border-bottom: 1px solid var(--hairline);
-}
-
-.layout-preview[data-classic='true'] {
-  background: #f3f4f6;
-}
-
-.layout-preview__bar {
-  height: 14px;
-  border-bottom: 1px solid #17150f;
-}
-
-.layout-preview[data-classic='true'] .layout-preview__bar {
-  background: #0f5ea8;
-  border-bottom-color: #0f5ea8;
-}
-
-.layout-preview__body {
-  display: flex;
-  flex: 1;
-  gap: 4px;
-  padding: 5px;
-}
-
-.layout-preview__folders {
-  width: 20%;
-  background: #ffffff;
-  border: 1px solid #d8dce1;
-}
-
-.layout-preview__list {
-  width: 30%;
-  background: #efebe2;
-  border: 1px solid #dad4c6;
-}
-
-.layout-preview[data-classic='true'] .layout-preview__list {
-  background: #ffffff;
-  border-color: #d8dce1;
-}
-
-.layout-preview__sheet {
-  flex: 1;
-  background: #ffffff;
-  border: 1px solid #dad4c6;
-}
-
-.layout-preview:not([data-classic='true']) .layout-preview__sheet {
-  background: #fdfcf8;
-  border-color: #17150f;
-  box-shadow: 2px 2px 0 rgba(23, 21, 15, 0.15);
-}
-
-.layout-preview__rail {
-  width: 16%;
-  background: #efebe2;
-  border: 1px solid #dad4c6;
 }
 
 .appearance-check {
@@ -272,4 +203,3 @@
   color: var(--secondary);
   font: 400 var(--fs-md)/1.5 var(--serif);
 }
-

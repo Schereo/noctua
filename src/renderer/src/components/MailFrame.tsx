@@ -3,6 +3,7 @@ import DOMPurify, { type Config } from 'dompurify'
 import { invoke } from '@renderer/lib/ipc'
 import { t, useT } from '@renderer/lib/i18n'
 import { toast } from '@renderer/stores/toast'
+import { Icon } from '@renderer/components/frame/Icon'
 import { TEXT_SCALE, usePaper } from '@renderer/stores/paper'
 import { linkHostMismatch, linkRisks, type LinkRisk } from '@shared/link-check'
 import {
@@ -170,10 +171,10 @@ function SandboxedMail({
       srcDoc={srcDoc}
       onLoad={onLoad}
       scrolling="no"
-      className="mail-html block w-full select-text rounded-lg shadow-[inset_0_0_0_1px_var(--border)]"
+      className="mail-html block w-full select-text"
       // Mail clients limit bodies to ~640-700px — otherwise newsletter
-      // images grow to sheet width and look huge.
-      style={{ maxWidth: 680, margin: '0 auto', height, border: 0 }}
+      // images grow to sheet width and look huge. Left-aligned under the header.
+      style={{ maxWidth: 680, height, border: 0 }}
     />
   )
 }
@@ -209,22 +210,21 @@ export function MailFrame({
   return (
     <div>
       {blockedCount > 0 && (
-        <div className="anim-rise mb-2 flex items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-[length:var(--fs-xs)] text-text-faint">
+        <div className="remote-images anim-rise">
+          <Icon name="image" size={16} />
           <span>
             {blockedCount === 1
               ? t('remoteImagesBlockedOne')
               : t('remoteImagesBlocked', { n: blockedCount })}
           </span>
-          <button
-            onClick={() => setShowRemote(true)}
-            className="rounded border border-border px-1.5 py-0.5 text-text-muted hover:bg-surface-3"
-          >
+          <button type="button" className="remote-images__btn" onClick={() => setShowRemote(true)}>
             {t('remoteImagesShow')}
           </button>
           {fromAddr && (
             <button
+              type="button"
+              className="remote-images__btn"
               onClick={() => void allowSenderPermanently()}
-              className="rounded border border-border px-1.5 py-0.5 text-text-muted hover:bg-surface-3"
             >
               {t('remoteImagesAllowSender', { addr: fromAddr })}
             </button>

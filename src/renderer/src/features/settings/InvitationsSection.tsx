@@ -223,15 +223,7 @@ export function InvitationsSection(): React.JSX.Element {
     )
   }
   return (
-    <section className="iv-set" style={{ marginTop: 28 }} id="settings-invitations">
-      <div className="flex flex-wrap items-baseline gap-2">
-        <h3 className="mlabel" style={{ color: 'var(--ac)', margin: 0 }}>
-          {t('ivSetHead')}
-        </h3>
-        <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
-          {t('ivSetSub')}
-        </span>
-      </div>
+    <section className="iv-set" id="settings-invitations" aria-label={t('ivSetHead')}>
       <div className="iv-set-grid">
         <div>
           <div className="iv-set-label">{t('ivSetSender')}</div>

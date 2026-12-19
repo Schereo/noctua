@@ -41,7 +41,7 @@ test.describe('new email', () => {
     expect(mail.sent).toHaveLength(0)
   })
 
-  test('keyboard only: ⌘N, Tab to subject and body, ⌘↵ sends', async ({ launchApp }) => {
+  test('keyboard only: ⌘N, Tab to subject, ⌘J to body, ⌘↵ sends', async ({ launchApp }) => {
     const { app, page, world } = await launchApp()
     const mail = world.mail
     await menuShortcut(app, 'Cmd+N')
@@ -60,7 +60,10 @@ test.describe('new email', () => {
     }
     expect(tabs, 'Tab presses from recipient to subject').toBeLessThanOrEqual(2)
     await page.keyboard.type('E2E keyboard')
+    // The owl bar sits between subject and body; ⌘J jumps from it to the email.
     await page.keyboard.press('Tab')
+    await expect(page.locator('.owl-bar__input')).toBeFocused()
+    await page.keyboard.press('ControlOrMeta+j')
     await expect(editor(page)).toBeFocused()
     await page.keyboard.type('Typed without a mouse')
     await page.keyboard.press('ControlOrMeta+Enter')
@@ -205,7 +208,8 @@ test.describe('reply and forward', () => {
     const mail = world.mail
     await openThread(page, 'Nora Brandt')
     const others = await page.evaluate(() => {
-      const text = document.querySelector('.sheet-card')?.textContent ?? ''
+      const card = document.querySelector<HTMLElement>('.sheet-card')
+      const text = card?.innerText ?? ''
       return [...new Set(text.match(/[\w.+-]+@[\w.-]+\.\w+/g) ?? [])]
     })
     await page.keyboard.press('a')

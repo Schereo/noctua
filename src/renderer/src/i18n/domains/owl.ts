@@ -17,7 +17,7 @@ export const OWL_STRINGS = {
   owlConvHead: { en: 'Conversations', de: 'Gespräche' },
   owlNewChat: { en: 'New', de: 'Neu' },
   owlNewChatHint: { en: 'New question (n)', de: 'Neue Frage (n)' },
-  owlConvSub: { en: "↳ = THE OWL'S ANSWER", de: '↳ = Antwort der Eule' },
+  owlConvSub: { en: '↳ = the owl’s answer', de: '↳ = Antwort der Eule' },
   owlConvEmpty: { en: 'Nothing asked yet.', de: 'Noch nichts gefragt.' },
   owlConvEmptySub: {
     en: 'The owl remembers every answer',
@@ -38,16 +38,16 @@ export const OWL_STRINGS = {
     de: 'Antwort mit Quellen aus den treffern unten'
   },
   owlAskDisabled: {
-    en: 'the owl sleeps — add a key in Settings → AI',
-    de: 'Die Eule schläft – hinterlege einen Schlüssel unter Einstellungen → KI'
+    en: 'the owl sleeps — add a key in Settings → Owl',
+    de: 'Die Eule schläft – hinterlege einen Schlüssel unter Einstellungen → Eule'
   },
   owlAskLocalOnly: {
-    en: 'the owl sleeps — Local only is on, pick a local writing model in Settings → AI',
-    de: 'Die Eule schläft – „Nur lokal“ ist aktiv, wähle ein lokales Schreibmodell unter Einstellungen → KI'
+    en: 'the owl sleeps — Local only is on, pick a local writing model in Settings → Owl',
+    de: 'Die Eule schläft – „Nur lokal“ ist aktiv, wähle ein lokales Schreibmodell unter Einstellungen → Eule'
   },
   owlAskNoModel: {
-    en: 'the owl sleeps — pick a writing model in Settings → AI',
-    de: 'Die Eule schläft – wähle ein Schreibmodell unter Einstellungen → KI'
+    en: 'the owl sleeps — pick a writing model in Settings → Owl',
+    de: 'Die Eule schläft – wähle ein Schreibmodell unter Einstellungen → Eule'
   },
   owlHitsLabel: { en: 'Email · Best matches', de: 'E-Mails · Beste Treffer' },
   owlHitsNote: {
@@ -83,11 +83,9 @@ export const OWL_STRINGS = {
   },
 
   // ── Palette (commands only — mail search lives with the owl) ──
-  palPlaceholder: { en: 'Type a command…', de: 'Befehl eingeben…' },
   palAria: { en: 'Command palette', de: 'Befehlspalette' },
   palCommandMode: { en: 'Commands only', de: 'Nur Befehle' },
   palCommandSection: { en: 'Commands', de: 'Befehle' },
-  palFooterOwl: { en: 'Email search: / — with the owl', de: 'E-Mail-Suche: / – bei der Eule' },
   palSearchError: {
     en: 'Local search is unavailable right now. Please try again.',
     de: 'Die lokale Suche ist gerade nicht verfügbar. Bitte versuche es erneut.'
@@ -106,9 +104,11 @@ export const OWL_STRINGS = {
   palHitClear: { en: 'Clear match', de: 'Klarer Treffer' },
   palHitPossible: { en: 'Possible', de: 'Möglich' },
   palIndexLocal: { en: 'Local email search', de: 'Lokale E-Mail-Suche' },
-  helpSearch: { en: 'search & ask the owl', de: 'suchen & die Eule fragen' },
+  helpSearch: {
+    en: 'search email, ask the owl, run a command',
+    de: 'E-Mails suchen, die Eule fragen, Befehle ausführen'
+  },
   palChoose: { en: '↑↓ Choose', de: '↑↓ Wählen' },
-  palRun: { en: '↵ Run', de: '↵ Ausführen' },
   cmdReviewNudge: { en: 'Review nudge for {name}', de: 'Stups an {name} prüfen' },
   cmdDictate: { en: 'Dictate a reply to {name}', de: 'Antwort an {name} diktieren' },
   cmdHeroMove: { en: 'the hero move', de: 'der Königsweg' },
@@ -136,7 +136,6 @@ export const OWL_STRINGS = {
   cmdReplayOnboarding: { en: 'Replay onboarding', de: 'Einführung wiederholen' },
   cmdCompose: { en: 'New email', de: 'Neue E-Mail' },
   cmdOwlSearch: { en: 'Search & ask the owl', de: 'Suchen & die Eule fragen' },
-  cmdOwlSearchNote: { en: 'email search lives here now', de: 'die E-Mail-Suche ist jetzt hier' },
   cmdLanguage: { en: 'Sprache: Deutsch', de: 'Language: English' },
 
   // ── Help ──
@@ -157,7 +156,10 @@ export const OWL_STRINGS = {
     de: 'Empfänger der Antwort umschalten (im Editor)'
   },
   helpRedraft: { en: 'redraft — another take', de: 'neu entwerfen – andere Fassung' },
-  helpIdeaToMail: { en: 'idea → email (in the composer)', de: 'Idee → E-Mail (beim Schreiben)' },
+  helpIdeaToMail: {
+    en: 'owl bar ↔ email (only the owl reads the bar)',
+    de: 'Eulen-Zeile ↔ E-Mail (die Zeile liest nur die Eule)'
+  },
   sigImgReadError: { en: 'Could not read the image', de: 'Das Bild konnte nicht gelesen werden' },
   sigGreetingFallback: { en: 'Best regards', de: 'Viele Grüße' },
   helpTask: { en: 'accept / dismiss a found task', de: 'gefundene Aufgabe übernehmen / verwerfen' },
@@ -189,22 +191,17 @@ export const OWL_STRINGS = {
   helpWaitingDrop: { en: 'waiting: stop waiting', de: 'Ausstehend: nicht mehr warten' },
   helpTaskToggle: { en: 'tasks: mark done / open', de: 'Aufgaben: erledigt / offen' },
   helpTaskOpenSource: { en: 'tasks: open the source email', de: 'Aufgaben: Quell-E-Mail öffnen' },
-  helpOwlNew: { en: 'owl: new conversation', de: 'Eule: neues Gespräch' },
+  helpOwlNew: { en: 'ask the owl: new question', de: 'die Eule fragen: neue Frage' },
   helpShowHelp: { en: 'show this help', de: 'diese Hilfe zeigen' },
   helpSingleKeysOff: {
-    en: 'Single-key shortcuts are off — turn them on in Settings › Appearance.',
-    de: 'Einzeltasten-Kürzel sind aus – einschalten unter Einstellungen › Darstellung.'
+    en: 'Single-key shortcuts are off — turn them on in Settings › General.',
+    de: 'Einzeltasten-Kürzel sind aus – einschalten unter Einstellungen › Allgemein.'
   },
   composeRevealCcHint: { en: 'Add CC (⌘⇧C)', de: 'CC hinzufügen (⌘⇧C)' },
   composeRevealBccHint: { en: 'Add BCC (⌘⇧B)', de: 'BCC hinzufügen (⌘⇧B)' },
   keyboardHead: { en: 'Keyboard', de: 'Tastatur' },
   singleKeysLabel: { en: 'Single-key shortcuts', de: 'Einzeltasten-Kürzel' },
-  singleKeysHint: {
-    en: 'r, a, e, j/k and other keys without ⌘ run commands outside text fields. Turn off if you use speech input or press keys by accident; ⌘ shortcuts, Esc and the arrow keys keep working.',
-    de: 'r, a, e, j/k und andere Tasten ohne ⌘ lösen außerhalb von Textfeldern Befehle aus. Schalte sie aus, wenn du Spracheingabe nutzt oder versehentlich Tasten drückst; ⌘-Kürzel, Esc und die Pfeiltasten funktionieren weiter.'
-  },
   helpFilter: { en: 'filter by account · 0 shows all', de: 'nach Konto filtern · 0 zeigt alle' },
-  helpPalette: { en: 'commands', de: 'Befehle' },
   helpViews: {
     en: 'go straight to inbox · waiting · tasks · calendar',
     de: 'direkt zu Posteingang · Ausstehend · Aufgaben · Kalender'

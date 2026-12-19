@@ -42,12 +42,12 @@
 
 .account-filter-trigger:hover,
 .account-filter-trigger[data-open='true'] {
-  border-color: var(--ink);
+  border-color: var(--border);
   background: var(--highlight);
 }
 
 .account-filter-trigger:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -87,7 +87,7 @@
   width: 12px;
   height: 12px;
   box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--ink) 34%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 34%, transparent);
 }
 
 .account-filter-stack {
@@ -123,7 +123,7 @@
   width: 12px;
   height: 12px;
   box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--ink) 34%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 34%, transparent);
 }
 
 .account-filter-stack {
@@ -162,9 +162,9 @@
   width: 292px;
   max-height: 280px;
   overflow-y: auto;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border);
   background: var(--sheet);
-  box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
 }
 
 .account-filter-option {
@@ -195,7 +195,7 @@
 }
 
 .account-filter-option:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -262,7 +262,7 @@
 
 .compose-from .account-filter-trigger {
   min-height: 26px;
-  border-color: var(--ink);
+  border-color: var(--border);
   background: var(--highlight);
 }
 
@@ -273,7 +273,7 @@
 .mailbox-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border);
   background: var(--sheet);
 }
 
@@ -283,7 +283,7 @@
   min-height: 31px;
   padding: 5px 4px;
   border: 0;
-  border-left: 1px solid var(--ink);
+  border-left: 1px solid var(--border);
   background: var(--sheet);
   color: var(--muted);
   cursor: pointer;
@@ -304,7 +304,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border);
   background: var(--sheet);
   color: var(--muted);
   cursor: pointer;
@@ -312,8 +312,8 @@
 }
 
 .mailbox-refresh:hover {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--hover);
+  color: var(--text);
 }
 
 .mailbox-refresh svg {
@@ -340,8 +340,8 @@
 }
 
 .mailbox-tab[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--selected);
+  color: var(--text);
 }
 
 .mailbox-tab[aria-pressed='true'] span {
@@ -356,7 +356,7 @@
 .mailbox-tab:focus-visible {
   position: relative;
   z-index: 1;
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -371,7 +371,7 @@
   border-left: 3px solid transparent;
 }
 .list-row[data-selected='true'] {
-  border-left-color: var(--ink);
+  border-left-color: var(--border-strong);
   background: var(--sheet);
 }
 
@@ -441,7 +441,7 @@
 }
 
 .list-filter-trigger:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -459,9 +459,9 @@
   max-width: min(280px, calc(100vw - 16px));
   max-height: 60vh;
   overflow-y: auto;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border);
   background: var(--sheet);
-  box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
   color: var(--ink);
   text-align: left;
 }
@@ -485,18 +485,18 @@
   min-width: 24px;
   height: 22px;
   padding: 0 6px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border);
   background: var(--paper);
   color: var(--ink);
   font: 600 var(--fs-sm)/1 var(--mono);
   cursor: pointer;
-  box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
 }
 
 .reply-extra-btn:hover,
 .reply-extra-btn[data-open='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--hover);
+  color: var(--text);
 }
 
 .reply-extra-btn[data-active='true'] {
@@ -508,7 +508,7 @@
 
 .reply-extra-btn:active {
   transform: translateY(1px);
-  box-shadow: 1px 1px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
 }
 
 /* ── Reply recipients as strikable chips (M97) ─────────────────────── */
@@ -550,8 +550,8 @@
 
 .reply-chip__drop:hover,
 .reply-chip__drop:focus-visible {
-  color: var(--paper);
-  background: var(--ink);
+  color: var(--text);
+  background: var(--hover);
 }
 
 .reply-chips__empty {
@@ -602,7 +602,7 @@
 
 .inbox-filter-trigger:hover,
 .inbox-filter-trigger[data-open='true'] {
-  border-color: var(--ink);
+  border-color: var(--border);
   background: var(--highlight);
   color: var(--ink);
 }
@@ -744,7 +744,7 @@
   height: 12px;
   box-sizing: border-box;
   place-items: center;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border-strong);
   background: var(--sheet);
 }
 
@@ -757,7 +757,7 @@
 }
 
 .list-filter-option input:focus-visible + .list-filter-check {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -786,4 +786,3 @@
     opacity 0.18s ease;
   overflow: hidden;
 }
-

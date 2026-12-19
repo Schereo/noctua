@@ -12,7 +12,6 @@ export const CALENDAR_STRINGS = {
     en: 'Conflict — the server version was kept',
     de: 'Konflikt – die Version vom Server wurde behalten'
   },
-  calHead: { en: 'Calendars (CalDAV)', de: 'Kalender (CalDAV)' },
   calNote: {
     en: 'Nextcloud, mailbox.org, Fastmail, Posteo, iCloud (app password) and other CalDAV servers. Sign-in works over HTTPS only.',
     de: 'Nextcloud, mailbox.org, Fastmail, Posteo, iCloud (App-Passwort) und andere CalDAV-Server. Die Anmeldung funktioniert nur über HTTPS.'
@@ -86,7 +85,6 @@ export const CALENDAR_STRINGS = {
   },
 
   // ── Calendar view (Phase 2.2) ──
-  navCalendar: { en: 'Calendar', de: 'Kalender' },
   cmdGoCalendar: { en: 'Go to Calendar', de: 'Zum Kalender' },
   helpCalView: {
     en: 'calendar: day · week · month · today',

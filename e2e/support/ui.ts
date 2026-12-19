@@ -31,25 +31,47 @@ export async function goTo(
     calendar: /^calendar/i,
     settings: /^settings/i
   }
+  if (view === 'settings' && (await backToEmail(page).isVisible())) return
+  if (view !== 'settings') await leaveSettings(page)
   await page.getByRole('button', { name: names[view] }).first().click()
 }
 
+const backToEmail = (page: Page): Locator => page.getByRole('button', { name: /^back to email/i })
+
+/** Settings fill the window without the sidebar: this goes back to the mail. */
+export async function leaveSettings(page: Page): Promise<void> {
+  const back = backToEmail(page)
+  if (await back.isVisible()) await back.click()
+}
+
 const SETTINGS_PAGES = {
-  accounts: /^Accounts/,
-  calendars: /^Calendars & contacts/,
-  privacy: /^Privacy & security/,
-  encryption: /^Encryption/,
-  appearance: /^Appearance/,
-  style: /^Style/,
-  signature: /^Signature/,
-  ai: /^AI/,
-  tech: /^Under the hood/
+  general: /^General$/,
+  accounts: /^Accounts$/,
+  owl: /^Owl$/,
+  mail: /^Email$/,
+  calendar: /^Calendar$/,
+  privacy: /^Privacy & security$/,
+  help: /^Help$/
 } as const
 export type SettingsPage = keyof typeof SETTINGS_PAGES
+export const SETTINGS_PAGE_NAMES = Object.keys(SETTINGS_PAGES) as SettingsPage[]
+
+/** The settings page list (left column of the settings view). */
+export const settingsNav = (page: Page): Locator =>
+  page.getByRole('navigation', { name: /^settings$/i })
 
 export async function openSettings(page: Page, section: SettingsPage): Promise<void> {
   await goTo(page, 'settings')
-  await page.locator('.list-row').filter({ hasText: SETTINGS_PAGES[section] }).first().click()
+  await settingsNav(page).getByRole('button', { name: SETTINGS_PAGES[section] }).click()
+  await expect(page.locator('.sp__title')).toHaveText(SETTINGS_PAGES[section])
+}
+
+/** Settings › General › Show expert settings. */
+export async function showExpertSettings(page: Page): Promise<void> {
+  await openSettings(page, 'general')
+  const sw = page.getByRole('switch', { name: /^show expert settings$/i })
+  if ((await sw.getAttribute('aria-checked')) !== 'true') await sw.click()
+  await expect(sw).toHaveAttribute('aria-checked', 'true')
 }
 
 /** The message editor of the open composer (new mail or reply). */
@@ -60,6 +82,7 @@ export async function newEmail(
   page: Page,
   m: { to?: string[]; subject?: string; body?: string }
 ): Promise<void> {
+  await leaveSettings(page)
   await btn(page, /^new email/i).click()
   const to = page.getByPlaceholder(/name or address/i)
   await expect(to).toBeVisible()
@@ -147,18 +170,23 @@ export async function addImapAccountInSettings(
   name = 'Stub'
 ): Promise<void> {
   await openSettings(page, 'accounts')
-  await btn(page, /IMAP$/).click()
-  await page.getByPlaceholder(/^account name/i).fill(name)
-  await page.getByPlaceholder(/^address/i).fill(MAIL_USER)
-  await page.getByPlaceholder(/^imap host/i).fill('127.0.0.1')
-  await page.getByPlaceholder('993').fill(String(mail.imapPort))
-  await page.getByPlaceholder(/^smtp host/i).fill('127.0.0.1')
-  await page.getByPlaceholder('587').fill(String(mail.smtpPort))
-  await page.getByPlaceholder(/^password$/i).fill(MAIL_PASS)
-  await page
-    .getByRole('button', { name: /^connect$/i })
+  await btn(page, /^\+ add account$/i).click()
+  const dialog = page.getByRole('dialog')
+  await btn(dialog, /^other provider \(imap\)$/i).click()
+  await dialog.getByPlaceholder(/^account name/i).fill(name)
+  await dialog.getByPlaceholder(/^email address$/i).fill(MAIL_USER)
+  await dialog.getByPlaceholder(/^password$/i).fill(MAIL_PASS)
+  await dialog.getByPlaceholder(/^imap host$/i).fill('127.0.0.1')
+  await dialog
+    .getByPlaceholder(/^port$/i)
+    .first()
+    .fill(String(mail.imapPort))
+  await dialog.getByPlaceholder(/^smtp host$/i).fill('127.0.0.1')
+  await dialog
+    .getByPlaceholder(/^port$/i)
     .last()
-    .click()
+    .fill(String(mail.smtpPort))
+  await btn(dialog, /^connect$/i).click()
   await expect(page.getByText(MAIL_USER).first()).toBeVisible({ timeout: 30_000 })
 }
 

@@ -90,7 +90,13 @@ export function AddAccountDialog(): React.JSX.Element | null {
         if (event.target === event.currentTarget) close()
       }}
     >
-      <form onSubmit={submit} className="panel max-w-md p-5">
+      <form
+        onSubmit={submit}
+        className="panel max-w-md p-5"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('addAccountTitle')}
+      >
         <h2 className="text-[length:var(--fs-base)] font-semibold text-text">
           {t('addAccountTitle')}
         </h2>

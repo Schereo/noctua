@@ -188,10 +188,8 @@
   align-items: center;
   gap: 6px;
   padding: 5px 10px;
-  border: 1px dashed var(--secondary);
   background: transparent;
   cursor: pointer;
-  color: var(--ink);
   font: 500 var(--fs-sm) var(--serif);
 }
 
@@ -210,9 +208,8 @@
   top: calc(100% + 4px);
   right: 0;
   left: 0;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border);
   background: var(--sheet);
-  box-shadow: 3px 3px 0 var(--hairline);
 }
 
 .iv-menu-group {
@@ -364,13 +361,8 @@
   background: var(--card-tint);
 }
 
-.iv-prompt[data-tone='danger'] {
-  border-top-color: var(--danger);
-}
-
 .iv-prompt-title {
   color: var(--ink);
-  font: 500 var(--fs-lg) / 1.3 var(--serif);
 }
 
 .iv-prompt-body {
@@ -450,7 +442,6 @@
 .iv-radio input {
   flex: none;
   margin-top: 4px;
-  accent-color: var(--ink);
 }
 
 .iv-radio[data-disabled='true'] {
@@ -478,49 +469,49 @@
 
 /* ── Classic ────────────────────────────────────────────────────────────── */
 
-[data-layout='classic'] .iv-chip-changed,
-[data-layout='classic'] .iv-chip-failed,
-[data-layout='classic'] .iv-chip-new {
+.iv-chip-changed,
+.iv-chip-failed,
+.iv-chip-new {
   border-radius: 4px;
 }
 
-[data-layout='classic'] .iv-call-add {
-  border: 1px solid var(--classic-accent);
+.iv-call-add {
+  border: 1px solid var(--accent);
   border-radius: 4px;
-  color: var(--classic-accent);
+  color: var(--accent);
 }
 
-[data-layout='classic'] .iv-menu {
+.iv-menu {
   border-color: var(--hairline);
   border-radius: 8px;
   box-shadow: 0 6px 20px rgb(0 0 0 / 14%);
   overflow: hidden;
 }
 
-[data-layout='classic'] .iv-call-box,
-[data-layout='classic'] .iv-call-row {
+.iv-call-box,
+.iv-call-row {
   border-radius: 6px;
 }
 
-[data-layout='classic'] .iv-notice {
+.iv-notice {
   border: 1px solid var(--hairline);
   border-radius: 4px;
 }
 
-[data-layout='classic'] .iv-prompt {
-  border-top-color: var(--classic-accent);
+.iv-prompt {
+  border-top-color: var(--accent);
 }
 
-[data-layout='classic'] .iv-prompt[data-tone='danger'] {
+.iv-prompt[data-tone='danger'] {
   border-top-color: var(--danger);
 }
 
-[data-layout='classic'] .iv-prompt-title {
+.iv-prompt-title {
   font: 600 var(--fs-base) / 1.3 var(--serif);
 }
 
-[data-layout='classic'] .iv-radio input {
-  accent-color: var(--classic-accent);
+.iv-radio input {
+  accent-color: var(--accent);
 }
 
 /* Containers for the width rules above */

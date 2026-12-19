@@ -9,13 +9,11 @@ export interface DraftProgressUpdate {
   text: string | null
   generationStarted: boolean
   subject: string | null
-  compositionMode: 'dictation' | 'idea' | null
 }
 
 export interface DraftDoneUpdate {
   text: string | null
   subject: string | null
-  compositionMode: 'dictation' | 'idea' | null
 }
 
 export interface MailComposerSessionOptions<TScope, TGenContext = undefined> {
@@ -132,8 +130,7 @@ export function useMailComposerSession<TScope, TGenContext = undefined>(
             {
               text: step.text,
               generationStarted: step.generationStarted,
-              subject: step.subject,
-              compositionMode: step.compositionMode
+              subject: step.subject
             },
             active.scope
           )
@@ -143,8 +140,7 @@ export function useMailComposerSession<TScope, TGenContext = undefined>(
         optionsRef.current.onDraftDone(
           {
             text: step.text,
-            subject: step.subject,
-            compositionMode: step.compositionMode
+            subject: step.subject
           },
           active.scope
         )

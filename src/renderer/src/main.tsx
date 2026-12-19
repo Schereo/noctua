@@ -1,4 +1,4 @@
-// Local fonts (CSP-safe, bundled): editorial serif + grotesque + mono
+// Local fonts (CSP-safe, bundled): Newsreader for Letterpress reading text, Plex Mono for its key hints
 import '@fontsource/newsreader/400.css'
 import '@fontsource/newsreader/500.css'
 import '@fontsource/newsreader/600.css'
@@ -19,6 +19,10 @@ import { startLongTaskObserver } from './lib/diagnostics'
 import { installGlobalErrorHandlers } from './lib/error-report'
 import { foregroundPerf, registerQueryCacheProbe } from './lib/foreground-perf'
 import { configureBudgetReporting } from './lib/perf-budget'
+import { applyAppearance, cachedAppearance } from './theme/apply'
+
+// The last theme before the first paint; the stored settings follow a moment later
+applyAppearance(cachedAppearance())
 
 installGlobalErrorHandlers()
 startLongTaskObserver()

@@ -13,6 +13,7 @@ import { removeDraft } from '@renderer/features/paper/draft-autosave'
 import { useOrKeyStatus } from '@renderer/queries/intel'
 import { OwlGlyph, type OwlPose } from '@renderer/components/paper/OwlGlyph'
 import { RailAgenda } from '@renderer/features/calendar/RailAgenda'
+import { DueDate } from '@renderer/components/DueDate'
 
 const RAIL_DRAFT_LIMIT = 5
 
@@ -211,8 +212,8 @@ export function OwlRail(): React.JSX.Element {
                     className="btn-bare"
                     style={{
                       font: '500 var(--fs-xs) var(--mono)',
-                      color: 'var(--paper)',
-                      background: 'var(--ink)',
+                      color: 'var(--on-accent)',
+                      background: 'var(--accent)',
                       padding: '3px 9px'
                     }}
                   >
@@ -266,19 +267,7 @@ export function OwlRail(): React.JSX.Element {
             >
               {task.title}
             </span>
-            {task.dueDate && (
-              <span
-                className="flex-none"
-                style={{
-                  font: '500 var(--fs-xs) var(--mono)',
-                  color: 'var(--paper)',
-                  background: 'var(--ac)',
-                  padding: '1px 5px'
-                }}
-              >
-                {task.dueDate.toUpperCase()}
-              </span>
-            )}
+            {task.dueDate && <DueDate due={task.dueDate} />}
           </div>
         ))}
       </RailCard>
@@ -322,7 +311,7 @@ export function OwlRail(): React.JSX.Element {
                   font: '500 var(--fs-xs) var(--mono)',
                   padding: '2px 8px',
                   ...(i === 0
-                    ? { color: 'var(--paper)', background: 'var(--ink)' }
+                    ? { color: 'var(--on-accent)', background: 'var(--accent)' }
                     : { color: 'var(--muted)', border: '1px solid var(--hairline)' })
                 }}
               >

@@ -8,9 +8,9 @@ import {
   railOpen,
   TEXT_SCALE,
   usePaper,
-  type PaperView,
-  type SettingsSection
+  type PaperView
 } from '@renderer/stores/paper'
+import { useAppearance } from '@renderer/theme/useAppearance'
 import { PartBoundary } from '@renderer/components/ErrorBoundary'
 import { ReportProblemHost } from '@renderer/components/ReportProblemDialog'
 import { useReportProblem } from '@renderer/stores/report-problem'
@@ -32,16 +32,17 @@ import {
   checkForUpdatesFromMenu,
   installUpdateNotices
 } from '@renderer/features/updates/update-notices'
-import { Masthead } from '@renderer/components/paper/Masthead'
-import {
-  ClassicAppRail,
-  ClassicCommandBar,
-  ClassicFolderPane,
-  ClassicTopBar
-} from '@renderer/components/paper/ClassicChrome'
+import { TopBar } from '@renderer/components/frame/TopBar'
+import { Sidebar } from '@renderer/components/frame/Sidebar'
+import { CommandBar } from '@renderer/components/frame/CommandBar'
 import { ListPane } from '@renderer/features/paper/ListPane'
 import { PaneStrip, ResizablePane } from '@renderer/features/paper/PaneFrame'
-import { layoutPanes, type PaneId, type PaneInput } from '@renderer/features/paper/pane-layout'
+import {
+  SIDEBAR_WIDTH,
+  layoutPanes,
+  type PaneId,
+  type PaneInput
+} from '@renderer/features/paper/pane-layout'
 import { EmailSheet } from '@renderer/features/paper/EmailSheet'
 import { WaitingSheet } from '@renderer/features/paper/WaitingSheet'
 import { TaskSheet } from '@renderer/features/paper/TaskSheet'
@@ -52,41 +53,10 @@ import { Onboarding } from '@renderer/features/paper/Onboarding'
 import { HelpOverlay, PaperPalette } from '@renderer/components/paper/Overlays'
 import { ToastHost } from '@renderer/components/paper/Toast'
 import { OwlView } from '@renderer/features/owl/OwlView'
-import { useOwl } from '@renderer/stores/owl'
 import { AddAccountDialog } from '@renderer/features/onboarding/AddAccountDialog'
 
-const AccountsSheet = lazy(() =>
-  import('@renderer/features/settings/AccountsSheet').then((m) => ({ default: m.AccountsSheet }))
-)
-const AppearanceSheet = lazy(() =>
-  import('@renderer/features/settings/AppearanceSheet').then((m) => ({
-    default: m.AppearanceSheet
-  }))
-)
-const CalendarsSheet = lazy(() =>
-  import('@renderer/features/settings/CalendarsSheet').then((m) => ({
-    default: m.CalendarsSheet
-  }))
-)
-const EncryptionSheet = lazy(() =>
-  import('@renderer/features/settings/EncryptionSheet').then((m) => ({
-    default: m.EncryptionSheet
-  }))
-)
-const PrivacySheet = lazy(() =>
-  import('@renderer/features/settings/PrivacySheet').then((m) => ({ default: m.PrivacySheet }))
-)
-const StyleSheetView = lazy(() =>
-  import('@renderer/features/settings/StyleSheetView').then((m) => ({ default: m.StyleSheetView }))
-)
-const SigSheet = lazy(() =>
-  import('@renderer/features/paper/SigSheet').then((m) => ({ default: m.SigSheet }))
-)
-const IntelSheet = lazy(() =>
-  import('@renderer/features/settings/IntelSheet').then((m) => ({ default: m.IntelSheet }))
-)
-const TechSheet = lazy(() =>
-  import('@renderer/features/settings/TechSheet').then((m) => ({ default: m.TechSheet }))
+const SettingsView = lazy(() =>
+  import('@renderer/features/settings/SettingsView').then((m) => ({ default: m.SettingsView }))
 )
 
 /** Window width for the automatic column split (pane-layout.ts). */
@@ -100,29 +70,22 @@ function useWindowWidth(): number {
   return width
 }
 
-/** Width of the Classic app bar on the left (CSS .classic-rail). */
-const CLASSIC_RAIL_WIDTH = 52
-
 function PanelGate(): React.JSX.Element {
   const t = useT()
   const showList = usePaper((s) => s.showList)
   const showRail = usePaper(railOpen)
-  const showFolderPane = usePaper((s) => s.showFolderPane)
   const paneWidths = usePaper((s) => s.paneWidths)
   const pinned = usePaper((s) => s.pinnedPanes)
-  const classic = usePaper((s) => s.layout === 'classic')
+  const sidebarOpen = usePaper((s) => s.sidebarOpen)
   const view = usePaper((s) => s.view)
   const windowWidth = useWindowWidth()
-  const withFolders = classic && (view === 'inbox' || view === 'compose')
 
   const panes: PaneInput[] = [
-    ...(withFolders
-      ? [{ id: 'folders' as const, open: showFolderPane, width: paneWidths.folders }]
-      : []),
     { id: 'list', open: showList, width: paneWidths.list },
     { id: 'rail', open: showRail, width: paneWidths.rail }
   ]
-  const layout = layoutPanes(panes, windowWidth - (classic ? CLASSIC_RAIL_WIDTH : 0), pinned)
+  const sidebar = sidebarOpen ? SIDEBAR_WIDTH.open : SIDEBAR_WIDTH.collapsed
+  const layout = layoutPanes(panes, windowWidth - sidebar, pinned)
 
   const pane = (
     id: PaneId,
@@ -140,15 +103,6 @@ function PanelGate(): React.JSX.Element {
 
   return (
     <>
-      {withFolders &&
-        pane(
-          'folders',
-          'left',
-          t('foldersTreeAria'),
-          <PartBoundary>
-            <ClassicFolderPane />
-          </PartBoundary>
-        )}
       {pane(
         'list',
         'left',
@@ -174,57 +128,31 @@ function CenterSheet(): React.JSX.Element {
   // Scoped subscriptions: the center sheet re-renders on unrelated store
   // changes otherwise (e.g. every composer keystroke while the list is open).
   const view = usePaper((s) => s.view)
-  const setSel = usePaper((s) => s.setSel)
-  const classic = usePaper((s) => s.layout === 'classic')
   return (
-    <div className="flex min-w-0 flex-1 overflow-hidden" style={{ padding: '18px 20px' }}>
+    <div className="center-pane" data-view={view}>
       {/* A view that fails to render shows a message; another view brings it back */}
-      <PartBoundary resetKeys={[view, setSel]}>
-        <CenterView view={view} setSel={setSel} classic={classic} />
+      <PartBoundary resetKeys={[view]}>
+        <CenterView view={view} />
       </PartBoundary>
     </div>
   )
 }
 
-function CenterView({
-  view,
-  setSel,
-  classic
-}: {
-  view: PaperView
-  setSel: SettingsSection
-  classic: boolean
-}): React.JSX.Element {
+function CenterView({ view }: { view: PaperView }): React.JSX.Element {
   return (
     <>
-      {view === 'inbox' &&
-        (classic ? (
-          <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-            <ClassicCommandBar />
-            <div className="flex min-h-0 flex-1">
-              <EmailSheet />
-            </div>
+      {view === 'inbox' && (
+        <div className="reading-pane">
+          <CommandBar />
+          <div className="reading-pane__body">
+            <EmailSheet />
           </div>
-        ) : (
-          <EmailSheet />
-        ))}
+        </div>
+      )}
       {view === 'compose' && <ComposeSheet />}
       {view === 'waiting' && <WaitingSheet />}
       {view === 'tasks' && <TaskSheet />}
       {view === 'calendar' && <CalendarSheet />}
-      {view === 'settings' && (
-        <Suspense fallback={null}>
-          {setSel === 'accounts' && <AccountsSheet />}
-          {setSel === 'calendars' && <CalendarsSheet />}
-          {setSel === 'privacy' && <PrivacySheet />}
-          {setSel === 'encryption' && <EncryptionSheet />}
-          {setSel === 'appearance' && <AppearanceSheet />}
-          {setSel === 'style' && <StyleSheetView />}
-          {setSel === 'sig' && <SigSheet />}
-          {setSel === 'intel' && <IntelSheet />}
-          {setSel === 'tech' && <TechSheet />}
-        </Suspense>
-      )}
       {view === 'chat' && <OwlView />}
     </>
   )
@@ -234,8 +162,7 @@ function App(): React.JSX.Element {
   const accounts = useAccounts()
   const accountIdsRef = useRef<readonly number[]>([])
   const onboarding = usePaper((s) => s.onboarding)
-  const layout = usePaper((s) => s.layout)
-  const theme = usePaper((s) => s.theme)
+  const view = usePaper((s) => s.view)
   const textSize = usePaper((s) => s.textSize)
   const queryClient = useQueryClient()
   useThreadInvalidation()
@@ -244,6 +171,7 @@ function App(): React.JSX.Element {
   useCalendarLive()
   useIpcQueryInvalidation()
   useOutboxEchoLifecycle()
+  useAppearance()
 
   useEffect(
     () =>
@@ -273,7 +201,7 @@ function App(): React.JSX.Element {
     void (async () => {
       // One batch read for language + frame prefs + onboarding flag (one IPC,
       // one store update) instead of nine separate settings:get round trips.
-      const values = await loadStartupFrameSettings(['noctua.onboarded'])
+      const values = await loadStartupFrameSettings()
       initLanguage(values['ui.language'])
       // Show onboarding on first launch, resume it after an interruption —
       // only real pre-existing accounts (flow never ran) count as onboarded.
@@ -297,12 +225,6 @@ function App(): React.JSX.Element {
       }
     })()
   }, [])
-
-  // Center the macOS traffic lights on the header of the active layout
-  const chromeLayout = onboarding ? 'letterpress' : layout
-  useEffect(() => {
-    void invoke('app:setWindowChrome', { layout: chromeLayout }).catch(() => {})
-  }, [chromeLayout])
 
   useEffect(() => {
     accountIdsRef.current = (accounts.data ?? []).map((account) => account.id)
@@ -362,9 +284,9 @@ function App(): React.JSX.Element {
       else if (action === 'reportProblem') useReportProblem.getState().setOpen(true)
       else if (action === 'shortcuts') paper.setHelpOpen(!paper.helpOpen)
       else if (action === 'search') {
-        // ⌘F: search lives in the Owl view — focus the field right away
-        paper.setView('chat')
-        useOwl.getState().requestFocus()
+        // ⌘F: the search overlay, like / and ⌘K
+        paper.setHelpOpen(false)
+        paper.setPaletteOpen(true)
       } else if (action === 'addAccount') ui.setAddAccountOpen(true)
       else if (action === 'compose') paper.setView('compose')
       else {
@@ -386,36 +308,29 @@ function App(): React.JSX.Element {
 
   return (
     <div
-      className="relative flex h-full flex-col overflow-hidden"
-      data-layout={onboarding ? 'letterpress' : layout}
-      data-theme={theme}
+      className="app-frame"
       data-text-size={textSize}
-      // Classic has no wide header: narrower windows work, the columns make room
-      style={{
-        minWidth: layout === 'classic' && !onboarding ? 860 : 1180,
-        background: 'var(--paper)',
-        color: 'var(--ink)',
-        ['--fs-scale' as string]: TEXT_SCALE[textSize]
-      }}
+      style={{ ['--fs-scale' as string]: TEXT_SCALE[textSize] }}
     >
       {onboarding ? (
         <Onboarding />
-      ) : layout === 'classic' ? (
-        <>
-          <ClassicTopBar />
-          <div className="flex min-h-0 flex-1">
-            <ClassicAppRail />
-            <main className="flex min-h-0 min-w-0 flex-1">
-              <PanelGate />
-            </main>
-          </div>
-        </>
       ) : (
         <>
-          <Masthead />
-          <main className="flex min-h-0 flex-1">
-            <PanelGate />
-          </main>
+          <TopBar />
+          {view === 'settings' ? (
+            <main className="app-frame__body app-frame__main">
+              <Suspense fallback={null}>
+                <SettingsView />
+              </Suspense>
+            </main>
+          ) : (
+            <div className="app-frame__body">
+              <Sidebar />
+              <main className="app-frame__main">
+                <PanelGate />
+              </main>
+            </div>
+          )}
         </>
       )}
 

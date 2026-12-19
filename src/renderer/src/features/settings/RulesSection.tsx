@@ -77,15 +77,6 @@ export function RulesSection(): React.JSX.Element {
 
   return (
     <div>
-      <div className="flex flex-wrap items-baseline gap-2">
-        <span className="mlabel" style={{ color: 'var(--ac)' }}>
-          {t('rulesHead')}
-        </span>
-        <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
-          {t('rulesSub')}
-        </span>
-      </div>
-
       {/* Describe → draft: input + DRAFT key (↵ in the field does the same) */}
       <div className="flex gap-2" style={{ marginTop: 10 }}>
         <input
@@ -210,12 +201,15 @@ export function RulesSection(): React.JSX.Element {
               className="toggle-track flex-none"
               aria-pressed={rule.enabled}
               title={rule.enabled ? t('rulesActive') : t('rulesInactive')}
-              style={{ background: rule.enabled ? 'var(--ink)' : 'transparent', cursor: 'pointer' }}
+              style={{
+                background: rule.enabled ? 'var(--accent)' : 'transparent',
+                cursor: 'pointer'
+              }}
             >
               <span
                 className="toggle-dot"
                 style={{
-                  background: rule.enabled ? 'var(--paper)' : 'var(--ink)',
+                  background: rule.enabled ? 'var(--on-accent)' : 'var(--text-2)',
                   marginLeft: rule.enabled ? 12 : 0
                 }}
               />

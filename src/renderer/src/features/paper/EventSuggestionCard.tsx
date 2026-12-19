@@ -34,9 +34,9 @@ const buttonStyle = (primary: boolean, disabled: boolean): React.CSSProperties =
   font: '500 var(--fs-xs) var(--mono)',
   letterSpacing: 0,
   padding: '4px 11px',
-  border: '1px solid var(--ink)',
-  background: primary ? 'var(--ink)' : 'transparent',
-  color: primary ? 'var(--sheet)' : 'var(--ink)',
+  border: '1px solid var(--border)',
+  background: primary ? 'var(--accent)' : 'transparent',
+  color: primary ? 'var(--on-accent)' : 'var(--text)',
   opacity: disabled ? 0.5 : 1
 })
 

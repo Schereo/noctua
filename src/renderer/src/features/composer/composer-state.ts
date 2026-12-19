@@ -39,6 +39,25 @@ export function composerShortcut(event: ShortcutEvent): ComposerShortcut | null 
   return null
 }
 
+export type OwlBarKey = 'ask' | 'newline' | 'toMail' | 'dictate' | 'leave'
+
+/**
+ * Keys inside the owl bar. Nothing here can send: Enter and ⌘↵ ask the owl,
+ * ⌘J goes back to the email, ⌘D speaks the note, Esc leaves the bar.
+ * Every other key types into the note.
+ */
+export function owlBarKey(event: ShortcutEvent): OwlBarKey | null {
+  if (event.isComposing) return null
+  if (event.key === 'Escape') return 'leave'
+  const command = event.metaKey || event.ctrlKey
+  if (event.key === 'Enter') return event.shiftKey && !command ? 'newline' : 'ask'
+  if (!command || event.shiftKey) return null
+  const key = event.key.toLowerCase()
+  if (key === 'j') return 'toMail'
+  if (key === 'd') return 'dictate'
+  return null
+}
+
 /**
  * Estimates the text area of a dictation from its duration. The sequence is
  * deliberately deterministic so the skeleton does not jump while rendering.

@@ -52,7 +52,6 @@ export const pushContract = {
     error: z.string().nullable().default(null),
     // Subject suggestion for new mails (SUBJECT protocol in drafts.ts)
     subject: z.string().nullable().default(null),
-    compositionMode: z.enum(['dictation', 'idea']).nullable().optional(),
     // Local model is thinking before the answer arrives (ai.localThinking);
     // the composer shows progress instead of looking frozen.
     thinking: z.boolean().optional()

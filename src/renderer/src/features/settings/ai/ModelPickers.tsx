@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { invoke } from '@renderer/lib/ipc'
 import { useT } from '@renderer/lib/i18n'
 import { toast } from '@renderer/stores/toast'
+import type { BlockReason } from '@shared/ipc/ai'
 import {
   useAppleFm,
   useDecisionModels,
@@ -49,7 +50,8 @@ export function TaskProviderPicker({ task }: { task: AiTaskName }): React.JSX.El
       .catch((err) => toast.info(errText(err)))
   }
 
-  const blockedNote = {
+  const blockedNote: Record<BlockReason, string> = {
+    off: t('taskBlockedOff'),
     'local-only': t('taskBlockedLocalOnly'),
     'no-key': t('taskBlockedNoKey'),
     'no-model': t('taskBlockedNoModel'),

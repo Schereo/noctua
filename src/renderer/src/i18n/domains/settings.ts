@@ -1,40 +1,8 @@
 export const SETTINGS_STRINGS = {
   // ── Settings ──
-  settingsHead: { en: 'Settings — local, yours', de: 'Einstellungen – lokal, ganz deine' },
   setAccounts: { en: 'Accounts', de: 'Konten' },
-  setStyle: { en: 'Style', de: 'Stil' },
-  setIntel: { en: 'AI', de: 'KI' },
-  setAccountsSub: {
-    en: '{n} connected · Google, Microsoft, IMAP',
-    de: '{n} verbunden · Google, Microsoft, IMAP'
-  },
-  setStyleSub: { en: 'one per address', de: 'einer pro Adresse' },
-  setIntelSubNoKey: { en: 'bring your own OpenRouter key', de: 'eigener OpenRouter-Schlüssel' },
-  setIntelSub: { en: '{scan} scans · {write} writes', de: '{scan} scannt · {write} schreibt' },
-  setCalendars: { en: 'Calendars & contacts', de: 'Kalender & Kontakte' },
-  setCalendarsSub: { en: 'CalDAV, CardDAV, task sync', de: 'CalDAV, CardDAV, Aufgaben-Sync' },
-  calendarsSheetSub: {
-    en: 'Calendars, address books and task lists from your servers',
-    de: 'Kalender, Adressbücher und Aufgabenlisten von deinen Servern'
-  },
   setPrivacy: { en: 'Privacy & security', de: 'Datenschutz & Sicherheit' },
-  setPrivacySub: {
-    en: 'remote images, spam, app lock, updates',
-    de: 'externe Bilder, Spam, App-Sperre, Updates'
-  },
-  privacySheetSub: {
-    en: 'What an email may load, spam and phishing, locking Noctua, and updates',
-    de: 'Was E-Mails nachladen dürfen, Spam und Phishing, die App-Sperre und Updates'
-  },
   setEncryption: { en: 'Encryption', de: 'Verschlüsselung' },
-  setEncryptionSub: { en: 'OpenPGP and S/MIME keys', de: 'OpenPGP- und S/MIME-Schlüssel' },
-  encryptionSheetSub: {
-    en: 'Your keys, your contacts’ keys and when email is encrypted',
-    de: 'Deine Schlüssel, die deiner Kontakte und wann E-Mails verschlüsselt werden'
-  },
-  setTech: { en: 'Under the hood', de: 'Unter der Haube' },
-  setTechSub: { en: 'how the owl thinks — in pictures', de: 'wie die Eule denkt – in Bildern' },
-  connectedAddresses: { en: 'Connected addresses', de: 'Verbundene Adressen' },
   accountName: { en: 'Account name', de: 'Kontoname' },
   accountNamePh: {
     en: 'Account name, e.g. Personal or Europe',
@@ -54,23 +22,11 @@ export const SETTINGS_STRINGS = {
     en: 'the Microsoft login opens in your browser',
     de: 'die Microsoft-Anmeldung öffnet sich im Browser'
   },
-  googleBrowserNote: {
-    en: 'the Google login opens in your browser — no app password needed',
-    de: 'die Google-Anmeldung öffnet sich im Browser – kein App-Passwort nötig'
-  },
-  accountsSub: {
-    en: 'One style per address · Indexed locally',
-    de: 'Ein Stil pro Adresse · Lokal indexiert'
-  },
   synced: { en: '✓ synced', de: '✓ synchronisiert' },
   indexing: { en: 'indexing…', de: 'indexiert…' },
   errorState: { en: 'error', de: 'Fehler' },
   disconnect: { en: 'Disconnect', de: 'Trennen' },
   // Second-click confirmation when disconnecting (Design 3b)
-  disconnectHint: {
-    en: 'removes the account + its local index',
-    de: 'entfernt das Konto und seinen lokalen Index'
-  },
   disconnectYes: { en: 'Yes, disconnect', de: 'Ja, trennen' },
   disconnectKeep: { en: 'Keep', de: 'Behalten' },
   // Inline sync error (Design 3b): stored error text + timestamp
@@ -89,25 +45,17 @@ export const SETTINGS_STRINGS = {
   toastCredUpdated: { en: 'Password updated', de: 'Passwort aktualisiert' },
   toastReauthorized: { en: 'Signed in again', de: 'Erneut angemeldet' },
   sinceTime: { en: 'since {time}', de: 'seit {time}' },
-  addAddress: { en: 'Add an address', de: 'Adresse hinzufügen' },
   waitingForBrowser: {
     en: 'waiting for the browser sign-in···',
     de: 'wartet auf die Anmeldung im Browser···'
   },
-  waitingForBrowserHint: { en: '— check your browser window', de: '– sieh im Browserfenster nach' },
-  cancelCaps: { en: 'Cancel', de: 'Abbrechen' },
   imapAddrPh: { en: 'address — you@yourdomain.com', de: 'Adresse – du@deinedomain.de' },
   imapHostPh: { en: 'imap host — mail.yourdomain.com', de: 'IMAP-Host – mail.deinedomain.de' },
-  smtpHostOptionalPh: { en: 'smtp host — empty = same as imap', de: 'SMTP-Host – leer = wie IMAP' },
   imapPassPh: { en: 'password', de: 'Passwort' },
   connect: { en: 'Connect', de: 'Verbinden' },
   imapNote: {
     en: 'port 993 = SSL, others STARTTLS · Proton Bridge: 127.0.0.1, ports 1143/1025',
     de: 'Port 993 = SSL, sonst STARTTLS · Proton Bridge: 127.0.0.1, Ports 1143/1025'
-  },
-  accountsFootnote: {
-    en: 'New addresses appear in the filters after the first sync. The owl reads that account’s Sent folder and starts learning its style.',
-    de: 'Neue Adressen tauchen nach dem ersten Sync in den Filtern auf. Die Eule liest den Ordner „Gesendet“ dieses Kontos und beginnt, seinen Stil zu lernen.'
   },
   mailCount: { en: '{n} emails', de: '{n} E-Mails' },
   customModelToggle: { en: 'custom model…', de: 'eigenes Modell…' },
@@ -134,42 +82,18 @@ export const SETTINGS_STRINGS = {
     en: '{n} attempt(s) · finish: {finish} · reasoning: {reasoning} characters',
     de: '{n} Versuch(e) · finish: {finish} · Denken: {reasoning} Zeichen'
   },
-  zdrHead: { en: 'Privacy', de: 'Datenschutz' },
-  zdrLabel: {
-    en: 'Zero-data-retention providers only',
-    de: 'Nur Anbieter ohne datenspeicherung'
-  },
-  zdrNote: {
-    en: 'Requests are routed only to providers that don’t store prompts (ZDR). Turning this off can make more models available — without that guarantee.',
-    de: 'Anfragen gehen nur an Anbieter, die Prompts nicht speichern (Zero Data Retention). Wenn du das ausschaltest, stehen eventuell mehr Modelle zur Verfügung – ohne diese Garantie.'
-  },
   obSyncingMails: { en: 'Loading emails · {n}', de: 'E-Mails werden geladen · {n}' },
   obSyncNote: {
     en: 'emails keep loading in the background — you can already continue',
     de: 'E-Mails werden im Hintergrund weiter geladen – du kannst schon fortfahren'
   },
-  yourStyleHead: { en: 'Your style', de: 'Dein Stil' },
-  styleSub: {
-    en: 'One per address · Learned from sent emails · Stored locally',
-    de: 'Einer pro Adresse · Aus gesendeten E-Mails gelernt · Lokal gespeichert'
-  },
-  styleIntro: {
-    en: 'Every draft starts from the address you’re answering from. The owl studies each account’s sent replies — tone, greetings, sign-offs, language — and writes accordingly.',
-    de: 'Jeder Entwurf beginnt bei der Adresse, von der du antwortest. Die Eule liest die gesendeten Antworten jedes Kontos – Ton, Anrede, Grußformel, Sprache – und schreibt entsprechend.'
-  },
-  learnFromSends: { en: 'learn from my sent emails', de: 'aus meinen gesendeten E-Mails lernen' },
   retrain: { en: 'Retrain', de: 'Neu lernen' },
   voiceRulesLabel: { en: 'Your rules for this address', de: 'Deine Regeln für diese Adresse' },
   voiceRulesPh: {
     en: 'e.g. always informal, short sentences, sign off with “Cheers, Tim”',
     de: 'z. B. immer duzen, kurze Sätze, Gruß „Viele Grüße, Tim“'
   },
-  previewBtn: { en: 'Sample reply', de: 'Beispiel' },
   previewRunning: { en: 'Writing…', de: 'Schreibt…' },
-  previewLabel: {
-    en: 'Sample — reply to a test email',
-    de: 'Beispiel – Antwort auf eine test-e-mail'
-  },
   voiceRulesSaved: { en: '✓ saved', de: '✓ gespeichert' },
   reading: { en: 'Reading…', de: 'Liest…' },
   replies: { en: '{n} replies', de: '{n} Antworten' },
@@ -181,41 +105,31 @@ export const SETTINGS_STRINGS = {
     en: 'no sent replies to learn from yet',
     de: 'noch keine gesendeten Antworten zum Lernen'
   },
+  voiceBlockedOff: {
+    en: 'The owl is switched off. Turn it on under Settings → Owl to learn your style.',
+    de: 'Die Eule ist ausgeschaltet. Schalte sie unter Einstellungen → Eule ein, um deinen Stil zu lernen.'
+  },
   voiceBlockedNoKey: {
-    en: 'writing runs on OpenRouter and no key is stored — add one, or pick another provider for Writing in Settings → AI',
-    de: 'Das Schreiben läuft über OpenRouter und es ist kein Schlüssel hinterlegt – hinterlege einen oder wähle unter Einstellungen → KI einen anderen Anbieter fürs Schreiben'
+    en: 'writing runs on OpenRouter and no key is stored — add one, or pick another provider for Writing in Settings → Owl',
+    de: 'Das Schreiben läuft über OpenRouter und es ist kein Schlüssel hinterlegt – hinterlege einen oder wähle unter Einstellungen → Eule einen anderen Anbieter fürs Schreiben'
   },
   voiceBlockedLocalOnly: {
-    en: 'Local only is on and writing uses an external provider — pick a local one in Settings → AI',
-    de: '„Nur lokal“ ist aktiv und das Schreiben nutzt einen externen Anbieter – wähle einen lokalen unter Einstellungen → KI'
+    en: 'Local only is on and writing uses an external provider — pick a local one in Settings → Owl',
+    de: '„Nur lokal“ ist aktiv und das Schreiben nutzt einen externen Anbieter – wähle einen lokalen unter Einstellungen → Eule'
   },
   voiceBlockedNoModel: {
-    en: 'no writing model chosen — pick one in Settings → AI',
-    de: 'kein Schreibmodell gewählt – wähle eins unter Einstellungen → KI'
+    en: 'no writing model chosen — pick one in Settings → Owl',
+    de: 'kein Schreibmodell gewählt – wähle eins unter Einstellungen → Eule'
   },
   voiceBlockedNoProfile: {
-    en: 'the writing provider no longer exists — pick one in Settings → AI',
-    de: 'den Schreib-Anbieter gibt es nicht mehr – wähle einen unter Einstellungen → KI'
+    en: 'the writing provider no longer exists — pick one in Settings → Owl',
+    de: 'den Schreib-Anbieter gibt es nicht mehr – wähle einen unter Einstellungen → Eule'
   },
   noProfileYet: {
-    en: 'not learned yet — press RETRAIN',
-    de: 'noch nicht gelernt – drück NEU LERNEN'
-  },
-  tryIt: { en: 'Try it', de: 'Probier es aus' },
-  tryItLine: {
-    en: 'Pick any thread in the inbox, press {v} — the reply arrives in that address’s voice.',
-    de: 'Wähl im Posteingang eine Unterhaltung aus und drück {v} – die Antwort kommt im Stil dieser Adresse.'
-  },
-  styleFootnote: {
-    en: 'Learned locally. Delete a style any time — the owl forgets politely.',
-    de: 'Lokal gelernt. Du kannst einen Stil jederzeit löschen – die Eule vergisst höflich.'
+    en: 'Not learned yet. It learns from the replies you send.',
+    de: 'Noch nicht gelernt. Er lernt aus den Antworten, die du sendest.'
   },
   intelligence: { en: 'AI', de: 'KI' },
-  intelSub: {
-    en: 'Your keys, your servers · Calls go straight to the provider you choose · Nothing passes through us',
-    de: 'Eigene Schlüssel, eigene Server · Anfragen gehen direkt an den gewählten Anbieter · Nichts läuft über uns'
-  },
-  orKeyHead: { en: 'OpenRouter key', de: 'OpenRouter-Schlüssel' },
   save: { en: 'Save', de: 'Speichern' },
   orNoKey: {
     en: 'no key yet — scanning & drafting are paused until you add one',
@@ -225,64 +139,13 @@ export const SETTINGS_STRINGS = {
     en: '✓ saved · sk-or-•••• — in the macOS keychain, it never leaves this machine',
     de: '✓ gespeichert · sk-or-•••• – im macOS-Schlüsselbund, verlässt diesen Rechner nie'
   },
-  modelScan: { en: 'Model — inbox scanning', de: 'Modell – Posteingang scannen' },
-  modelScanSub: {
-    en: 'gists · tasks · reply tracking, on every email — cheap wins',
-    de: 'Kurzfassungen · Aufgaben · Nachverfolgung unbeantworteter E-Mails – hier gewinnt günstig'
-  },
   modelWrite: { en: 'Model — writing', de: 'Modell – schreiben' },
-  modelWriteSub: {
-    en: 'your drafts, your nudges — quality wins',
-    de: 'deine Entwürfe, deine Stupser – hier gewinnt Qualität'
-  },
-  modelStt: { en: 'Model — dictation', de: 'Modell – Diktat' },
-  modelSttSub: {
-    en: 'turns your voice into the idea — audio-capable models',
-    de: 'macht aus Gesprochenem deinen Entwurf – Modelle mit Audio-Eingabe'
-  },
   toastSttModel: {
     en: 'Dictation now transcribed by {model}',
     de: 'Diktat wird jetzt von {model} transkribiert'
   },
   accountColor: { en: 'Color', de: 'Farbe' },
   // Privacy default flipped (Design 3b): block until the user allows
-  privacyHead: { en: 'Privacy', de: 'Privatsphäre' },
-  imagesBlockToggle: {
-    en: 'block remote images until I allow them',
-    de: 'externe Bilder blockieren, bis ich sie erlaube'
-  },
-  imagesBlockNote: {
-    en: 'per-sender allow remembers your choice',
-    de: 'Freigaben pro Absender merkt sich die Eule'
-  },
-  imagesVerifiedToggle: {
-    en: 'only trust allowed senders when verified',
-    de: 'Freigaben nur für bestätigte Absender'
-  },
-  imagesVerifiedNote: {
-    en: 'images load automatically only if the server confirmed the sender (DMARC/DKIM)',
-    de: 'Bilder laden nur automatisch, wenn der Server den Absender bestätigt hat (DMARC/DKIM)'
-  },
-  linkTrackingToggle: {
-    en: 'remove tracking from links',
-    de: 'Tracking aus Links entfernen'
-  },
-  linkTrackingNote: {
-    en: 'strips utm_*, fbclid and similar before the browser opens',
-    de: 'entfernt utm_*, fbclid und Ähnliches, bevor der Browser öffnet'
-  },
-  notifyHideToggle: {
-    en: 'hide sender and subject in notifications',
-    de: 'Absender und Betreff in Benachrichtigungen ausblenden'
-  },
-  notifyHideNote: {
-    en: 'keeps email content off the lock screen',
-    de: 'hält E-Mail-Inhalte vom Sperrbildschirm fern'
-  },
-  intelFootnote: {
-    en: 'No key? Email still works — the owl just sleeps: no gists, no drafts, no counting.',
-    de: 'Kein Schlüssel? E-Mail funktioniert trotzdem – nur die Eule schläft: keine Kurzfassungen, keine Entwürfe, kein Zählen.'
-  },
 
   // ── AI providers (profiles), task assignment, Local only ──
   profilesHead: { en: 'AI providers', de: 'KI-Anbieter' },
@@ -370,9 +233,16 @@ export const SETTINGS_STRINGS = {
     de: 'Die KI nutzt nur Anbieter, die als lokal markiert sind. Aus dem Internet wird nichts automatisch geladen: keine Update-Prüfung, kein Modellkatalog, kein Download des Suchmodells, keine externen Bilder. Deine Mailserver und die Anmeldung sind davon nicht betroffen.'
   },
   localOnlyBadge: { en: 'Local only', de: 'Nur lokal' },
-  localOnlyBadgeTip: {
-    en: 'Local only is on — click for settings',
-    de: '„Nur lokal“ ist aktiv – ein Klick öffnet die Einstellungen'
+  aiStatusLocal: { en: 'Local AI', de: 'Lokale KI' },
+  aiStatusCloud: { en: 'Cloud AI: {names}', de: 'Cloud-KI: {names}' },
+  aiStatusOff: { en: 'AI off', de: 'KI aus' },
+  aiStatusReady: { en: 'ready', de: 'bereit' },
+  aiStatusChecking: { en: 'checking…', de: 'prüfe …' },
+  aiStatusOffHint: { en: 'set up in Settings', de: 'in den Einstellungen einrichten' },
+  aiStatusUnreachable: { en: '{names} not reachable', de: '{names} nicht erreichbar' },
+  aiStatusAria: {
+    en: 'AI status: {label}, {status}. Opens the AI settings.',
+    de: 'KI-Status: {label}, {status}. Öffnet die KI-Einstellungen.'
   },
   toastLocalOnlyOn: {
     en: 'Local only is on — AI and lookups stay on this device',
@@ -389,7 +259,6 @@ export const SETTINGS_STRINGS = {
     de: '„Nur lokal“ ist an – nichts davon läuft von selbst. Nutze die Schaltflächen, wenn du es brauchst.'
   },
   updatesHead: { en: 'Updates', de: 'Updates' },
-  updateCheckBtn: { en: 'Check for updates', de: 'Auf Updates prüfen' },
   updateUpToDate: { en: 'You are up to date.', de: 'Du bist auf dem neuesten Stand.' },
   updateDownloading: { en: 'Downloading version {v}…', de: 'Version {v} wird geladen …' },
   updateReady: {
@@ -397,23 +266,6 @@ export const SETTINGS_STRINGS = {
     de: 'Version {v} ist bereit und wird beim Beenden installiert.'
   },
   updateRestart: { en: 'Restart to update', de: 'Neu starten und aktualisieren' },
-  updatesInstalled: { en: 'Installed: version {v}', de: 'Installiert: Version {v}' },
-  updatesAutoToggle: {
-    en: 'Check for updates automatically',
-    de: 'Automatisch nach Updates suchen'
-  },
-  updatesAutoNote: {
-    en: 'at launch and every 6 hours; installs when you quit',
-    de: 'beim Start und alle 6 Stunden; installiert beim Beenden'
-  },
-  updatesPrivacyNote: {
-    en: 'The check asks the release server (GitHub) whether a newer version exists and downloads it in the background. The server sees your IP address, nothing about your accounts or email. An update only installs if it carries the same Apple developer signature as this app.',
-    de: 'Die Prüfung fragt beim Release-Server (GitHub) nach einer neueren Version und lädt sie im Hintergrund. Der Server sieht deine IP-Adresse, nichts über deine Konten oder E-Mails. Ein Update wird nur installiert, wenn es dieselbe Apple-Entwicklersignatur trägt wie diese App.'
-  },
-  updatesAutoLocalOnly: {
-    en: 'off while Local only is on; "Check for updates" still works',
-    de: 'aus, solange „Nur lokal“ an ist; „Auf Updates prüfen“ funktioniert weiterhin'
-  },
   embedHead: { en: 'Search model', de: 'Suchmodell' },
   embedReady: {
     en: 'ready — semantic search on ({n}/{total} emails indexed)',
@@ -436,10 +288,6 @@ export const SETTINGS_STRINGS = {
 
   // ── Rules (Design 3c — Letterpress) ──
   rulesHead: { en: 'Rules', de: 'Regeln' },
-  rulesSub: {
-    en: 'describe it in a sentence — the owl builds the rule',
-    de: 'beschreibe sie in einem Satz – die Eule baut die Regel'
-  },
   rulesPlaceholder: {
     en: 'e.g. “always archive Hetzner invoices and make a task”',
     de: 'z. B. „Hetzner-Rechnungen immer archivieren und als Aufgabe anlegen“'
@@ -477,13 +325,6 @@ export const SETTINGS_STRINGS = {
   cmdFolderSent: { en: 'Folder: Sent', de: 'Ordner: Gesendet' },
   cmdSig: { en: 'Edit signature', de: 'Signatur bearbeiten' },
   cmdSigNote: { en: 'builder \u00b7 image', de: 'Baukasten \u00b7 Bild' },
-  setSig: { en: 'Signature', de: 'Signatur' },
-  setSigSub: { en: 'builder \u00b7 one per address', de: 'Baukasten \u00b7 eine pro Adresse' },
-  sigHead: { en: 'Signature builder.', de: 'Signatur-Baukasten.' },
-  sigSub: {
-    en: 'One signature per address \u00b7 the owl adds it when you send',
-    de: 'Eine Signatur pro Adresse \u00b7 die Eule h\u00e4ngt sie beim Senden an'
-  },
   sigBlocks: { en: 'Blocks', de: 'Bausteine' },
   sigBlocksHint: { en: 'click to add or remove', de: 'zum Hinzufügen oder Entfernen anklicken' },
   sigShape: { en: 'Shape', de: 'Form' },
@@ -577,14 +418,6 @@ export const SETTINGS_STRINGS = {
   },
   composeToPh: { en: 'name or address…', de: 'Name oder Adresse…' },
   composeSubjectPh: { en: 'what is it about?', de: 'worum geht’s?' },
-  composeDictationPolished: {
-    en: '✓ Dictation lightly polished',
-    de: '✓ Diktat leicht geglättet'
-  },
-  composeIdeaDrafted: {
-    en: '✓ Drafted from your idea',
-    de: '✓ Aus deiner idee formuliert'
-  },
   composeFormatting: { en: 'formatting', de: 'Formatierung' },
   composeHideFormatting: { en: 'Hide formatting', de: 'Formatierung ausblenden' },
   composeBold: { en: 'Bold', de: 'Fett' },
@@ -598,14 +431,8 @@ export const SETTINGS_STRINGS = {
   composeApply: { en: 'Apply', de: 'Übernehmen' },
   composerListening: { en: 'Recording', de: 'Aufnahme läuft' },
   composerStopRecording: { en: 'Stop recording', de: 'Aufnahme stoppen' },
-  composerNewPlaceholder: {
-    en: 'Write your message, notes, or an instruction…',
-    de: 'Schreib deine Nachricht, Stichpunkte oder eine Anweisung…'
-  },
-  composerReplyPlaceholder: {
-    en: 'Write your reply, notes, or an instruction…',
-    de: 'Schreib deine Antwort, Stichpunkte oder eine Anweisung…'
-  },
+  composerNewPlaceholder: { en: 'Write your email', de: 'Schreib deine E-Mail' },
+  composerReplyPlaceholder: { en: 'Write your reply', de: 'Schreib deine Antwort' },
   replyScopeLabel: { en: 'Reply to', de: 'Antwort an' },
   replyAllToggle: { en: 'Reply all', de: 'Allen antworten' },
   replyAllPlus: { en: '+{N}', de: '+{N}' },
@@ -652,24 +479,17 @@ export const SETTINGS_STRINGS = {
     de: 'Die Eule hat keinen Entwurf geliefert. Dein ursprünglicher Text ist noch da.'
   },
   composerDictationInserted: { en: '✓ Dictation inserted', de: '✓ Diktat eingefügt' },
-  composerGenerated: { en: '✓ Written from your text', de: '✓ Aus deinem Text formuliert' },
   composerRetry: { en: 'Try again', de: 'Erneut versuchen' },
   composerDismiss: { en: 'Dismiss', de: 'Schließen' },
   composerRestoreOriginal: { en: 'Restore original', de: 'Original wiederherstellen' },
   composerSendReply: { en: 'Send reply', de: 'Antwort senden' },
   composerSendMessage: { en: 'Send email', de: 'E-Mail senden' },
   composerSending: { en: 'Sending…', de: 'Wird gesendet…' },
-  composerGenerate: { en: 'Let the owl write it', de: 'Lass die Eule schreiben' },
   composerDictate: { en: 'Dictate', de: 'Diktieren' },
   composerFormat: { en: 'Format', de: 'Format' },
   composerDiscard: { en: 'Discard draft', de: 'Entwurf verwerfen' },
   composerClose: { en: 'Close', de: 'Schließen' },
-  composerAttachShort: { en: 'Attach', de: 'Anhängen' },
   composerToolbarAria: { en: 'Send and writing tools', de: 'Senden und Schreibwerkzeuge' },
-  composerGenerateHint: {
-    en: 'Write a few words first, the owl turns them into a reply',
-    de: 'Schreib erst ein paar Stichworte, die Eule macht daraus eine Antwort'
-  },
   replyThreadBelow: { en: 'Conversation', de: 'Verlauf' },
   railCollapse: { en: 'Hide the owl', de: 'Eule ausblenden' },
   toastInvalidLink: {
@@ -678,33 +498,20 @@ export const SETTINGS_STRINGS = {
   },
   toastNoRecipient: { en: 'Add at least one recipient', de: 'Gib mindestens einen Empfänger an' },
   toastNoIdea: {
-    en: 'Type or dictate the idea first — ⌘J turns it into the email.',
-    de: 'Gib zuerst die Idee ein oder diktiere sie – ⌘J macht daraus die E-Mail.'
+    en: 'Tell the owl what to write, or write some text first.',
+    de: 'Sag der Eule, was sie schreiben soll, oder schreib zuerst etwas Text.'
   },
-  toggleListLabel: { en: 'show/hide list', de: 'Liste ein-/ausblenden' },
-  toggleRailLabel: { en: 'show/hide the owl', de: 'Eule ein-/ausblenden' },
   loading: { en: 'loading…', de: 'lädt…' },
 
   // ── Spell checking ──
-  followupRadarHead: { en: 'Follow-up radar', de: 'Nachfass-Radar' },
-  followupRadarSub: {
-    en: 'when unanswered sent emails appear under WAITING',
-    de: 'ab wann unbeantwortete gesendete E-Mails unter AUSSTEHEND erscheinen'
-  },
   followupDays: { en: '{n} days silent', de: '{n} Tage ohne Antwort' },
-  followupFewer: { en: 'Fewer days', de: 'Weniger Tage' },
-  followupMore: { en: 'More days', de: 'Mehr Tage' },
-  followupWindowNote: {
-    en: 'window 3–21 days · applies at the next scan',
-    de: 'Spanne 3–21 Tage · gilt ab dem nächsten Scan'
-  },
   spellIgnore: { en: 'Ignore', de: 'Ignorieren' },
   spellNoSuggestions: { en: 'no suggestions', de: 'keine Vorschläge' },
 
   // Rules with AI condition
   ruleAiCondition: { en: 'AI condition', de: 'KI-Bedingung' },
   ruleAiNeedsModel: {
-    en: 'Needs a decision model (Settings → AI) — skipped until then.',
-    de: 'Braucht ein Entscheidungsmodell (Einstellungen → KI) – wird bis dahin übersprungen.'
+    en: 'Needs a decision model (Settings → Owl) — skipped until then.',
+    de: 'Braucht ein Entscheidungsmodell (Einstellungen → Eule) – wird bis dahin übersprungen.'
   }
 } as const

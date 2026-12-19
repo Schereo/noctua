@@ -5,7 +5,7 @@ import { DAV_PASS, DAV_USER, type CalDavStub } from '../stubs/caldav'
 
 /** Settings → Calendars → Add calendar, filled in for the CalDAV stub. */
 async function addStubCalendar(page: Page, caldav: CalDavStub, password = DAV_PASS): Promise<void> {
-  await openSettings(page, 'calendars')
+  await openSettings(page, 'calendar')
   await btn(page, /add calendar/i).click()
   await page.getByPlaceholder(/name, e.g/i).fill('Stub DAV')
   await page.getByPlaceholder(/server url/i).fill(caldav.davUrl)
@@ -17,7 +17,7 @@ async function addStubCalendar(page: Page, caldav: CalDavStub, password = DAV_PA
 test.describe('calendar setup', () => {
   test('mail account template does not use the email address as server', async ({ launchApp }) => {
     const { page } = await launchApp()
-    await openSettings(page, 'calendars')
+    await openSettings(page, 'calendar')
     await btn(page, /add calendar/i).click()
     await page.getByRole('combobox').first().selectOption({ index: 1 })
     // The world's mail server is on 127.0.0.1, so there may be nothing to prefill;
@@ -51,7 +51,7 @@ test.describe('calendar setup', () => {
 
   test('Test checks the connection without adding the account', async ({ launchApp, caldav }) => {
     const { page } = await launchApp()
-    await openSettings(page, 'calendars')
+    await openSettings(page, 'calendar')
     await btn(page, /add calendar/i).click()
     await page.getByPlaceholder(/name, e.g/i).fill('Stub DAV')
     await page.getByPlaceholder(/server url/i).fill(caldav.davUrl)

@@ -9,7 +9,6 @@ import {
   setRendererDiagnosticsEnabled
 } from '@renderer/lib/diagnostics'
 import { toast } from '@renderer/stores/toast'
-import { useReportProblem } from '@renderer/stores/report-problem'
 import type { InvokeOutput } from '@shared/ipc-contract'
 import type { BudgetPoolName } from '@shared/diagnostics-metrics'
 
@@ -43,8 +42,10 @@ const POOL_LABELS: Record<BudgetPoolName, StringKey> = {
   'loop.windowP99': 'diagPoolLoopWindowP99'
 }
 
+/** Figures in tabular digits; sizes come from the type tokens (12 px and up). */
 const mono = (size = 10.5, weight = 400): React.CSSProperties => ({
-  font: `${weight} ${size}px var(--mono)`
+  font: `${weight} ${size >= 12 ? 'var(--fs-md)' : 'var(--fs-xs)'} var(--font-ui)`,
+  fontVariantNumeric: 'tabular-nums'
 })
 
 function fmtMs(ms: number): string {
@@ -338,13 +339,8 @@ export function DiagnosticsPanel(): React.JSX.Element {
   const busy = bench.isPending || exportZip.isPending
 
   return (
-    <section className="tint-card" style={{ padding: '14px 16px', minWidth: 0, marginTop: 14 }}>
-      <div className="flex items-center gap-2">
-        <span style={{ width: 6, height: 6, background: 'var(--ac)', flex: 'none' }} />
-        <span className="mlabel" style={{ color: 'var(--ink)' }}>
-          12 · {t('diagTitle')}
-        </span>
-        <span style={{ flex: 1, borderTop: '1px solid var(--hairline)' }} />
+    <section className="sblock" aria-label={t('diagTitle')}>
+      <div className="flex items-center justify-end gap-2">
         {status && (
           <button
             type="button"
@@ -354,12 +350,12 @@ export function DiagnosticsPanel(): React.JSX.Element {
           >
             <span
               className="toggle-track"
-              style={{ background: status.enabled ? 'var(--ink)' : 'transparent' }}
+              style={{ background: status.enabled ? 'var(--accent)' : 'transparent' }}
             >
               <span
                 className="toggle-dot"
                 style={{
-                  background: status.enabled ? 'var(--paper)' : 'var(--ink)',
+                  background: status.enabled ? 'var(--on-accent)' : 'var(--text-2)',
                   marginLeft: status.enabled ? 12 : 0
                 }}
               />
@@ -445,47 +441,6 @@ export function DiagnosticsPanel(): React.JSX.Element {
           </span>
         )}
       </div>
-
-      <ErrorLogSection />
     </section>
-  )
-}
-
-/** Local error log: always on, on this device; reported only by the user. */
-function ErrorLogSection(): React.JSX.Element {
-  const t = useT()
-  const reportOpen = useReportProblem((s) => s.open)
-  const setReportOpen = useReportProblem((s) => s.setOpen)
-  const errors = useQuery({
-    // Under 'diagnostics' so "delete measurements" refreshes it too
-    queryKey: ['diagnostics', 'errors', reportOpen],
-    queryFn: () => invoke('errors:list', undefined)
-  })
-  return (
-    <div style={{ marginTop: 16, borderTop: '1px solid var(--hairline)', paddingTop: 12 }}>
-      <div className="mlabel" style={{ color: 'var(--ink)' }}>
-        {t('reportSettingsHead')}
-      </div>
-      <div
-        style={{
-          font: '400 var(--fs-xs)/1.6 var(--serif)',
-          fontStyle: 'italic',
-          color: 'var(--secondary)',
-          marginTop: 6
-        }}
-      >
-        {t('reportSettingsText')}
-      </div>
-      <div className="flex flex-wrap items-center gap-3" style={{ marginTop: 10 }}>
-        <button type="button" className="btn-ghost" onClick={() => setReportOpen(true)}>
-          {t('reportTitle')}
-        </button>
-        {errors.data && (
-          <span style={{ ...mono(9), color: 'var(--faint)' }}>
-            {t('reportSettingsCount', { n: errors.data.entries.length })}
-          </span>
-        )}
-      </div>
-    </div>
   )
 }

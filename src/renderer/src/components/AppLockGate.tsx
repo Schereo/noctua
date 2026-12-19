@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { invoke, onPush } from '@renderer/lib/ipc'
 import { initLanguage, useT } from '@renderer/lib/i18n'
+import { applyAppearance } from '@renderer/theme/apply'
+import { isColorMode, isColorTheme } from '@renderer/theme/themes'
 
 /**
  * Renders the app only while it is unlocked. Locked, the app is unmounted
@@ -23,16 +25,20 @@ export function AppLockGate({ children }: { children: React.ReactNode }): React.
 
 function LockScreen(): React.JSX.Element {
   const t = useT()
-  const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [touchId, setTouchId] = useState<boolean | null>(null)
   const [password, setPassword] = useState('')
 
   useEffect(() => {
-    void invoke('settings:getMany', { keys: ['ui.language', 'ui.theme'] }).then(({ values }) => {
+    void invoke('settings:getMany', {
+      keys: ['ui.language', 'ui.colorTheme', 'ui.colorMode']
+    }).then(({ values }) => {
       initLanguage(values['ui.language'])
-      if (values['ui.theme'] === 'dark') setTheme('dark')
+      // The look cached on this device is already on screen; the stored one wins
+      const theme = values['ui.colorTheme']
+      const mode = values['ui.colorMode']
+      if (isColorTheme(theme)) applyAppearance({ theme, mode: isColorMode(mode) ? mode : 'light' })
     })
   }, [])
 
@@ -87,7 +93,7 @@ function LockScreen(): React.JSX.Element {
   }, [])
 
   return (
-    <div className="app-lock" data-theme={theme}>
+    <div className="app-lock">
       <div className="app-lock__card">
         <div className="app-lock__title">{t('appLockTitle')}</div>
         <div className="app-lock__note">

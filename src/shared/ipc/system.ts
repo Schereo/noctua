@@ -208,11 +208,6 @@ export const systemInvokeContract = {
     input: z.object({ url: z.string().max(4000) }),
     output: z.object({ ok: z.boolean() })
   },
-  // Adapt the macOS traffic lights to the header of the chosen layout (classic is lower)
-  'app:setWindowChrome': {
-    input: z.object({ layout: z.enum(['letterpress', 'classic']) }),
-    output: z.object({ ok: z.literal(true) })
-  },
   // One-shot startup signal: the renderer's first actionable inbox (rows or
   // empty state painted, or onboarding on screen) is usable. The main process
   // then releases the staged autonomous background starts; repeats are ignored

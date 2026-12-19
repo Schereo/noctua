@@ -250,8 +250,8 @@ export function createMailHandlers(getPush: () => PushFn): MailHandlers {
       return { ok: true }
     },
 
-    'followups:draftNudge': ({ messageId, idea }) =>
-      startDraftNudge(getDb(), getPush(), { messageId, idea }),
+    'followups:draftNudge': ({ messageId, instruction, reviseText }) =>
+      startDraftNudge(getDb(), getPush(), { messageId, instruction, reviseText }),
 
     'followups:dismiss': ({ messageId }) => {
       followupRadar.dismiss(messageId)

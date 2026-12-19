@@ -1,15 +1,14 @@
 /**
- * Column widths (folders, list, owl rail): dragged by the user and
+ * Column widths (list, owl rail): dragged by the user and
  * collapsible. If the sum doesn't fit the window, the columns first shrink
  * to their minimum, then collapse automatically — the email itself always
  * keeps MIN_CONTENT of space. Pure function, so it is testable.
  */
 
-export type PaneId = 'folders' | 'list' | 'rail'
+export type PaneId = 'list' | 'rail'
 
 export const PANE_LIMITS: Record<PaneId, { min: number; max: number; default: number }> = {
-  folders: { min: 170, max: 420, default: 236 },
-  list: { min: 280, max: 680, default: 400 },
+  list: { min: 280, max: 680, default: 368 },
   rail: { min: 240, max: 520, default: 290 }
 }
 
@@ -18,8 +17,8 @@ export const STRIP_WIDTH = 28
 /** Minimum width of the email sheet including margin. */
 export const MIN_CONTENT = 520
 
-/** Order for shrinking/collapsing: first the owl, then folders, the list last. */
-const SQUEEZE_ORDER: PaneId[] = ['rail', 'folders', 'list']
+/** Order for shrinking/collapsing: first the owl, the list last. */
+const SQUEEZE_ORDER: PaneId[] = ['rail', 'list']
 
 export function clampPaneWidth(id: PaneId, width: number): number {
   const { min, max } = PANE_LIMITS[id]
@@ -79,3 +78,6 @@ export function layoutPanes(
   }
   return out
 }
+
+/** Width of the sidebar, open and collapsed to icons (CSS .sidebar). */
+export const SIDEBAR_WIDTH = { open: 208, collapsed: 64 } as const

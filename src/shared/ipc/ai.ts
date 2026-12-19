@@ -29,6 +29,16 @@ const profileFieldsSchema = z.object({
 
 export const aiTaskSchema = z.enum(['triage', 'draft', 'stt', 'decision'])
 
+/** Whether the owl's models answer (top bar status dot). */
+export const aiHealthSchema = z.object({
+  /** off: no model set up · ok: every model in use answers · unreachable: at least one doesn't */
+  state: z.enum(['off', 'ok', 'unreachable']),
+  /** At least one model in use is a cloud service */
+  remote: z.boolean(),
+  providers: z.array(z.object({ name: z.string(), local: z.boolean(), ok: z.boolean() }))
+})
+export type AiHealth = z.infer<typeof aiHealthSchema>
+
 const modelInfoSchema = z.object({
   id: z.string(),
   promptPerM: z.number(),
@@ -37,13 +47,17 @@ const modelInfoSchema = z.object({
   audioIn: z.boolean().default(false)
 })
 
+/** Why a task doesn't run: the owl is switched off, Local only, no key, no provider, no model. */
+export const blockReasonSchema = z.enum(['off', 'local-only', 'no-key', 'no-profile', 'no-model'])
+export type BlockReason = z.infer<typeof blockReasonSchema>
+
 const taskAssignmentSchema = z.object({
   /** Profile ID or 'apple' (on-device, triage only) */
   profileId: z.string().max(40),
   /** chosen model; empty = default (OpenRouter only) */
   model: z.string().max(200),
   /** Why the task isn't running right now — null if it is running */
-  blocked: z.enum(['local-only', 'no-key', 'no-profile', 'no-model']).nullable()
+  blocked: blockReasonSchema.nullable()
 })
 
 export const aiInvokeContract = {
@@ -160,6 +174,10 @@ export const aiInvokeContract = {
       detail: z.string().nullable()
     })
   },
+  'ai:health': {
+    input: z.object({ force: z.boolean().default(false) }).optional(),
+    output: aiHealthSchema
+  },
   'ai:tasks:get': {
     input: z.void(),
     output: z.object({
@@ -225,7 +243,7 @@ export const aiInvokeContract = {
     input: z.void(),
     output: z.object({
       hasApiKey: z.boolean(),
-      draftBlock: z.enum(['local-only', 'no-key', 'no-profile', 'no-model']).nullable(),
+      draftBlock: blockReasonSchema.nullable(),
       openrouterKey: z.boolean(),
       triageModel: z.string(),
       draftModel: z.string()
@@ -234,8 +252,8 @@ export const aiInvokeContract = {
   'ai:draftReply': {
     input: z.object({
       threadKey: z.string().max(512),
-      instruction: z.string().max(2000).optional(),
-      idea: z.string().max(20_000).optional(),
+      // Owl bar note (only the owl reads it) and the editor text (the email).
+      instruction: z.string().max(4000).optional(),
       reviseText: z.string().max(20_000).optional()
     }),
     output: z.object({ draftId: z.string() })
@@ -245,8 +263,8 @@ export const aiInvokeContract = {
       accountId: z.number().int(),
       to: z.array(z.string().max(320)).max(50).default([]),
       subject: z.string().max(500).default(''),
-      idea: z.string().min(1).max(20_000),
-      instruction: z.string().max(2000).optional()
+      instruction: z.string().max(4000).optional(),
+      reviseText: z.string().max(20_000).optional()
     }),
     output: z.object({ draftId: z.string() })
   },
@@ -288,7 +306,7 @@ export const aiInvokeContract = {
     // (whatever provider it uses) or no sent mails to learn from
     output: z.object({
       ok: z.boolean(),
-      reason: z.enum(['local-only', 'no-key', 'no-profile', 'no-model', 'no-sent']).nullable()
+      reason: z.union([blockReasonSchema, z.literal('no-sent')]).nullable()
     })
   }
 } as const

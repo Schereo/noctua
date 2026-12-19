@@ -153,11 +153,6 @@ export const MAIL_STRINGS = {
   },
 
   // ── Masthead ──
-  navCompose: { en: 'New email', de: 'Neue E-Mail' },
-  navInbox: { en: 'Inbox', de: 'Posteingang' },
-  navWaiting: { en: 'Waiting', de: 'Ausstehend' },
-  navTasks: { en: 'Tasks', de: 'Aufgaben' },
-  navSettings: { en: 'Settings', de: 'Einstellungen' },
 
   // ── Key strip / g hint ──
   keyMove: { en: 'move', de: 'navigieren' },
@@ -189,8 +184,8 @@ export const MAIL_STRINGS = {
   triagePriority: { en: 'Priority {n} of 5', de: 'Priorität {n} von 5' },
   triageNeedsReply: { en: 'Needs a reply', de: 'Antwort nötig' },
   prioNote: {
-    en: 'priority 4+ raises a desktop notification · 5 rings — set in Settings → AI',
-    de: 'Ab Priorität 4 gibt es eine Desktop-Benachrichtigung, bei 5 zusätzlich einen Signalton – einstellbar unter Einstellungen → KI'
+    en: 'priority 4+ raises a desktop notification · 5 rings — set in Settings → Owl',
+    de: 'Ab Priorität 4 gibt es eine Desktop-Benachrichtigung, bei 5 zusätzlich einen Signalton – einstellbar unter Einstellungen → Eule'
   },
   needsYou: { en: 'Needs you', de: 'Braucht dich' },
   needsYouAll: { en: 'All', de: 'Alle' },
@@ -239,10 +234,7 @@ export const MAIL_STRINGS = {
     en: 'The owl will tell you the moment they answer.',
     de: 'Die Eule sagt dir sofort Bescheid, wenn die Antwort kommt.'
   },
-  composerNudgePlaceholder: {
-    en: 'The owl drafts your nudge — edit, dictate, or rewrite it…',
-    de: 'Die Eule entwirft deinen Stups – du kannst ihn bearbeiten, diktieren oder umformulieren…'
-  },
+  composerNudgePlaceholder: { en: 'Write your nudge', de: 'Schreib deinen Stups' },
   originalSentMail: { en: 'Your original email', de: 'Deine ursprüngliche E-Mail' },
   originalMailLoading: {
     en: 'Loading the original email…',
@@ -287,8 +279,10 @@ export const MAIL_STRINGS = {
   // ── Reading sheet / task strip ──
   owlFoundTask: { en: 'The owl found a task', de: 'Die Eule fand eine Aufgabe' },
   tAdd: { en: 'T Add', de: 'T Übernehmen' },
-  inYourTasks: { en: '✓ In your tasks', de: '✓ In deinen Aufgaben' },
+  inYourTasks: { en: 'In your tasks', de: 'In deinen Aufgaben' },
   mailDetailsShow: { en: 'Details', de: 'Details' },
+  mailHeadTo: { en: 'To', de: 'An' },
+  mailHeadCc: { en: 'Cc', de: 'Cc' },
   mailDetailsHide: { en: 'Close', de: 'Schließen' },
   mailDetailsFrom: { en: 'From', de: 'Von' },
   mailDetailsSender: { en: 'Sender', de: 'Sender-Header' },
@@ -344,7 +338,6 @@ export const MAIL_STRINGS = {
   },
 
   // ── Masthead search ──
-  mastheadSearch: { en: 'Search', de: 'Suchen' },
 
   // ── Composer ──
   listening: { en: 'Listening', de: 'Hört zu' },
@@ -422,7 +415,7 @@ export const MAIL_STRINGS = {
   },
   composeNoSubject: { en: 'No subject', de: 'Ohne Betreff' },
   composeDraftFiled: {
-    en: 'Draft saved — NEW EMAIL brings it back',
+    en: 'Draft saved — New email brings it back',
     de: 'Entwurf gespeichert – „Neue E-Mail“ holt ihn zurück'
   },
   composeChipRemove: { en: 'Remove {addr}', de: '{addr} entfernen' },
@@ -447,36 +440,12 @@ export const MAIL_STRINGS = {
     en: 'Your own folders appear after the next sync.',
     de: 'Eigene Ordner erscheinen nach dem nächsten Abgleich.'
   },
-  setAppearance: { en: 'Appearance', de: 'Darstellung' },
-  setAppearanceSub: { en: 'layout, folders', de: 'Layout, Ordner' },
   appearanceHead: { en: 'Appearance', de: 'Darstellung' },
-  appearanceSub: {
-    en: 'Same email, same owl — pick the frame that feels like home.',
-    de: 'Dieselben E-Mails, dieselbe Eule – wähle den Rahmen, in dem du dich zu Hause fühlst.'
-  },
-  layoutHead: { en: 'Layout', de: 'Layout' },
-  layoutLetterpress: { en: 'Letterpress', de: 'Letterpress' },
-  layoutLetterpressDesc: {
-    en: 'Calm paper, top navigation, owl rail. The Noctua original.',
-    de: 'Ruhiges Papier, Navigation oben, Eulen-Leiste. Das Noctua-Original.'
-  },
-  layoutClassic: { en: 'Classic', de: 'Klassisch' },
-  layoutClassicDesc: {
-    en: 'Folder pane on the left, command bar, blue accents — familiar if you come from Outlook.',
-    de: 'Ordnerleiste links, Befehlsleiste, blaue Akzente – vertraut, wenn du von Outlook kommst.'
-  },
-  mailboxHead: { en: 'Folders', de: 'Ordner' },
   showFoldersLabel: { en: 'Show folders', de: 'Ordner anzeigen' },
-  showFoldersHint: {
-    en: "Browse each account's folders next to the unified inbox. Your own folders sync in the background once this is on.",
-    de: 'Die Ordner jedes Kontos neben dem gemeinsamen Posteingang durchsuchen. Eigene Ordner werden dann im Hintergrund abgeglichen.'
-  },
-  junkAlways: { en: 'Always', de: 'Immer' },
   junkAlwaysNote: {
     en: 'Junk and spam folders never appear in the unified inbox, “needs you” or search — open them only on purpose.',
     de: 'Spam-Ordner erscheinen nie im gemeinsamen Posteingang, bei „Braucht dich“ oder in der Suche – nur, wenn du sie gezielt öffnest.'
   },
-  classicNewMail: { en: 'New email', de: 'Neue E-Mail' },
   paneList: { en: 'List', de: 'Liste' },
   paneResizeAria: { en: 'Resize {name}', de: '{name}: Breite ändern' },
   paneResizeTip: {
@@ -489,9 +458,6 @@ export const MAIL_STRINGS = {
     en: 'Collapsed because the window is narrow — click to keep it open',
     de: 'Eingeklappt, weil das Fenster schmal ist – Klick hält es offen'
   },
-  themeToLight: { en: 'Switch to light mode', de: 'Zum hellen Modus wechseln' },
-  themeToDark: { en: 'Switch to dark mode', de: 'Zum dunklen Modus wechseln' },
-  themeHead: { en: 'Colors', de: 'Farben' },
   textSizeHead: { en: 'Text size', de: 'Textgröße' },
   textSizeDefault: { en: 'Default', de: 'Standard' },
   textSizeLarge: { en: 'Large', de: 'Groß' },
@@ -499,13 +465,6 @@ export const MAIL_STRINGS = {
   textSizeHint: {
     en: '⌘+ and ⌘− change it from anywhere, ⌘0 resets.',
     de: '⌘+ und ⌘− ändern sie überall, ⌘0 setzt sie zurück.'
-  },
-  themeLight: { en: 'Light', de: 'Hell' },
-  themeDark: { en: 'Dark', de: 'Dunkel' },
-  panesHead: { en: 'Panes', de: 'Spalten' },
-  panesHint: {
-    en: 'Drag a pane’s edge to resize it; the small tab on the edge collapses it. Narrow windows collapse panes automatically so the email keeps its room.',
-    de: 'Spaltenrand ziehen ändert die Breite, die kleine Lasche am Rand klappt ein. In schmalen Fenstern klappen Spalten automatisch ein, damit die E-Mail Platz behält.'
   },
   panesReset: { en: 'Reset widths', de: 'Breiten zurücksetzen' },
   barAria: { en: 'Email actions', de: 'E-Mail-Aktionen' },
@@ -515,25 +474,20 @@ export const MAIL_STRINGS = {
   barArchive: { en: 'Archive', de: 'Archivieren' },
   barDelete: { en: 'Delete', de: 'Löschen' },
   barJunk: { en: 'Report junk', de: 'Als Spam melden' },
-  barReadToggle: { en: 'Read/unread', de: 'Gelesen/ungelesen' },
-  barFlagToggle: { en: 'Flag', de: 'Markieren' },
+  barMarkRead: { en: 'Mark read', de: 'Als gelesen markieren' },
+  barMarkUnread: { en: 'Mark unread', de: 'Als ungelesen markieren' },
+  barFlag: { en: 'Flag', de: 'Markieren' },
+  barUnflag: { en: 'Unflag', de: 'Markierung entfernen' },
   barNotJunk: { en: 'Not junk', de: 'Kein Spam' },
   toastDeleted: { en: 'Moved to trash.', de: 'In den Papierkorb verschoben.' },
   toastJunked: { en: 'Moved to junk.', de: 'In den Spam-Ordner verschoben.' },
-  classicSearch: { en: 'Search or ask the owl', de: 'Suchen oder die Eule fragen' },
-  classicAppsAria: { en: 'Apps', de: 'Apps' },
-  classicMail: { en: 'Email', de: 'E-Mail' },
-  classicWaiting: { en: 'Waiting', de: 'Ausstehend' },
-  classicTasks: { en: 'Tasks', de: 'Aufgaben' },
-  classicCalendar: { en: 'Calendar', de: 'Kalender' },
   classicOwl: { en: 'Owl', de: 'Eule' },
-  classicSettings: { en: 'Settings', de: 'Einstellungen' },
   mboxInbox: { en: 'Inbox', de: 'Posteingang' },
   mboxSent: { en: 'Sent', de: 'Gesendet' },
   mboxSpam: { en: 'Spam', de: 'Spam' },
   mboxSentNote: {
-    en: 'Sent by you. If it awaits a reply, you’ll find it under WAITING.',
-    de: 'Von dir gesendet. Wenn sie auf eine Antwort wartet, findest du sie unter AUSSTEHEND.'
+    en: 'Sent by you. If it awaits a reply, you’ll find it under Waiting.',
+    de: 'Von dir gesendet. Wenn sie auf eine Antwort wartet, findest du sie unter Ausstehend.'
   },
   mboxSpamNote: {
     en: 'Sorted out by the owl — links here are disarmed.',
@@ -564,70 +518,9 @@ export const MAIL_STRINGS = {
     en: 'Event could not be added',
     de: 'Der Termin konnte nicht hinzugefügt werden'
   },
-  draftCalendarHead: { en: 'Availability in drafts', de: 'Verfügbarkeit in Entwürfen' },
-  draftCalendarSub: {
-    en: 'Reply drafts can propose free slots',
-    de: 'Antwortentwürfe können freie Zeiten vorschlagen'
-  },
-  draftCalendarToggle: {
-    en: 'Use my calendar for meeting requests',
-    de: 'Meinen Kalender bei Terminanfragen nutzen'
-  },
-  draftCalendarNoteOn: {
-    en: 'Only free time slots (no titles, places or attendees) go into the prompt — and to the AI provider you chose.',
-    de: 'Nur freie Zeitfenster (keine Titel, Orte oder Teilnehmende) gehen in den Prompt – und damit an den gewählten KI-Anbieter.'
-  },
-  draftCalendarNoteOff: {
-    en: 'Drafts never see your calendar.',
-    de: 'Entwürfe sehen deinen Kalender nie.'
-  },
-  draftCalendarNoAccount: {
-    en: 'Takes effect once a calendar account is connected.',
-    de: 'Wirkt, sobald ein Kalender verbunden ist.'
-  },
-  localThinkingHead: { en: 'Thinking models', de: 'Denkende Modelle' },
-  localThinkingSub: {
-    en: 'Local models may reason while writing',
-    de: 'Lokale Modelle dürfen beim Schreiben nachdenken'
-  },
-  localThinkingToggle: {
-    en: 'Let local models think while drafting replies',
-    de: 'Lokale Modelle beim Entwerfen nachdenken lassen'
-  },
-  localThinkingNoteOn: {
-    en: 'Measured on a 9B model: a better reply, but 50–90 s per draft instead of 0.3 s. The composer shows "thinking…" while the model works. If an answer still comes back empty, Noctua repeats the request without thinking.',
-    de: 'Gemessen an einem 9B-Modell: bessere Antwort, aber 50–90 s pro Entwurf statt 0,3 s. Der Editor zeigt so lange „denkt nach …“. Kommt trotzdem nichts zurück, wiederholt Noctua die Anfrage ohne Nachdenken.'
-  },
-  localThinkingNoteOff: {
-    en: 'Drafts are written immediately. Thinking stays off for local models; it does not affect cloud providers.',
-    de: 'Entwürfe entstehen sofort. Für lokale Modelle bleibt das Nachdenken aus; für Cloud-Anbieter ändert sich nichts.'
-  },
-
-  tasksAutoHead: { en: 'Tasks from email', de: 'Aufgaben aus E-Mails' },
-  tasksAutoSub: {
-    en: 'The owl spots to-dos while reading',
-    de: 'Die Eule erkennt To-dos beim Lesen'
-  },
-  tasksAutoToggle: { en: 'Create tasks automatically', de: 'Aufgaben automatisch anlegen' },
-  tasksAutoNoteOn: {
-    en: 'Found tasks go straight to your list.',
-    de: 'Gefundene Aufgaben landen direkt in deiner Liste.'
-  },
-  tasksAutoNoteOff: {
-    en: 'Suggestion in the email only — accept with T.',
-    de: 'Nur als Vorschlag in der E-Mail – übernehmen mit T.'
-  },
 
   // Mail basics (audit A1–A5): forward, attachments, delete, read state, flag
-  mailActionsAria: { en: 'Email actions', de: 'E-Mail-Aktionen' },
-  mailActArchive: { en: 'Archive', de: 'Ablegen' },
-  mailActDelete: { en: 'Delete', de: 'Löschen' },
-  mailActMarkRead: { en: 'Mark read', de: 'Als gelesen' },
-  mailActMarkUnread: { en: 'Mark unread', de: 'Als ungelesen' },
-  mailActFlag: { en: 'Flag', de: 'Markieren' },
-  mailActUnflag: { en: 'Unflag', de: 'Markierung weg' },
   mailActForward: { en: 'Forward', de: 'Weiterleiten' },
-  mailActJunk: { en: 'Junk', de: 'Spam' },
   toastMarkedRead: { en: 'Marked as read.', de: 'Als gelesen markiert.' },
   toastMarkedUnread: { en: 'Marked as unread.', de: 'Als ungelesen markiert.' },
   toastFlagged: { en: 'Flagged.', de: 'Markiert.' },

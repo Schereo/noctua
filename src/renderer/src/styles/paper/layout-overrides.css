@@ -88,7 +88,7 @@ body.pane-resizing iframe {
 }
 
 .pane-strip:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -104,11 +104,10 @@ body.pane-resizing iframe {
 .pane-strip__label {
   writing-mode: vertical-rl;
   font: 500 var(--fs-xs) var(--mono);
-  letter-spacing: 0;
   white-space: nowrap;
 }
 
-[data-layout='classic'] .pane-strip__label {
+.pane-strip__label {
   text-transform: none;
   letter-spacing: 0;
   font-size: var(--fs-sm);
@@ -117,7 +116,7 @@ body.pane-resizing iframe {
 .appearance-segment {
   display: inline-flex;
   margin-top: 10px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border);
 }
 
 .appearance-segment button {
@@ -133,17 +132,12 @@ body.pane-resizing iframe {
 }
 
 .appearance-segment button + button {
-  border-left: 1px solid var(--ink);
-}
-
-.appearance-segment button[aria-checked='true'] {
-  background: var(--ink);
-  color: var(--on-ink);
+  border-left: 1px solid var(--border);
 }
 
 .appearance-segment button:focus-visible,
 .appearance-reset:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -152,7 +146,7 @@ body.pane-resizing iframe {
   flex: none;
   min-height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border);
   background: var(--sheet);
   color: var(--ink);
   cursor: pointer;
@@ -163,30 +157,30 @@ body.pane-resizing iframe {
   background: var(--highlight);
 }
 
-[data-layout='classic'] .appearance-segment,
-[data-layout='classic'] .appearance-reset,
-[data-layout='classic'] .layout-option {
+.appearance-segment,
+.appearance-reset,
+.layout-option {
   border-color: var(--hairline);
-  border-radius: 6px !important;
+  border-radius: 6px;
 }
 
-[data-layout='classic'] .appearance-segment button {
-  border-radius: 0 !important;
+.appearance-segment button {
+  border-radius: 0;
 }
 
-[data-layout='classic'] .appearance-segment button + button {
+.appearance-segment button + button {
   border-left-color: var(--hairline);
 }
 
-[data-layout='classic'] .appearance-segment button[aria-checked='true'] {
+.appearance-segment button[aria-checked='true'] {
   background: var(--highlight);
   color: var(--ink);
   font-weight: 600;
 }
 
-[data-layout='classic'] .layout-option[aria-checked='true'] {
-  border-color: var(--classic-accent);
-  box-shadow: 0 0 0 1px var(--classic-accent);
+.layout-option[aria-checked='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
 /* Collapse button: small tab centered on the column edge */
@@ -229,7 +223,7 @@ body.pane-resizing iframe {
 }
 
 .pane-collapse:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -241,28 +235,9 @@ body.pane-resizing iframe {
   stroke-width: 1.8;
 }
 
-[data-layout='classic'] .pane-collapse {
-  border-radius: 4px !important;
+.pane-collapse {
+  border-radius: 4px;
   box-shadow: 0 1px 2px rgba(31, 35, 40, 0.12);
-}
-
-/* "Local only" on the blue Classic title bar: the accent color would be invisible there */
-.classic-topbar .localonly-badge {
-  min-height: 24px;
-  border-color: rgba(255, 255, 255, 0.75);
-  border-radius: 4px !important;
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  font: 600 var(--fs-xs) var(--serif);
-  letter-spacing: 0.2px;
-}
-
-.classic-topbar .localonly-badge:hover {
-  background: rgba(255, 255, 255, 0.24);
-}
-
-.classic-topbar .localonly-badge__dot {
-  background: #ffffff;
 }
 
 /* App lock (Touch ID): the only thing on screen while locked */
@@ -283,7 +258,7 @@ body.pane-resizing iframe {
   gap: 10px;
   justify-items: center;
   padding: 32px 36px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border);
   background: var(--sheet);
   text-align: center;
   -webkit-app-region: no-drag;
@@ -301,9 +276,9 @@ body.pane-resizing iframe {
 .app-lock__button {
   margin-top: 6px;
   padding: 9px 16px;
-  border: 1px solid var(--ink);
-  background: var(--ink);
-  color: var(--paper);
+  border: 1px solid var(--border);
+  background: var(--accent);
+  color: var(--on-accent);
   cursor: pointer;
   font: 500 var(--fs-xs) var(--mono);
   letter-spacing: 0;
@@ -315,7 +290,7 @@ body.pane-resizing iframe {
 }
 
 .app-lock__button:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -350,14 +325,14 @@ body.pane-resizing iframe {
   flex: 1;
   min-width: 0;
   padding: 8px 10px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border-strong);
   background: var(--paper);
   color: var(--ink);
   font: 400 var(--fs-sm) var(--mono);
 }
 
 .app-lock__input:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -430,61 +405,6 @@ body.pane-resizing iframe {
   color: var(--ac);
 }
 
-/* Mail actions above the open mail (audit A4/A5): archive, delete,
-   unread, flag, forward, each with its key. */
-.mail-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 14px;
-  margin-top: 8px;
-}
-
-.mail-actions__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: none;
-  background: none;
-  padding: 2px 0;
-  font: 500 var(--fs-xs) var(--mono);
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.mail-actions__btn:hover,
-.mail-actions__btn[aria-pressed='true'] {
-  color: var(--ink);
-}
-
-.mail-actions__btn[data-tone='flag'][aria-pressed='true'] {
-  color: var(--ac);
-}
-
-.mail-actions__btn:focus-visible {
-  outline: 2px solid var(--ac);
-  outline-offset: 2px;
-}
-
-.mail-actions__btn--reply {
-  color: var(--ink);
-}
-
-.mail-actions__btn--reply[aria-pressed='true'] {
-  color: var(--ac);
-}
-
-.mail-actions__gap {
-  width: 1px;
-  height: 14px;
-  background: var(--hairline);
-}
-
-/* Classic has the same actions in its command bar (audit E5) */
-[data-layout='classic'] .mail-actions {
-  display: none;
-}
-
 /* Writing space (audit B1/B2): the reply sits above the conversation */
 .reply-card {
   margin-top: 14px;
@@ -523,13 +443,6 @@ body.pane-resizing iframe {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
-}
-
-.mail-actions__btn kbd {
-  font: 500 var(--fs-xs) var(--mono);
-  border: 1px solid var(--hairline);
-  color: var(--muted);
-  padding: 0 4px;
 }
 
 /* Reply subject (audit A3): shown in the reply header, editable on click. */

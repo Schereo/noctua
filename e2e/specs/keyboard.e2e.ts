@@ -1,5 +1,13 @@
 import { test, expect } from '../support/app'
-import { btn, editor, listRow, menuShortcut, openSettings, openThread } from '../support/ui'
+import {
+  btn,
+  editor,
+  listRow,
+  menuShortcut,
+  openSettings,
+  openThread,
+  settingsNav
+} from '../support/ui'
 
 /** Keyboard paths through the app, and the single-key shortcut switch (WCAG 2.1.4). */
 
@@ -39,7 +47,7 @@ test.describe('keyboard', () => {
   test('⌘, opens settings from the menu', async ({ launchApp }) => {
     const { app, page } = await launchApp()
     await menuShortcut(app, 'Cmd+,')
-    await expect(page.getByText('Settings — local, yours')).toBeVisible()
+    await expect(settingsNav(page)).toBeVisible()
   })
 
   test('⌘K runs a command from the palette', async ({ launchApp }) => {
@@ -73,14 +81,14 @@ test.describe('keyboard', () => {
 
   test('the single-key switch is in the settings', async ({ launchApp }) => {
     const { page } = await launchApp()
-    await openSettings(page, 'appearance')
-    await expect(page.getByText(/single-key shortcuts/i)).toBeVisible()
+    await openSettings(page, 'general')
+    await expect(page.getByRole('switch', { name: /^single-key shortcuts$/i })).toBeVisible()
   })
 
   test('Tab reaches the reply action buttons in a logical order', async ({ launchApp }) => {
     const { page } = await launchApp()
     await openThread(page, 'Jonas Weber')
-    await btn(page, /^reply r$/i).focus()
+    await btn(page, /^reply( r)?$/i).focus()
     await page.keyboard.press('Tab')
     const next = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '')
     expect(next).toMatch(/^reply all/i)
@@ -89,10 +97,22 @@ test.describe('keyboard', () => {
   test('settings pages can be reached with the keyboard', async ({ launchApp }) => {
     const { page } = await launchApp()
     await page.keyboard.press('ControlOrMeta+,')
-    await expect(page.getByText('Settings — local, yours')).toBeVisible()
+    const current = settingsNav(page).locator('[aria-current="page"]')
+    await expect(current).toHaveText(/^general$/i)
     await page.keyboard.press('j')
-    await expect(page.locator('.list-row[data-selected="true"]')).toContainText(/calendars/i)
+    await expect(current).toHaveText(/^accounts$/i)
     await page.keyboard.press('j')
-    await expect(page.locator('.list-row[data-selected="true"]')).toContainText(/privacy/i)
+    await expect(current).toHaveText(/^owl$/i)
+    await page.keyboard.press('Escape')
+    await expect(listRow(page, 'Jonas Weber')).toBeVisible()
+  })
+
+  test('settings search finds a hidden expert setting and opens it', async ({ launchApp }) => {
+    const { page } = await launchApp()
+    await page.keyboard.press('ControlOrMeta+,')
+    await page.getByRole('searchbox', { name: /^search settings$/i }).fill('zero data')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.sp__title')).toHaveText(/^owl$/i)
+    await expect(page.getByRole('switch', { name: /^zero data retention only$/i })).toBeVisible()
   })
 })

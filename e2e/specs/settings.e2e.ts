@@ -1,42 +1,49 @@
 import { mkdtempSync, existsSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { Page } from '@playwright/test'
 import { test, expect } from '../support/app'
-import { btn, listRow, newEmail, openSettings, openThread } from '../support/ui'
+import { btn, listRow, newEmail, openSettings, openThread, showExpertSettings } from '../support/ui'
 
 test.describe('appearance', () => {
-  test('Classic layout shows the folder pane and command bar', async ({ launchApp }) => {
+  test('Show folders puts every folder in the sidebar', async ({ launchApp }) => {
     const { page } = await launchApp()
-    await openSettings(page, 'appearance')
-    await page.getByRole('radio', { name: /^classic/i }).click()
-    await page.keyboard.press('ControlOrMeta+1')
+    await btn(page, /^show folders/i).click()
+    await expect(page.getByRole('navigation', { name: 'Folders', exact: true })).toBeVisible()
     await openThread(page, 'Jonas Weber')
     await expect(
-      page.getByRole('tree', { name: 'Folders' }).or(page.getByText('Unified inbox')).first()
+      page.getByRole('toolbar', { name: /email actions|actions/i }).first()
     ).toBeVisible()
     await page.keyboard.press('r')
     await expect(page.locator('.mail-composer')).toBeVisible()
   })
 
-  test('dark theme sticks after a restart', async ({ launchApp }) => {
+  test('Letterpress in dark sticks after a restart', async ({ launchApp }) => {
     const first = await launchApp()
-    await openSettings(first.page, 'appearance')
+    await openSettings(first.page, 'general')
+    await first.page.getByRole('radio', { name: /^letterpress/i }).click()
     await first.page.getByRole('radio', { name: /^dark$/i }).click()
-    await expect(first.page.locator('[data-theme]').first()).toHaveAttribute('data-theme', 'dark')
+    const html = first.page.locator('html')
+    await expect(html).toHaveAttribute('data-color-theme', 'paper')
+    await expect(html).toHaveAttribute('data-mode', 'dark')
     const bg = await first.page
-      .locator('[data-theme]')
-      .first()
+      .locator('.app-frame')
       .evaluate((e) => getComputedStyle(e).backgroundColor)
     expect(isDark(bg), `app background in dark mode: ${bg}`).toBe(true)
     await first.app.close()
     const again = await launchApp({ userDataDir: first.userDataDir })
-    await expect(again.page.locator('[data-theme]').first()).toHaveAttribute('data-theme', 'dark')
+    await expect(again.page.locator('html')).toHaveAttribute('data-color-theme', 'paper')
+    await expect(again.page.locator('html')).toHaveAttribute('data-mode', 'dark')
   })
 
-  test('the moon button toggles dark mode', async ({ launchApp }) => {
+  test('the theme is picked in Settings, not in the top bar', async ({ launchApp }) => {
     const { page } = await launchApp()
-    await btn(page, /switch to dark mode/i).click()
-    await expect(btn(page, /switch to light mode/i)).toBeVisible()
+    await expect(page.getByRole('banner').getByRole('button', { name: /appearance/i })).toHaveCount(
+      0
+    )
+    await openSettings(page, 'general')
+    await page.getByRole('radio', { name: /^dark$/i }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
   })
 
   test('text size Larger scales every text in the list and the open email', async ({
@@ -66,7 +73,7 @@ test.describe('appearance', () => {
         return out
       })
     const before = await sizes()
-    await openSettings(page, 'appearance')
+    await openSettings(page, 'general')
     await page.getByRole('radio', { name: /^larger$/i }).click()
     await expect(page.locator('[data-text-size]').first()).toHaveAttribute(
       'data-text-size',
@@ -98,7 +105,7 @@ test.describe('privacy', () => {
   test('turning off image blocking loads remote images', async ({ launchApp }) => {
     const { page } = await launchApp()
     await openSettings(page, 'privacy')
-    await btn(page, /block remote images until i allow them/i).click()
+    await page.getByRole('switch', { name: /^block remote images$/i }).click()
     await page.keyboard.press('ControlOrMeta+1')
     await openThread(page, 'The Weekly Dispatch')
     await expect(page.getByText(/remote image blocked/i)).toHaveCount(0)
@@ -107,11 +114,10 @@ test.describe('privacy', () => {
   test('privacy toggles are switches that report their state', async ({ launchApp }) => {
     const { page } = await launchApp()
     await openSettings(page, 'privacy')
-    const toggle = btn(page, /remove tracking from links/i)
-    const state = async (): Promise<string | null> =>
-      (await toggle.getAttribute('aria-pressed')) ?? (await toggle.getAttribute('aria-checked'))
+    const toggle = page.getByRole('switch', { name: /^remove link tracking$/i })
+    const state = (): Promise<string | null> => toggle.getAttribute('aria-checked')
     const before = await state()
-    expect(before, 'toggle exposes aria-pressed or aria-checked').not.toBeNull()
+    expect(before, 'switch exposes aria-checked').not.toBeNull()
     await toggle.click()
     await expect.poll(state).not.toBe(before)
   })
@@ -129,10 +135,13 @@ test.describe('accounts', () => {
     await expect(page.getByText('Office').first()).toBeVisible()
   })
 
-  test('sync range can be changed', async ({ launchApp }) => {
+  test('sync range is an expert setting and can be changed', async ({ launchApp }) => {
     const { page } = await launchApp()
     await openSettings(page, 'accounts')
-    const range = page.getByRole('combobox').first()
+    const range = page.getByRole('combobox', { name: /^sync range$/i }).first()
+    await expect(range).toHaveCount(0)
+    await showExpertSettings(page)
+    await openSettings(page, 'accounts')
     await range.selectOption({ label: 'Last year' })
     await expect(range).toHaveValue('365')
   })
@@ -142,7 +151,7 @@ test.describe('signature', () => {
   test('the built signature is appended on send', async ({ launchApp }) => {
     const { page, world } = await launchApp()
     const mail = world.mail
-    await openSettings(page, 'signature')
+    await openSignatureEditor(page)
     await page.getByText(/^\+ Title$/).click()
     await expect(page.getByText(/^✓ Title$/)).toBeVisible()
     await newEmail(page, {
@@ -157,7 +166,7 @@ test.describe('signature', () => {
   })
 })
 
-test.describe('under the hood', () => {
+test.describe('help', () => {
   test('diagnostics export writes a zip', async ({ launchApp }) => {
     const { app, page } = await launchApp()
     const out = join(mkdtempSync(join(tmpdir(), 'noctua-e2e-diag-')), 'diag.zip')
@@ -167,7 +176,8 @@ test.describe('under the hood', () => {
         filePath: p
       })) as typeof dialog.showSaveDialog
     }, out)
-    await openSettings(page, 'tech')
+    await showExpertSettings(page)
+    await openSettings(page, 'help')
     await btn(page, /export diagnostics/i).click()
     await expect
       .poll(() => existsSync(out) && statSync(out).size > 0, { timeout: 15_000 })
@@ -188,7 +198,7 @@ test.describe('language', () => {
   test('the German UI shows no English leftovers in the main views', async ({ launchApp }) => {
     const { page } = await launchApp({ lang: 'de' })
     await openThread(page, 'Jonas Weber')
-    const text = await page.locator('header, .sheet-card .mail-actions').first().innerText()
+    const text = await page.locator('.topbar, .cmdbar').first().innerText()
     expect(text).not.toMatch(/\b(Reply|Forward|Archive|Delete|Settings|New email)\b/)
     await expect(listRow(page, 'Jonas Weber')).toBeVisible()
   })
@@ -197,7 +207,7 @@ test.describe('language', () => {
 test.describe('signature accessibility', () => {
   test('signature blocks can be toggled with the keyboard', async ({ launchApp }) => {
     const { page } = await launchApp()
-    await openSettings(page, 'signature')
+    await openSignatureEditor(page)
     // The block chips must be real buttons (or checkboxes) so Tab and Space reach them.
     await expect(
       page
@@ -206,6 +216,16 @@ test.describe('signature accessibility', () => {
     ).toHaveCount(1)
   })
 })
+
+/** Settings › Accounts › Signature › Edit, on the first account. */
+async function openSignatureEditor(page: Page): Promise<void> {
+  await openSettings(page, 'accounts')
+  await page
+    .locator('[data-setting="signature"]')
+    .first()
+    .getByRole('button', { name: /^edit$/i })
+    .click()
+}
 
 function isDark(rgb: string): boolean {
   const m = rgb.match(/\d+/g)?.map(Number) ?? [255, 255, 255]

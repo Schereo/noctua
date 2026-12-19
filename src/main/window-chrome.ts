@@ -1,9 +1,6 @@
 /**
- * Position of the macOS traffic lights per layout. The buttons are 12 px tall;
- * their top edge is placed so they sit centered on the respective header:
- * - Letterpress: masthead wordmark from 18–42 px (center 30) → y 24
- * - Classic: title bar 48 px tall (center 24) → y 18
+ * Position of the macOS traffic lights: centred on the 52 px top bar (the
+ * buttons are 12 px tall, so their top edge sits at 20). The top bar keeps
+ * room for them on the left (TopBar.tsx).
  */
-export function trafficLightPosition(layout: 'letterpress' | 'classic'): { x: number; y: number } {
-  return { x: 16, y: layout === 'classic' ? 18 : 24 }
-}
+export const TRAFFIC_LIGHT_POSITION = { x: 16, y: 20 } as const

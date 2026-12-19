@@ -5,7 +5,7 @@ const fieldFont = '400 var(--fs-xs) var(--mono)'
 
 /**
  * Paste an armored OpenPGP key or pick a key file, then submit. Used by
- * Settings → Encryption and by the composer's "add key" panel.
+ * Settings → Privacy & security and by the composer's "add key" panel.
  */
 export function ArmoredKeyInput({
   withPassphrase = false,

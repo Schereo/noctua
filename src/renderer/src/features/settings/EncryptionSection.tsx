@@ -8,9 +8,10 @@ import { useAccounts } from '@renderer/queries/accounts'
 import { shortFingerprint } from '@renderer/features/paper/encryption-status'
 import type { InvokeOutput } from '@shared/ipc-contract'
 import type { StringKey } from '@renderer/i18n/strings'
+import { Block, Row, Segmented } from './ui/SettingsUi'
 
 /**
- * Settings → Encryption (OpenPGP). Per account: create or import a key,
+ * Settings → Privacy & security (OpenPGP). Per account: create or import a key,
  * save a backup (with a recovery code), export the public key. Below: keys
  * of contacts (learned from Autocrypt or imported) and who may read
  * encrypted mail with AI. Private keys never reach the renderer except when
@@ -38,6 +39,11 @@ const noteStyle: React.CSSProperties = {
   color: 'var(--faint)'
 }
 
+/**
+ * Settings › Privacy & security › Encryption: your keys per account, your
+ * contacts' keys, when mail is encrypted, and (expert) the details: Autocrypt,
+ * post-quantum keys, key lookup, AI on encrypted mail and S/MIME.
+ */
 export function EncryptionSection(): React.JSX.Element {
   const t = useT()
   const accounts = useAccounts()
@@ -54,31 +60,79 @@ export function EncryptionSection(): React.JSX.Element {
       .then(refresh)
       .catch((e: unknown) => setError(cleanIpcError(e instanceof Error ? e.message : String(e))))
   }
+  const hasKey = (keys.data?.own.length ?? 0) > 0
 
   return (
-    <div style={{ marginTop: 16 }} data-settings-section="encryption">
-      <div className="mlabel" style={{ color: 'var(--muted)' }}>
-        {t('pgpHead')}
-      </div>
-      <div style={{ ...noteStyle, marginTop: 4 }}>{t('pgpIntro')}</div>
-      {(accounts.data ?? []).map((account) => (
-        <AccountKeyRow
-          key={account.id}
-          accountId={account.id}
-          email={account.email}
-          keys={(keys.data?.own ?? []).filter((k) => k.accountId === account.id)}
-          run={run}
-        />
-      ))}
-      <PeerKeys peers={keys.data?.peers ?? []} run={run} />
-      <SmimeCertificates run={run} />
-      <SendingSettings />
-      {error && (
-        <div role="alert" style={{ ...noteStyle, color: 'var(--ac)', marginTop: 8 }}>
-          {error}
+    <>
+      <Block id="pgpKeys">
+        <div data-settings-section="encryption">
+          <div style={{ ...noteStyle, marginTop: 0 }}>{t('pgpIntro')}</div>
+          {(accounts.data ?? []).map((account) => (
+            <AccountKeyRow
+              key={account.id}
+              accountId={account.id}
+              email={account.email}
+              keys={(keys.data?.own ?? []).filter((k) => k.accountId === account.id)}
+              run={run}
+            />
+          ))}
+          <PeerKeys peers={keys.data?.peers ?? []} run={run} />
+          {error && (
+            <div role="alert" style={{ ...noteStyle, color: 'var(--danger)', marginTop: 8 }}>
+              {error}
+            </div>
+          )}
         </div>
+      </Block>
+      <ChoiceRow
+        settingKey="pgp.encryptDefault"
+        options={ENCRYPT_OPTIONS}
+        head="pgpEncryptHead"
+        note="pgpEncryptNote"
+      />
+      {hasKey && (
+        <>
+          <ChoiceRow
+            expert
+            settingKey="pgp.autocrypt"
+            options={AUTOCRYPT_OPTIONS}
+            head="pgpAutocryptHead"
+            note="pgpAutocryptNote"
+          />
+          <ChoiceRow
+            expert
+            settingKey="pgp.postQuantum"
+            options={AUTOCRYPT_OPTIONS}
+            head="pgpPqHead"
+            note="pgpPqNote"
+          />
+        </>
       )}
-    </div>
+      <ChoiceRow
+        expert
+        settingKey="pgp.keyLookup"
+        options={LOOKUP_OPTIONS}
+        head="pgpLookupHead"
+        note="pgpLookupNote"
+      />
+      <ChoiceRow
+        expert
+        settingKey="pgp.aiPolicy"
+        options={AI_OPTIONS}
+        head="pgpAiHead"
+        note="pgpAiNote"
+      />
+      <ChoiceRow
+        expert
+        settingKey="smime.sign"
+        options={AUTOCRYPT_OPTIONS}
+        head="smimeSignHead"
+        note="smimeSignNote"
+      />
+      <Block id="smime" expert>
+        <SmimeCertificates run={run} />
+      </Block>
+    </>
   )
 }
 
@@ -449,12 +503,14 @@ function ChoiceRow({
   settingKey,
   options,
   head,
-  note
+  note,
+  expert = false
 }: {
   settingKey: ChoiceKey
   options: ReadonlyArray<{ value: string; label: StringKey }>
   head: StringKey
   note: StringKey
+  expert?: boolean
 }): React.JSX.Element {
   const t = useT()
   const managed = useOrgInfo().data?.managedSettings.includes(settingKey) ?? false
@@ -470,34 +526,19 @@ function ChoiceRow({
     void invoke('settings:set', { key: settingKey, value: next })
   }
   return (
-    <div style={{ marginTop: 14 }}>
-      <div style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--ink)' }}>{t(head)}</div>
-      <div className="flex flex-wrap items-center gap-3" role="radiogroup" style={{ marginTop: 4 }}>
-        {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={value === o.value}
-            aria-disabled={managed || undefined}
-            disabled={managed && value !== o.value}
-            className="btn-bare"
-            style={{
-              ...linkStyle,
-              textDecoration: value === o.value ? 'none' : 'underline',
-              fontWeight: value === o.value ? 700 : 500
-            }}
-            onClick={() => choose(o.value)}
-          >
-            {t(o.label)}
-          </button>
-        ))}
-      </div>
-      <div style={{ ...noteStyle, marginTop: 3 }}>
-        {managed ? `${t('pgpManaged')} · ` : ''}
-        {t(note)}
-      </div>
-    </div>
+    <Row
+      id={settingKey}
+      expert={expert}
+      label={t(head)}
+      desc={`${managed ? `${t('pgpManaged')} · ` : ''}${t(note)}`}
+    >
+      <Segmented
+        label={t(head)}
+        value={value}
+        onChange={choose}
+        choices={options.map((o) => ({ value: o.value, label: t(o.label) }))}
+      />
+    </Row>
   )
 }
 
@@ -519,41 +560,3 @@ const AI_OPTIONS = [
   { value: 'off', label: 'pgpAiOff' },
   { value: 'all', label: 'pgpAiAll' }
 ] as const
-
-function SendingSettings(): React.JSX.Element {
-  return (
-    <>
-      <ChoiceRow
-        settingKey="pgp.encryptDefault"
-        options={ENCRYPT_OPTIONS}
-        head="pgpEncryptHead"
-        note="pgpEncryptNote"
-      />
-      <ChoiceRow
-        settingKey="pgp.autocrypt"
-        options={AUTOCRYPT_OPTIONS}
-        head="pgpAutocryptHead"
-        note="pgpAutocryptNote"
-      />
-      <ChoiceRow
-        settingKey="pgp.postQuantum"
-        options={AUTOCRYPT_OPTIONS}
-        head="pgpPqHead"
-        note="pgpPqNote"
-      />
-      <ChoiceRow
-        settingKey="pgp.keyLookup"
-        options={LOOKUP_OPTIONS}
-        head="pgpLookupHead"
-        note="pgpLookupNote"
-      />
-      <ChoiceRow
-        settingKey="smime.sign"
-        options={AUTOCRYPT_OPTIONS}
-        head="smimeSignHead"
-        note="smimeSignNote"
-      />
-      <ChoiceRow settingKey="pgp.aiPolicy" options={AI_OPTIONS} head="pgpAiHead" note="pgpAiNote" />
-    </>
-  )
-}

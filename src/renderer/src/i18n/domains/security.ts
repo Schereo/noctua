@@ -1,7 +1,6 @@
 export const SECURITY_STRINGS = {
   // Phishing warning in the mail view
   // ── OpenPGP settings ──
-  pgpHead: { en: 'Encryption (OpenPGP)', de: 'Verschlüsselung (OpenPGP)' },
   pgpIntro: {
     en: 'Noctua opens encrypted and signed email. Your key stays on this Mac.',
     de: 'Noctua öffnet verschlüsselte und signierte E-Mails. Dein Schlüssel bleibt auf diesem Mac.'
@@ -107,8 +106,8 @@ export const SECURITY_STRINGS = {
     de: 'neuer Schlüssel für {addrs}. Falls du das nicht erwartet hast, frag am Telefon oder persönlich nach.'
   },
   pgpComposeNoOwnKey: {
-    en: 'this account has no key yet (Settings → Encryption)',
-    de: 'dieses Konto hat noch keinen Schlüssel (Einstellungen → Verschlüsselung)'
+    en: 'this account has no key yet (Settings → Privacy & security)',
+    de: 'dieses Konto hat noch keinen Schlüssel (Einstellungen → Datenschutz & Sicherheit)'
   },
   pgpComposeEncrypt: { en: 'Encrypt', de: 'Verschlüsseln' },
   pgpComposeAddKey: { en: 'Add their key', de: 'Schlüssel hinzufügen' },
@@ -192,8 +191,8 @@ export const SECURITY_STRINGS = {
     de: 'Diese E-Mail ist mit S/MIME verschlüsselt, und auf diesem Mac fehlt das passende Zertifikat'
   },
   smimeEncryptedNote: {
-    en: 'Import your certificate (.p12) under Settings → Encryption; the email then opens automatically',
-    de: 'Importiere dein Zertifikat (.p12) unter Einstellungen → Verschlüsselung, dann öffnet sich die E-Mail von selbst'
+    en: 'Import your certificate (.p12) under Settings → Privacy & security; the email then opens automatically',
+    de: 'Importiere dein Zertifikat (.p12) unter Einstellungen → Datenschutz & Sicherheit, dann öffnet sich die E-Mail von selbst'
   },
   pgpInvalid: {
     en: 'Invalid signature: this email was changed after signing, or the signature is broken',
@@ -208,8 +207,8 @@ export const SECURITY_STRINGS = {
     de: 'Diese E-Mail ist verschlüsselt, aber auf diesem Mac fehlt der passende Schlüssel'
   },
   pgpFailedNote: {
-    en: 'Import your key under Settings → Encryption; the email then opens automatically',
-    de: 'Importiere deinen Schlüssel unter Einstellungen → Verschlüsselung, dann öffnet sich die E-Mail von selbst'
+    en: 'Import your key under Settings → Privacy & security; the email then opens automatically',
+    de: 'Importiere deinen Schlüssel unter Einstellungen → Datenschutz & Sicherheit, dann öffnet sich die E-Mail von selbst'
   },
   phishingBanner: {
     en: 'This email looks like phishing — do not click links or enter credentials.',
@@ -234,15 +233,6 @@ export const SECURITY_STRINGS = {
     de: 'Lokale Prüfung durch Regeln, ohne KI – kann irren.'
   },
   securityMoveToJunk: { en: 'Move to junk', de: 'In den Spam-Ordner' },
-  securityHead: { en: 'Spam & phishing', de: 'Spam & Phishing' },
-  securityAutoJunkToggle: {
-    en: 'Move likely spam to junk automatically',
-    de: 'Wahrscheinlichen Spam automatisch aussortieren'
-  },
-  securityAutoJunkNote: {
-    en: 'only when the decision model confirms it; never for known contacts',
-    de: 'nur mit Bestätigung durch das Entscheidungsmodell; nie bei bekannten Kontakten'
-  },
   threatReasonHomoglyphSender: {
     en: 'The sender domain uses look-alike letters from another alphabet (e.g. Cyrillic)',
     de: 'Die Absenderdomain nutzt Ersatzzeichen aus einem anderen Alphabet (z. B. kyrillisch)'

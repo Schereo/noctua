@@ -47,16 +47,18 @@
 .toggle-track {
   width: 26px;
   height: 14px;
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--border-strong);
   display: inline-flex;
   align-items: center;
   padding: 1px;
   box-sizing: border-box;
+  border-radius: 999px;
   transition: background 0.15s ease;
 }
 .toggle-dot {
   width: 8px;
   height: 8px;
+  border-radius: 50%;
   transition: margin 0.15s ease;
 }
 
@@ -65,7 +67,7 @@
   width: 12px;
   height: 12px;
   padding: 0;
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--border-strong);
   background: transparent;
   flex: none;
   cursor: pointer;
@@ -92,10 +94,10 @@
   margin: -8px;
 }
 
-/* Focus visible, but paper-like */
+/* Focus is always visible: 2 px in the theme's focus colour */
 :focus-visible {
-  outline: 1px solid var(--ac);
-  outline-offset: 1px;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 ::-webkit-scrollbar {
@@ -103,8 +105,10 @@
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--hairline);
-  border: 3px solid var(--paper);
+  background: var(--border-strong);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -124,7 +128,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(23, 21, 15, 0.28);
+  background: rgb(0 0 0 / 32%);
   z-index: 40;
   display: flex;
   justify-content: center;
@@ -132,16 +136,18 @@
 }
 
 .panel {
-  background: var(--sheet);
-  border: 1px solid var(--ink);
-  box-shadow: 8px 8px 0 rgba(23, 21, 15, 0.18);
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-card);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
 }
 
 .input {
-  border: 1px solid var(--hairline);
-  background: var(--sheet);
-  color: var(--ink);
-  font: 400 var(--fs-xs) var(--mono);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-control);
+  background: var(--content);
+  color: var(--text);
+  font: 400 var(--fs-sm) var(--font-ui);
   padding: 7px 10px;
   outline: none;
 }
@@ -151,28 +157,39 @@
 .btn-ghost,
 .btn-accent-outline {
   cursor: pointer;
-  font: 500 var(--fs-xs) var(--mono);
+  font: 500 var(--fs-sm) var(--font-ui);
   letter-spacing: 0;
-  padding: 4px 12px;
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
   user-select: none;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-control);
   background: transparent;
-  color: var(--ink);
+  color: var(--text);
+}
+.btn:hover:not(:disabled),
+.btn-ghost:hover:not(:disabled),
+.btn-accent-outline:hover:not(:disabled) {
+  background: var(--hover);
 }
 .btn-primary {
-  background: var(--ink);
-  color: var(--paper);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
 }
-.btn-ghost {
-  border-color: var(--hairline);
-  color: var(--muted);
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
 }
 .btn-accent-outline {
-  border-color: var(--ac);
-  color: var(--ac);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .btn:disabled,
 .btn-primary:disabled,
@@ -296,7 +313,7 @@
 .composer-formatbar button:focus-visible,
 .composer-formatbar select:hover,
 .composer-formatbar select:focus-visible {
-  border-color: var(--ink);
+  border-color: var(--border-strong);
   background: var(--card-tint);
   color: var(--ink);
   outline: none;
@@ -326,3 +343,11 @@
   border-color: var(--ac);
 }
 
+/* Key hints on filled buttons */
+.btn-primary kbd,
+.ink-btn kbd {
+  margin-left: 6px;
+  border-color: color-mix(in srgb, var(--on-accent) 45%, transparent);
+  background: transparent;
+  color: var(--on-accent);
+}

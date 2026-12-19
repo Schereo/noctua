@@ -11,6 +11,7 @@ import { MailSecurityBanner } from '@renderer/features/paper/MailSecurityBanner'
 import { EncryptionStatus } from '@renderer/features/paper/EncryptionStatus'
 import { EventSuggestionCards } from '@renderer/features/paper/EventSuggestionCard'
 import { MessageHeaderDetailsPanel } from './MessageHeaderDetailsPanel'
+import { MessageHeader } from './MessageHeader'
 
 /** MailFrame with cid inline images (lazy) and real image unblocking. */
 function InlineMailFrame({
@@ -37,46 +38,12 @@ function InlineMailFrame({
   )
 }
 
-/**
- * Curved arrow between message boxes: points upward (the newer message is
- * above) and carries the time gap.
- */
-export function ReplyArrow({ gapLabel }: { gapLabel: string }): React.JSX.Element {
-  return (
-    <div className="flex items-center gap-2" style={{ padding: '2px 0 2px 26px' }}>
-      <svg width="26" height="30" viewBox="0 0 26 30" fill="none" aria-hidden="true">
-        <path
-          d="M19 29 C 19 16, 15 8, 4 5"
-          stroke="var(--muted)"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M10.5 2.5 L 3.5 4.6 L 7 10.4"
-          stroke="var(--muted)"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-      </svg>
-      <span
-        style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)', letterSpacing: 0 }}
-      >
-        {gapLabel}
-      </span>
-    </div>
-  )
-}
-
-/** One message as its own box: meta header, content, collapsible quote. */
+/** One message of the open thread: header, content, collapsible quote. No box around it. */
 export function MessageBox({
   message,
-  meta,
   latest
 }: {
   message: MessageDetail
-  meta: string
   latest: boolean
 }): React.JSX.Element {
   const t = useT()
@@ -95,30 +62,13 @@ export function MessageBox({
   const hasQuote = parts.quoted !== null
 
   return (
-    <div
-      className="message-box"
-      style={{
-        background: latest ? 'var(--sheet)' : 'var(--card-tint)',
-        border: `1px solid ${latest ? 'var(--ink)' : 'var(--hairline)'}`,
-        boxShadow: latest ? '3px 3px 0 rgba(23,21,15,.08)' : 'none'
-      }}
-    >
-      <button
-        type="button"
-        className="message-header-toggle"
-        data-latest={latest}
-        aria-expanded={showDetails}
-        aria-controls={`message-details-${message.id}`}
-        onClick={() => setShowDetails((open) => !open)}
-      >
-        <span className="message-header-toggle__summary">{meta}</span>
-        <span className="message-header-toggle__action">
-          {showDetails ? t('mailDetailsHide') : t('mailDetailsShow')}
-          <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true">
-            <path d="M1 1.5 5 5.5 9 1.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
-          </svg>
-        </span>
-      </button>
+    <article className="message" data-latest={latest}>
+      <MessageHeader
+        message={message}
+        detailsOpen={showDetails}
+        detailsId={`message-details-${message.id}`}
+        onToggleDetails={() => setShowDetails((open) => !open)}
+      />
       <div id={`message-details-${message.id}`} hidden={!showDetails}>
         {showDetails && (
           <MessageHeaderDetailsPanel
@@ -128,7 +78,7 @@ export function MessageBox({
           />
         )}
       </div>
-      <div style={{ padding: '4px 14px 12px' }}>
+      <div className="message__body">
         <EncryptionStatus security={message.security} />
         <MailSecurityBanner messageId={message.id} />
         <InvitationCards messageId={message.id} />
@@ -140,7 +90,7 @@ export function MessageBox({
             <div
               key={i}
               style={{
-                font: '400 var(--fs-base)/1.7 var(--serif)',
+                font: '400 var(--fs-base)/1.7 var(--font-reading)',
                 color: 'var(--body-text)',
                 marginTop: 10
               }}
@@ -184,6 +134,6 @@ export function MessageBox({
           </div>
         )}
       </div>
-    </div>
+    </article>
   )
 }

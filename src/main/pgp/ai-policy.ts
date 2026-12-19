@@ -56,8 +56,8 @@ export function threadHasEncryptedMessage(db: Database.Database, threadKey: stri
 }
 
 export const ENCRYPTED_AI_BLOCKED = {
-  de: 'Diese Unterhaltung ist Ende-zu-Ende-verschlüsselt und geht nur an lokale KI (⌘, Einstellungen → Verschlüsselung)',
-  en: 'This conversation is end-to-end encrypted and only goes to local AI (⌘, Settings → Encryption)'
+  de: 'Diese Unterhaltung ist Ende-zu-Ende-verschlüsselt und geht nur an lokale KI (⌘, Einstellungen → Datenschutz & Sicherheit)',
+  en: 'This conversation is end-to-end encrypted and only goes to local AI (⌘, Settings → Privacy & security)'
 }
 
 /** Placeholder the AI sees instead of an encrypted mail's text. */

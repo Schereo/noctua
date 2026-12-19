@@ -24,7 +24,7 @@ describe('ai:draftReply — Handler reicht den Input vollständig durch', () => 
     db = createTestDb()
     const input = {
       threadKey: 'k1',
-      idea: 'Bitte Montag ergänzen.',
+      instruction: 'Bitte Montag ergänzen.',
       reviseText: 'Hallo,\n\nich melde mich mit den Details.\n\nViele Grüße\nTim'
     }
     const result = await handlers['ai:draftReply'](input)
@@ -34,8 +34,7 @@ describe('ai:draftReply — Handler reicht den Input vollständig durch', () => 
       expect.any(Function),
       {
         threadKey: 'k1',
-        instruction: undefined,
-        idea: 'Bitte Montag ergänzen.',
+        instruction: 'Bitte Montag ergänzen.',
         reviseText: input.reviseText
       }
     )

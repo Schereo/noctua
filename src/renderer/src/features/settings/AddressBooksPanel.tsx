@@ -28,10 +28,10 @@ function Toggle({
       disabled={disabled}
       onClick={onClick}
     >
-      <span className="toggle-track" style={{ background: on ? 'var(--ink)' : 'transparent' }}>
+      <span className="toggle-track" style={{ background: on ? 'var(--accent)' : 'transparent' }}>
         <span
           className="toggle-dot"
-          style={{ background: on ? 'var(--paper)' : 'var(--ink)', marginLeft: on ? 12 : 0 }}
+          style={{ background: on ? 'var(--on-accent)' : 'var(--text-2)', marginLeft: on ? 12 : 0 }}
         />
       </span>
     </button>
@@ -66,11 +66,11 @@ export function AddressBooksPanel({ accountId }: { accountId: number }): React.J
     <div style={{ marginTop: 8 }}>
       <div className="flex items-center gap-2">
         <Toggle on={data.enabled} label={t('cardSync')} onClick={toggleSync} disabled={busy} />
-        <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--ink)' }}>
+        <span style={{ font: '400 var(--fs-xs) var(--font-ui)', color: 'var(--ink)' }}>
           {t('cardSync')}
         </span>
         {data.enabled && data.lastSync && (
-          <span style={{ font: '500 var(--fs-xs) var(--mono)', color: 'var(--muted)' }}>
+          <span style={{ font: '500 var(--fs-xs) var(--font-ui)', color: 'var(--muted)' }}>
             {t('cardSynced', {
               time: hhmm(data.lastSync)
             })}
@@ -93,11 +93,11 @@ export function AddressBooksPanel({ accountId }: { accountId: number }): React.J
                     .catch(fail)
                 }
               />
-              <span style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--ink)' }}>
+              <span style={{ font: '400 var(--fs-xs) var(--font-ui)', color: 'var(--ink)' }}>
                 {b.displayName}
               </span>
               {b.enabled && (
-                <span style={{ font: '500 var(--fs-xs) var(--mono)', color: 'var(--faint)' }}>
+                <span style={{ font: '500 var(--fs-xs) var(--font-ui)', color: 'var(--faint)' }}>
                   {t('cardCount', { n: b.contactCount })}
                 </span>
               )}
@@ -113,7 +113,7 @@ export function AddressBooksPanel({ accountId }: { accountId: number }): React.J
           {error ?? data.error}
         </div>
       )}
-      <div style={{ font: '400 var(--fs-xs) var(--mono)', color: 'var(--faint)', marginTop: 2 }}>
+      <div style={{ font: '400 var(--fs-xs) var(--font-ui)', color: 'var(--faint)', marginTop: 2 }}>
         {t('cardNote')}
       </div>
     </div>

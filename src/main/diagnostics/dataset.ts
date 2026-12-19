@@ -58,9 +58,12 @@ const PERF_SETTINGS = [
   'mail.showFolders',
   'ai.triageProvider',
   'privacy.localOnly',
+  'ai.enabled',
+  'followup.enabled',
   'tasks.autoCreate',
   'security.autoJunk',
-  'ui.layout'
+  'ui.colorTheme',
+  'ui.density'
 ]
 
 export function collectDatasetStats(db: Database.Database, dbPath: string | null): DatasetStats {
