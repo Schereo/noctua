@@ -6,6 +6,18 @@ and versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.102.0] - 2026-12-19
+
+Noctua gets a new look: one layout with five color themes, simpler settings, one overlay for search, the owl and commands, and an owl bar in every composer for notes only the owl reads. Calendar invitations are now complete in both directions: invitations you send look like invitations and tell you who answered, and invitations you receive show your day around them, can be undone for ten seconds and can propose a new time. When something breaks, a local error log and "Report a problem" help you tell us, without sending anything by themselves.
+
+**Before you update**
+
+- **The first update that arrives by itself.** Coming from 0.101.0, Noctua offers this version on its own (or use "Check for Updates…" in the app menu). Coming from 0.100.0 or earlier, install it from the DMG once.
+- **No way back to 0.101.0.** This version updates the database for invitations (answers on hold, the Declined list, the remembered calendar, reminders, proposals, delivery status and answers for single meetings). An older Noctua then refuses to open it rather than risk damaging it.
+- **The window looks different.** Letterpress and Classic are replaced by one layout. Your choice moves over by itself: Letterpress stays the Letterpress theme, Classic becomes the Noctua theme, and light or dark is kept. Change it under Settings → General. Settings are rearranged into seven pages; models, keys and network details are behind "Show expert settings".
+- **The window is at least 960 pixels wide.**
+- **"Let the owl write it" is gone.** The owl bar on top of every composer replaces it: type a note there and press Enter.
+
 ### Added
 
 - **Simpler settings.** Settings now fill the window with seven pages: General, Accounts, Owl, Email, Calendar, Privacy & security, and Help. Every setting is one row (what it is and one line on what it does on the left, the switch or choice on the right), with no boxes or cards, and text at 13 px or larger. Rows that only matter while something else is on appear with it: follow-up timing shows while reminders are on, and everything the owl does hides while the owl is off. Models, providers, keys, sync range, network connections and diagnostics are expert settings, shown on every page once "Show expert settings" is on (General). A search field finds any setting, hidden ones too, and opens the page at that row. Esc goes back to your email; j and k move between pages. Signature and writing style moved into each account; encryption, Local only and the app lock into Privacy & security.
@@ -16,7 +28,6 @@ and versioning follows [SemVer](https://semver.org/).
 - **A clean header on every email.** The open email has no boxes around it. Each message starts with the sender's initial in a colored circle, the name and address, who it went to, and when it arrived ("Yesterday at 09:57"); Details opens the full headers. Blocked remote images are one quiet line above the text. The rest of the window follows the same rule: no boxes around the reply editor, the owl's side column, attachments or notes; groups are set apart by space, type and a hairline. Due dates read as words ("Tomorrow", "Sat", red once past) instead of filled date badges.
 - **AI status in the top bar.** A dot shows whether the owl's models answer: green for local models, purple when a cloud model is in use, red when a model does not answer, grey when no AI is set up. Hover or focus opens it into a pill that names the models and says "ready" or which one is not reachable; a click opens the AI settings. It replaces the "Local only" badge. Local servers are checked about once a minute, cloud services every five minutes.
 - **Email list density.** Comfortable shows the owl's one-line summary under each email; Compact fits more emails. Hover actions (archive, delete, flag) appear on each row.
-
 - **Report a problem.** When part of the window breaks, a background task fails unexpectedly or the app crashes, Noctua now keeps a note of it in a local error log (at most 200 entries, on this device only). Addresses, file paths, server names and quoted text are removed before anything is stored. "Report a problem" on the crash panel, in the Help menu and under Settings → Help shows the report, lets you add what you were doing, and only then copies it or opens a prefilled GitHub issue. Nothing is ever sent by itself. The log is part of the diagnostics export and is deleted with "Delete measurements".
 - **Invitations you send look like invitations.** The email to your guests now has a designed HTML part (title, time in words, place, meeting link, guests, your message) next to the plain text and the calendar data. It carries no tracking, no remote images and no answer buttons of its own: guests answer with the buttons of their calendar program. It is written in your Noctua language, has no account signature, and is never OpenPGP-encrypted, because calendar programs cannot read an encrypted invitation.
 - **Guests hear about every change they can see.** Until now only a new time or a changed guest list sent an update. A new title, place, notes or meeting link now reaches guests too, without asking them to answer again. Settings → Calendar → Invitations decides whether Noctua asks each time (default) or sends such updates by itself.
@@ -40,7 +51,7 @@ and versioning follows [SemVer](https://semver.org/).
 - **Send as information.** "Send as information…" sends an event you organize to people who should know about it without being invited: they get the event for their calendar (PUBLISH) and are not asked to answer or added as guests.
 - **Propose a new time.** On an invitation for a single meeting (or one meeting of a series), More › "Propose a new time" lets you pick a day and time, see your own hours around it, add a message and say how you answer until the organizer decides. The proposal goes to the organizer as a standard counter-proposal (COUNTER).
 - **Accept or keep a proposed time.** When a guest proposes another time for your event, the proposal shows as a card above their email with both times and your day around the new one. "Accept the new time" moves the event and sends the update to all guests; "Keep the time" tells the guest, with an optional message. Both wait ten seconds and can be undone. A proposal counts only if it comes from that guest's own address and for the current version of the event. The guest sees your decision as a card too.
-- **Schedule a meeting from an email.** "Schedule a meeting" in the email's actions (also in the Classic command bar and in command search) opens a new event with the thread's subject as title and the thread's people as guests, except you, mailing lists and no-reply addresses. Nothing is sent until you save.
+- **Schedule a meeting from an email.** "Schedule a meeting" in the email's actions (also in search, / or ⌘K) opens a new event with the thread's subject as title and the thread's people as guests, except you, mailing lists and no-reply addresses. Nothing is sent until you save.
 
 ### Changed
 
@@ -49,16 +60,11 @@ and versioning follows [SemVer](https://semver.org/).
 - The window is at least 960 pixels wide, and the macOS window buttons sit in the top bar.
 - The "Under the hood" settings page with its pipeline diagrams is gone. Network connections moved to Privacy & security and performance diagnostics to Help, both as expert settings.
 - Adding a mail account from Settings uses the same dialog as the rest of the app.
-
 - Guests are called guests everywhere (before: attendees), and the tentative answer is called Maybe.
-- This version updates the database for invitations (answers on hold, the Declined list, the remembered calendar, reminders, proposals and answers for single meetings). An older Noctua will refuse to open it afterwards.
-
-- Noctua now records for each guest whether the mail server (or the calendar server, where it delivers invitations itself) accepted an invitation, update, cancellation or reply. Nothing shows it yet; it is the groundwork for delivery status in the event editor. This updates the database, so an older Noctua will refuse to open it afterwards.
 
 ### Fixed
 
-- **Date fields only take whole dates.** While you type a year, the field keeps what you typed as a draft (year 0002, 0020, a fifth digit) and the event, series end or proposal only changes once it is a real date. Leaving the field with an unfinished date puts the last full date back.
-- **Typing a date no longer blanks the window.** Typing the year of a series end date (or a start date) by hand went through values like year 0002 or 20271, which crashed the event editor and left an empty window. Such half-typed dates are now simply invalid until they are a real day.
+- **Typing a date no longer blanks the window.** Typing the year of a series end date (or a start date) by hand went through values like year 0002 or 20271, which crashed the event editor and left an empty window. Date fields now keep a half-typed date as a draft, and the event, series end or proposal only changes once it is a real day. Leaving the field with an unfinished date puts the last full date back.
 - **A broken part of the window no longer takes the whole app down.** If a view, a side pane or the event editor fails to show, Noctua shows a short message in its place with "Try again" and "Reload window"; the rest of the app keeps working.
 - **Updates reach your other own addresses.** When you invite another address of your own (for example a second account), changes such as a new note now count it as a guest in the editor: Noctua asks whether to send the update instead of quietly saving only.
 - The event editor says why an event could not be loaded (for example "Event not found" when it was deleted while open).
@@ -68,6 +74,7 @@ and versioning follows [SemVer](https://semver.org/).
 - Switching an account back to "the calendar server sends" now also takes effect for events Noctua had sent itself.
 - An update for one meeting of a series describes that meeting: every later edit reaches the guests, and the email no longer names the first date of the series as the time before.
 - An update from the organizer, or answering again, keeps the reminders you set on the event.
+- Deleting one meeting of a series you organize, or this and all following, while an invitation or update is still waiting to go out, takes those meetings out of the waiting email. Before, guests got the deleted meetings back. Guests who have not received their first invitation get no cancellation for a meeting they never heard of.
 - An answer "without telling the organizer" is not carried out when the calendar server would tell the organizer anyway; the card says so.
 - Restoring a declined event is refused when a newer invitation or a cancellation for it has arrived since.
 - Changing your answer to an invitation you had answered by email, in an account whose calendar server normally sends answers, now tells the organizer again. Before, only your own calendar changed.
@@ -558,7 +565,6 @@ OpenPGP reading and sending were already part of the 0.99.0 build but missing fr
 ### Behoben
 
 - **Aufgaben nur, wenn ich gemeint bin — Adressat-Erkennung (M64):** Eine Verteiler-Mail „Plakate und Sponsor Info" mit Anrede „Hallo Jannik" erzeugte bisher die Aufgabe „Antworten: …", obwohl die eigene Adresse weder in An noch CC stand. Jetzt prüft ein dreistufiges Gate, ob der Kontoinhaber wirklich gemeint ist: **Envelope** (weder An noch CC = Verteiler/Bcc ⇒ hartes Nein; nur CC bleibt wie bisher ausgeschlossen), **Anrede** (nennt die erste Zeile ausschließlich fremde Namen ⇒ hartes Nein, auch bei An-Platzierung; nennt sie den Inhaber — case-/diakritik-tolerant gegen Anzeigename, Postfachname und Local-Part der Adresse — ⇒ Aufgabe, sogar via Verteiler) und **Modell** (neues Pflichtfeld `addressed_to_me` in der Triage v5; `false` stuft bei An-Platzierung auf einen Vorschlag herab, sonst nichts). Harte Neins unterdrücken Auto-Task UND Vorschlags-Streifen; der Auto-Anlegen-Schalter (M50) bleibt darüber. Bestehende Aufgaben werden nicht rückwirkend gelöscht; Alt-Annotationen ohne das neue Feld gelten als adressiert (Migration 020, Schema-Default). Politik gebündelt in `taskAddresseeVerdict` (`src/main/ai/addressee.ts`), gründlich unit- und integrationsgetestet (Triage mit gemocktem Modell).
-
 - **Proton Bridge (und andere lokale/exotische IMAP-Server) lassen sich jetzt verbinden:** Das IMAP-Formular in den Einstellungen verdrahtete die Ports fest (993/587) und riet den SMTP-Host aus dem IMAP-Host — die Bridge lauscht aber auf 127.0.0.1:1143 (IMAP) und 1025 (SMTP), daher „connect ECONNREFUSED :993". Das Formular hat jetzt eigene Felder für IMAP-Port, SMTP-Host und SMTP-Port (leerer SMTP-Host wird wie bisher abgeleitet); der Hinweis nennt die Bridge-Ports. Zusätzlich akzeptieren IMAP und SMTP selbstsignierte Zertifikate — aber ausschließlich auf Loopback-Hosts (127.x.x.x/localhost/::1): Die Bridge bringt ein eigenes Zertifikat mit, der Verkehr verlässt den Rechner nicht, und für alle echten Server bleibt die Zertifikatsprüfung strikt an.
 
 ## [0.65.0] - 2026-07-16
@@ -594,7 +600,6 @@ OpenPGP reading and sending were already part of the 0.99.0 build but missing fr
 
 - **Regeln sprechen jetzt Letterpress (M59, Design 3c):** Die letzte Alt-Theme-Insel (`RulesSection`) ist repatriiert. Beschreiben→Entwerfen-Fluss mit Paper-Input („describe it — the owl builds it deterministically", Placeholder aus dem Mock) und Ink-Taste `DRAFT — ↵`; der Entwurf zeigt die menschliche Beschreibung zuerst (Titel + Satz), das Regel-JSON steckt hinter der Disclosure `SHOW RULE JSON ▸`; darunter `ACTIVATE RULE` / `DISCARD`. Regel-Zeilen im Toggle-Track- und Listenzeilen-Vokabular, Treffer als Outline-Chip (`12×`), ×-Löschen. Alle Strings laufen durch strings.ts (EN aus dem Mock, DE behält die heutige Copy); Fehler beim Entwerfen erscheinen inline in Akzentfarbe, nicht als Toast.
 - **Signatur-Baukasten: kuratierte Swatches statt OS-Farbwähler (M59, Design 3f):** Der Bild-Hintergrund wird über sechs Swatches gewählt — TRANSPARENT (Diagonalstreifen) · PAPIER · drei PASTELLE (Konto-Farbtöne) · TINTE. Bereits gespeicherte Fremdfarben bleiben gültig und erscheinen als zusätzlicher, ausgewählter Swatch, bis man umgreift.
-
 - **Compose — sichtbare Identität & ehrliches Senden (Design 3a):** Der VON-Picker ersetzt das nackte `<select>` durch das Konto-Menü der Liste (Swatch · Kontoname · E-Mail · Hotkey-Chip, ✓ am aktiven Eintrag; Pfeiltasten und Ziffern im Menü). Wechselt die Konto-Automatik das Konto (bevorzugtes Postfach je Empfänger), sagt eine Akzent-Notiz für ~4 s Bescheid — eine manuelle Wahl gewinnt und unterdrückt sie. Zweifelhafte Adressen (@ ohne Punkt in der Domain) behalten jetzt ihren Chip, im Akzent mit erklärendem title; die Konto-Automatik befragt nur noch plausible Adressen. Ein dezenter OHNE-BETREFF-Hinweis steht neben den Send-Aktionen, solange der Betreff leer ist. Esc legt den Entwurf ab (Autosave seit M44) und kehrt mit Hinweis-Toast in den Posteingang zurück.
 - **Masthead: NEUE MAIL ⌘N (Design 3f):** ruhiger NavItem-Eintrag zwischen SUCHEN und POSTEINGANG — dieselbe Aktion wie ⌘N im Ablage-Menü, kein Button-Kasten. (Bewusst weiterhin ohne EULE-Eintrag und ⌘5 — das bleibt wie in M56 entfernt, auch wenn der Mock den alten Stand zeigt.)
 
